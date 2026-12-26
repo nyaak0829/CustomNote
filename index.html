@@ -2249,9 +2249,80 @@ const Backup={
       if(!b){this.msg='백업 파일을 읽지 못했어요';toast(this.msg);return}
       const n=this.mergeIn(b);
       this.msg='';
-      toast(n?n+'개 글을 복원했어요':'이미 최신이에요. 바꿀 글이 없어요');
+      let fr=null;
+      try{fr=await this.restoreFonts()}catch(e){console.error(e)}
+      const ft=fr&&fr.got?' · 글꼴 '+fr.got+'개도 가져왔어요':'';
+      const fm=fr&&fr.miss?' · 드라이브에서 못 찾은 글꼴 '+fr.miss+'개(앱 파일 백업을 먼저 해 주세요)':'';
+      toast((n?n+'개 글을 복원했어요':'이미 최신이에요. 바꿀 글이 없어요')+ft+fm);
     }catch(e){this.msg=this.errText(e);toast(this.msg)}
     finally{this.busy=false;this.refresh()}
+  },
+  /* 드라이브 '앱 파일/fonts' 폴더에서 이 기기에 없는 글꼴 파일을 내려받는다(원본·.docx 껍데기·조각 모두) */
+  async unzipFont(blob){
+    const u=new Uint8Array(await blob.arrayBuffer()),dv=new DataView(u.buffer);
+    let e=u.length-22;
+    while(e>=0&&dv.getUint32(e,true)!==0x06054b50)e--;
+    if(e<0)return null;
+    const n=dv.getUint16(e+10,true);let p=dv.getUint32(e+16,true);
+    for(let i=0;i<n;i++){
+      if(dv.getUint32(p,true)!==0x02014b50)break;
+      const method=dv.getUint16(p+10,true),cs=dv.getUint32(p+20,true),nl=dv.getUint16(p+28,true),xl=dv.getUint16(p+30,true),cl=dv.getUint16(p+32,true),lo=dv.getUint32(p+42,true);
+      const name=new TextDecoder().decode(u.subarray(p+46,p+46+nl));
+      p+=46+nl+xl+cl;
+      if(name.indexOf('word/embeddings/')!==0)continue;
+      const ln=dv.getUint16(lo+26,true),lx=dv.getUint16(lo+28,true),st=lo+30+ln+lx;
+      const raw=u.subarray(st,st+cs);
+      if(method===0)return new Blob([raw]);
+      if(method===8&&typeof DecompressionStream!=='undefined'){
+        const ds=new Blob([raw]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
+        return await new Response(ds).blob();
+      }
+      return null;
+    }
+    return null;
+  },
+  async restoreFonts(){
+    const out={got:0,miss:0};
+    if(!this.mcp||!this.mcp.blob)return out;
+    const need=[];
+    for(const f of S.settings.fonts){if(!(await readableFontRec(f.id)))need.push(f)}
+    if(!need.length)return out;
+    const root=await this.folderId();
+    const app=await this.folder('앱 파일',root,'driveAppFolder','app');
+    const dir=await this.folder('fonts',app,'driveFontFolder','fonts');
+    if(!dir){out.miss=need.length;return out}
+    const all=this.files(await this.call('search_files',{query:"trashed = false and parentId = '"+dir+"'",pageSize:100,all:true,excludeContentSnippets:true}));
+    let i=0;
+    for(const f of need){
+      i++;this.setMsg('글꼴 가져오는 중 '+i+'/'+need.length+' · '+(f.name||''));
+      const tag='('+f.id+')';
+      const mine=all.filter(x=>String(x.title||'').indexOf(tag)>=0);
+      let blob=null;
+      try{
+        const rawF=mine.find(x=>/\.(ttf|otf|woff2?)$/i.test(x.title));
+        const dx=mine.find(x=>/\.docx$/i.test(x.title));
+        const parts=mine.map(x=>{const m=x.title.match(/\.part(\d+)of(\d+)$/);return m?{id:x.id,i:+m[1],t:+m[2]}:null}).filter(Boolean).sort((a,b)=>a.i-b.i);
+        if(rawF)blob=await this.mcp.blob(rawF.id);
+        else if(dx)blob=await this.unzipFont(await this.mcp.blob(dx.id));
+        else if(parts.length&&parts.length>=parts[0].t){
+          const bl=[];for(const pt of parts.slice(0,parts[0].t))bl.push(await this.mcp.blob(pt.id));
+          blob=new Blob(bl);
+        }
+      }catch(e){if(this.fatal(e)||(e&&e.code==='expired'))throw e;console.error(e);blob=null}
+      if(!blob){out.miss++;continue}
+      try{
+        const buf=await blob.arrayBuffer();
+        const k=this.fontKind(new Uint8Array(buf.slice(0,4)));
+        if(!k){out.miss++;continue}
+        if(!(await registerFont(f.id,buf.slice(0)))){out.miss++;continue}
+        await Local.put('fonts',{id:f.id,name:f.name,blob:new Blob([buf],{type:k.type})});
+        FontState.delete(f.id);
+        out.got++;
+      }catch(e){out.miss++}
+    }
+    if(out.got){try{applyEditorFont();renderList()}catch(e){}}
+    this.msg='';
+    return out;
   },
   mergeIn(b){
     let n=0;
@@ -2372,12 +2443,18 @@ const GD={
     throw this.err(code,'http '+r.status+' '+m);
   },
   out(o){return {content:[{type:'text',text:JSON.stringify(o)}]}},
-  q(query){return String(query).replace(/\btitle\s*=/g,'name =').replace(/parentId\s*=\s*'((?:[^'\\]|\\.)*)'/g,"'$1' in parents")},
+  q(query){return String(query).replace(/\btitle\s*=/g,'name =').replace(/\btitle\s+contains\b/g,'name contains').replace(/parentId\s*=\s*'((?:[^'\\]|\\.)*)'/g,"'$1' in parents")},
   async tool(name,i){
     if(name==='search_files'){
-      const u=this.B+'?'+new URLSearchParams({q:this.q(i.query),pageSize:String(Math.min(100,i.pageSize||20)),fields:'files(id,name)',spaces:'drive',orderBy:'createdTime'});
-      const d=await (await this.req(u)).json();
-      return this.out({files:(d.files||[]).map(f=>({id:f.id,title:f.name}))});
+      const prm={q:this.q(i.query),pageSize:String(Math.min(100,i.pageSize||20)),fields:'nextPageToken,files(id,name)',spaces:'drive',orderBy:'createdTime'};
+      let fl=[];
+      for(let pg=0;pg<30;pg++){
+        const d=await (await this.req(this.B+'?'+new URLSearchParams(prm))).json();
+        fl=fl.concat(d.files||[]);
+        if(!i.all||!d.nextPageToken)break;
+        prm.pageToken=d.nextPageToken;
+      }
+      return this.out({files:fl.map(f=>({id:f.id,title:f.name}))});
     }
     if(name==='trash_file'){
       const d=await (await this.req(this.B+'/'+encodeURIComponent(i.fileId)+'?fields=id',{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({trashed:true})})).json();
@@ -2415,7 +2492,8 @@ const GD={
   },
   api:{
     listTools(){return Promise.resolve({fileArgs:true})},
-    callTool(server,tool,input){return GD.tool(tool,input||{})}
+    callTool(server,tool,input){return GD.tool(tool,input||{})},
+    async blob(id){return await (await GD.req(GD.B+'/'+encodeURIComponent(id)+'?alt=media')).blob()}
   },
   attach(){if(this.signedIn()){Backup.mcp=this.api;Backup.refresh();return true}return false},
   async logout(){
@@ -2570,6 +2648,7 @@ const Sync={
     let ok=false,msg='';
     try{
       await this.pull();
+      if(!this.fontTried){this.fontTried=true;Backup.restoreFonts().catch(e=>{console.error(e)})}
       const h=this.hashNow();
       if(manual||h!==Prefs.syncHash||!Prefs.syncFileId)await this.push(h);
       Prefs.syncAt=Date.now();savePrefs();ok=true;GD.expired=false;
