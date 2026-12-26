@@ -167,6 +167,17 @@ body.ns-dock #editorScreen>:not(.top){margin-right:380px}
 .zrow .btn.sm{min-width:40px;padding:0 8px}
 .zrow output{min-width:44px;text-align:right;font-weight:700;font-size:14px}
 .sc-backup{background:var(--accent-soft);border-color:var(--accent)}
+.bk-sw{width:46px;height:28px;border-radius:14px;background:var(--line);position:relative;flex:none;border:0;padding:0}
+.bk-sw::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:left .15s}
+.bk-sw.on{background:var(--accent)}.bk-sw.on::after{left:21px}
+.bk-sw:disabled{opacity:.45}
+.sc-backup .setrow{border-bottom:1px dotted var(--line) !important}
+.sc-backup .setrow.bk-last{border-bottom:0 !important}
+.bk-inc{display:flex;flex-wrap:wrap;gap:6px 16px;padding:4px 0 12px;border-bottom:1px dotted var(--line)}
+.bk-chk{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600;color:var(--muted);cursor:pointer}
+.bk-chk input{width:16px;height:16px;margin:0;accent-color:var(--accent)}
+.sc-backup .setrow:disabled,.sc-backup .setrow:has(.bk-sw:disabled){opacity:.45}
+.sc-backup .sc-sub{margin:14px 0 0;padding-bottom:2px}
 .sc-backup .dot{position:absolute;right:16px;top:22px;width:10px;height:10px;border-radius:50%;background:var(--line)}
 .sc-backup .dot[data-on="true"]{background:#3f9b5f}
 @media (min-width:820px) and (min-height:540px){
@@ -236,11 +247,19 @@ body.ns-dock #editorScreen>:not(.top){margin-right:380px}
 .btn[aria-pressed="true"]{background:var(--accent-soft);border-color:var(--accent);color:var(--accent-ink)}
 .note-del{width:48px;border:0;border-left:1px solid var(--line);background:transparent;color:var(--muted);display:flex;align-items:center;justify-content:center}
 .empty-msg{color:var(--muted);text-align:center;padding:48px 24px;line-height:1.6;margin:0}
-.finfo2{padding:4px 2px 0;font-size:13.5px;line-height:1.5}
+.finfo2{padding:4px 2px 14px;margin-bottom:6px;border-bottom:1px solid var(--line);font-size:13.5px;line-height:1.5}
 .finfo2 .fi2{display:flex;gap:8px}
 .finfo2 b{flex:none;min-width:116px;font-weight:500;color:var(--muted)}
+.finfo2 .fi2-link{align-items:center;width:100%;padding:0;margin:0;border:0;background:transparent;font:inherit;text-align:left;color:var(--ink);cursor:pointer}
+.finfo2 .fi2-link .fi2-ic{display:inline-flex;align-items:center;color:var(--accent-ink)}
+.finfo2 .fi2-link .fi2-ic svg{width:20px;height:20px;margin:0}
+.finfo2 .fi2-link>svg{width:14px;height:14px;margin-left:-2px;color:var(--accent-ink)}
 .fgrp{margin:0}
-.fgrp.first{margin-top:14px}
+.fgrp.first{margin-top:0}
+.fgrp.fbox{border-top:1px dotted var(--line);border-bottom:1px dotted var(--line)}
+.sec-t.fh{margin-top:26px}
+.scard .fgrp.fbox{border-top:0}
+.fgrp.fdiv{border-bottom:1px solid var(--line);padding-bottom:6px;margin-bottom:10px}
 .frow2{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-height:50px;border:0;border-bottom:1px dotted var(--line);background:transparent;color:var(--ink);font-size:15px;font-weight:600;text-align:left;padding:4px 0;border-radius:0}
 .fgrp .frow2:last-child{border-bottom:0}
 .frow2 .fl{display:inline-flex;align-items:center;gap:8px}
@@ -376,21 +395,31 @@ body.dnd-on{-webkit-user-select:none;user-select:none;cursor:grabbing}
 /* 편집 */
 .title-in{flex:1;min-width:0;height:44px;border:0;background:transparent;font-size:17px;font-weight:700;padding:0 4px}
 .title-in::placeholder{color:var(--muted);font-weight:500}
-.toolbar{display:flex;align-items:center;gap:2px;padding:6px calc(env(safe-area-inset-left) + 8px) 6px calc(env(safe-area-inset-left) + 8px);background:var(--surface);border-bottom:1px solid var(--line);flex:none}
+.toolbar{display:flex;align-items:center;gap:2px;padding:3px calc(env(safe-area-inset-left) + 8px) 3px calc(env(safe-area-inset-left) + 8px);background:var(--surface);border-bottom:1px solid var(--line);flex:none}
 .tb-scroll{flex:1;min-width:0;display:flex;align-items:center;gap:2px;overflow-x:auto;scrollbar-width:none}
 .tb-scroll::-webkit-scrollbar{display:none}
 .fmtbar{flex:none;display:flex;align-items:center;justify-content:flex-start;gap:2px;padding:0 8px;background:var(--surface);border-bottom:1px solid var(--line);overflow-x:auto;scrollbar-width:none}
 .fmtbar::-webkit-scrollbar{display:none}
-.tb-zoom{flex:none;display:flex;flex-direction:column;align-items:stretch;gap:0;border-left:1px solid var(--line);margin-left:4px;padding-left:4px}
-.tb-zoom .zrow{display:flex;align-items:center}
-.tb-zoom .tb{height:28px}
-.tb-zoom input[type=range]{display:block;width:100%;height:14px;margin:0;padding:0;accent-color:var(--accent);touch-action:pan-y}
-.tb.zb{min-width:34px;padding:0 4px;font-size:20px;font-weight:700}
-.tb.zv{min-width:52px;padding:0 4px;font-size:13px;font-weight:700;font-variant-numeric:tabular-nums}
+.tb-zoom{flex:none;display:flex;flex-direction:column;align-items:center;justify-content:center;align-self:center;gap:1px;border-left:1px solid var(--line);margin-left:4px;padding-left:8px}
+.tb-zoom .zrow{display:flex;align-items:center;justify-content:center;gap:0;margin:0}
+.tb-zoom .tb{height:20px}
+.tb-zoom input[type=range]{-webkit-appearance:none;appearance:none;display:block;width:78px;max-width:calc(100% - 14px);height:12px;margin:0;padding:0;background:transparent;touch-action:pan-y;--zc:#8a6a4c;--zp:20%}
+:root[data-theme="light"] .tb-zoom input[type=range],:root[data-theme="dark"] .tb-zoom input[type=range]{--zc:var(--accent)}
+@media (prefers-color-scheme:dark){:root[data-theme="system"] .tb-zoom input[type=range]{--zc:var(--accent)}}
+@media (prefers-color-scheme:light){:root[data-theme="system"] .tb-zoom input[type=range]{--zc:var(--accent)}}
+.tb-zoom input[type=range]::-webkit-slider-runnable-track{box-sizing:border-box;height:6px;border-radius:3px;border:1px solid var(--zc);background:linear-gradient(to right,var(--zc) var(--zp),var(--surface) var(--zp))}
+.tb-zoom input[type=range]::-moz-range-track{box-sizing:border-box;height:6px;border-radius:3px;border:1px solid var(--zc);background:linear-gradient(to right,var(--zc) var(--zp),var(--surface) var(--zp))}
+.tb-zoom input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:12px;height:12px;margin-top:-4px;border-radius:50%;border:0;background:var(--zc)}
+.tb-zoom input[type=range]::-moz-range-thumb{width:12px;height:12px;border-radius:50%;border:0;background:var(--zc)}
+.tb.zb{min-width:22px;padding:0;font-size:15px;font-weight:700}
+.tb.zv{min-width:42px;padding:0;font-size:13.5px;font-weight:700;font-variant-numeric:tabular-nums}
 .tb{min-width:40px;height:40px;border:0;border-radius:3px;background:transparent;display:inline-flex;align-items:center;justify-content:center;padding:0 8px;flex:none;font-size:16px}
 .tb[aria-pressed="true"]{background:var(--accent-soft);color:var(--accent-ink)}
 .tb:disabled{opacity:.28}
 .tb.txt{font-size:13px;font-weight:700;padding:0 10px}
+#tbScroll .tb.txt{flex:1 1 0;min-width:0;height:32px;padding:0 4px;justify-content:center}
+#tbScroll .tb.txt{position:relative}
+#tbScroll .tb.txt+.tb.txt::before{content:'';position:absolute;left:-1px;top:50%;height:16px;margin-top:-8px;border-left:1.5px dotted var(--muted);opacity:.55;pointer-events:none}
 #tbSize{min-width:50px;font-variant-numeric:tabular-nums}
 .tb .pt{font-size:10px;font-weight:600;margin-left:1px;opacity:.7}
 .sz-row{display:flex;gap:6px;align-items:center;width:100%}
@@ -408,7 +437,7 @@ body.dnd-on{-webkit-user-select:none;user-select:none;cursor:grabbing}
 .pane-h .ib-max[hidden]{display:none}
 .pane-h .ib-max .ico{display:inline-flex;width:18px;height:18px}
 .pane-h .ib-max .ico svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-.statusrow{display:flex;justify-content:space-between;gap:12px;padding:4px calc(env(safe-area-inset-left) + 14px);font-size:11.5px;color:var(--muted);background:var(--bg);flex:none}
+#saveState{flex:none;width:58px;overflow:hidden;text-overflow:ellipsis;white-space:pre-line;text-align:right;line-height:1.3;font-size:11px;color:var(--muted)}
 .panes{flex:1;min-height:0;display:flex}
 .panes.row{flex-direction:row}
 .panes.col{flex-direction:column}
@@ -429,7 +458,7 @@ body.dnd-on{-webkit-user-select:none;user-select:none;cursor:grabbing}
 .finfo .fv{font-weight:600;text-align:right}
 .panes.row .pane + .pane{border-left:1px solid var(--line)}
 .panes.col .pane + .pane{border-top:1px solid var(--line)}
-.pane-h{display:flex;align-items:center;gap:4px;padding:2px 6px 2px 12px;min-height:32px;font-size:12px;font-weight:700;color:var(--muted);background:var(--raised);border-bottom:1px solid var(--line);flex:none}
+.pane-h{display:flex;align-items:center;gap:4px;padding:0 6px 0 12px;box-sizing:border-box;height:36px;min-height:36px;font-size:12px;font-weight:700;color:var(--muted);background:var(--raised);border-bottom:1px solid var(--line);flex:none}
 .pane-h button{border:0;background:transparent;color:var(--accent-ink);font-size:12px;font-weight:700;padding:6px 8px;border-radius:2px}
 .pane-b{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch}
 .src.rich{padding-top:8px}
@@ -589,6 +618,16 @@ mark.vadd{background:rgba(60,170,90,.28);color:inherit;border-radius:3px}
 .opt[data-on="true"]{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
 .opt-name{font-size:12px;color:var(--muted);display:flex;gap:6px;align-items:center}
 .opt-prev{font-size:19px;line-height:1.4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.opt-x.pk-ck{width:52px;border-left:0}
+.fl-lab{font-size:12px;color:var(--muted);margin:2px 0 6px}
+.fl-seg{display:flex;border:1px solid var(--line);border-radius:3px;overflow:hidden;margin-bottom:10px}
+.fl-opt{flex:1;border:0;background:var(--surface);color:var(--muted);padding:9px 0;font-size:14px}
+.fl-opt+.fl-opt{border-left:1px solid var(--line)}
+.fl-opt[data-on="true"]{background:var(--accent);color:var(--on-accent);font-weight:700}
+.fl-sel{display:block;width:100%;margin-bottom:14px;padding:10px 8px;border:1px solid var(--line);border-radius:3px;background:var(--surface);color:inherit;font:inherit;font-size:14px}
+.fl-sel[hidden]{display:none}
+.pk-box{width:24px;height:24px;border:2px solid var(--line);border-radius:3px;display:inline-flex;align-items:center;justify-content:center;font-size:16px;line-height:1;color:var(--on-accent);background:var(--surface)}
+.opt[data-on="true"] .pk-box{background:var(--accent);border-color:var(--accent)}
 .opt-x{width:44px;border:0;border-left:1px solid var(--line);background:transparent;color:var(--muted);display:flex;align-items:center;justify-content:center}
 .row-ctl{display:flex;align-items:center;gap:12px}
 .row-ctl label{width:64px;font-size:13px;color:var(--muted)}
@@ -823,6 +862,7 @@ span.tcy.up{text-combine-upright:none;text-orientation:upright}
     <header class="top">
       <button class="ib" id="btnBack" aria-label="뒤로가기" data-ico="back"></button>
       <input id="titleInput" class="title-in" type="text" placeholder="제목" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="next" aria-label="제목">
+      <span id="saveState" aria-live="polite"></span>
       <button class="btn primary sm" id="btnSave">저장</button>
     </header>
     <div class="toolbar" id="toolbar" role="toolbar" aria-label="서식">
@@ -831,7 +871,6 @@ span.tcy.up{text-combine-upright:none;text-orientation:upright}
       <button class="tb txt" id="tbPaper" aria-label="용지 설정">용지</button>
       <button class="tb txt" id="tbSrc" aria-label="원문 고르기">원문</button>
       <button class="tb txt" id="tbSdx" aria-label="파일로 내보내기와 가져오기">파일</button>
-      <button class="tb txt" id="tbHist" aria-label="버전 기록">기록</button>
       </div>
       <div class="tb-zoom" role="group" aria-label="화면 확대">
         <div class="zrow">
@@ -868,7 +907,7 @@ span.tcy.up{text-combine-upright:none;text-orientation:upright}
       <button class="tb" id="tbOut" data-pa="1" aria-label="내어쓰기" data-ico="outd"></button>
       <button class="tb" id="tbInd" data-pa="1" aria-label="들여쓰기" data-ico="ind"></button>
     </div>
-    <div class="statusrow"><span id="saveState">&nbsp;</span><span id="syncState"></span></div>
+    <span id="syncState" hidden></span>
     <div class="panes row" id="panes">
       <div class="pane" id="srcPane" hidden>
         <div class="pane-h"><span>원문</span><span class="grow"></span><button id="btnSrcLock" class="ib-max" aria-label="원문 편집 잠금" hidden></button><button id="tbLayout" aria-label="원문과 내 글 배치 바꾸기">좌우</button><button id="btnSrcFont">글꼴</button><button id="btnSrcChange">바꾸기</button></div>
@@ -2348,10 +2387,10 @@ const Backup={
     if(!u||!u.st||!u.st.isConnected)return;
     const ok=!!this.mcp;
     u.st.textContent=ok?(this.msg||(Prefs.driveOn?(Prefs.driveLast?'자동 백업 켜짐 · 마지막 백업 '+fmtTime(Prefs.driveLast):'자동 백업 켜짐'):'자동 백업이 꺼져 있어요')):(HAS_CLAUDE?'Claude 안에서 열었을 때만 쓸 수 있어요':'위의 구글 계정에서 로그인하면 쓸 수 있어요');
-    u.tog.textContent=Prefs.driveOn?'자동 백업 끄기':'자동 백업 켜기';
-    if(u.doc)u.doc.textContent=Prefs.driveDocsOn?'읽기용 문서 끄기':'읽기용 문서 켜기';
-    if(u.sdx)u.sdx.textContent=Prefs.driveSdxOn?'삼성 노트 파일 끄기':'삼성 노트 파일 켜기';
-    [u.tog,u.now,u.res,u.app,u.doc,u.docNow,u.sdx,u.sdxNow].forEach(b=>{if(b)b.disabled=!ok||this.busy||this.appBusy||this.docBusy});
+    const sw=(b,on)=>{if(!b)return;if(b.classList.contains('bk-sw')){b.classList.toggle('on',!!on);b.setAttribute('aria-checked',String(!!on))}};
+    sw(u.tog,Prefs.driveOn);
+    if(u.doc)u.doc.checked=!!Prefs.driveDocsOn;if(u.sdx)u.sdx.checked=!!Prefs.driveSdxOn;if(u.ver)u.ver.checked=!!Prefs.driveVerOn;
+    [u.tog,u.now,u.res].forEach(b=>{if(b)b.disabled=!ok||this.busy||this.appBusy||this.docBusy});
     if(u.mirror&&u.mirror.isConnected){u.mirror.textContent=u.st.textContent;if(u.dot)u.dot.dataset.on=String(!!(ok&&Prefs.driveOn))}
     if(u.barNow)u.barNow.disabled=!ok||this.busy||this.appBusy||this.docBusy;
   },
@@ -2581,6 +2620,125 @@ const Backup={
     docx:{label:'읽기용 문서',folder:'읽기용 문서',ext:'.docx',recs:'driveDocs',dirs:'driveDocDirs',root:'driveDocRoot',at:'driveDocsAt',tag:'doc',dirTag:'docdir',rootTag:'docroot'},
     sdocx:{label:'삼성 노트 파일',folder:'삼성 노트 파일',ext:'.sdocx',recs:'driveSdx',dirs:'driveSdxDirs',root:'driveSdxRoot',at:'driveSdxAt',tag:'sdx',dirTag:'sdxdir',rootTag:'sdxroot'}
   },
+  async gz(text){
+    try{
+      if(typeof CompressionStream==='undefined')return null;
+      const cs=new Blob([text]).stream().pipeThrough(new CompressionStream('gzip'));
+      return await new Response(cs).blob();
+    }catch(e){return null}
+  },
+  async verFolder(create){
+    const root=await this.folderId();
+    if(!root)return '';
+    if(create)return await this.mkdir('버전 기록',root,'verroot');
+    const q="mimeType = 'application/vnd.google-apps.folder' and title = '버전 기록' and trashed = false and appProperties has { key = 'pilsa' and value = 'verroot' } and parentId = '"+root+"'";
+    try{const f=this.files(await this.call('search_files',{query:q,pageSize:5,excludeContentSnippets:true}))[0];return f?f.id:''}catch(e){if(this.fatal(e))throw e;return ''}
+  },
+  async verAll(){
+    let arr=[];
+    try{arr=Local.db?(await Local.req('versions','readonly',st=>st.getAll())||[]):Array.from(Ver.memo.values())}catch(e){}
+    const by=new Map();
+    arr.forEach(v=>{if(!v||!v.nid)return;if(!by.has(v.nid))by.set(v.nid,[]);by.get(v.nid).push(v)});
+    return by;
+  },
+  async verSync(manual){
+    if(this.docBusy||this.busy||this.appBusy||!this.mcp)return false;
+    this.docBusy=true;this.refresh();
+    const recs=Prefs.driveVer||(Prefs.driveVer={});
+    let up=0,del=0,fail=0,ok=false,why='';
+    try{
+      const top=await this.verFolder(true);
+      if(!top){const e=new Error('no folder');e.code='tool_error';throw e}
+      const by=await this.verAll();
+      const todo=[];
+      by.forEach((list,nid)=>{
+        const n=S.notes.get(nid);if(!n||n.deleted)return;
+        list.sort((a,b)=>a.ts-b.ts);
+        const sig=list.length+':'+list[list.length-1].ts;
+        if(!recs[nid]||recs[nid].sig!==sig)todo.push({nid,list,sig,n});
+      });
+      Object.keys(recs).forEach(nid=>{const n=S.notes.get(nid);if(!n||n.deleted)todo.push({nid,del:true})});
+      let i=0,bad=0;
+      for(const t of todo){
+        i++;this.setMsg('버전 기록 올리는 중 '+i+'/'+todo.length);
+        const r=recs[t.nid];
+        try{
+          if(t.del){
+            if(r&&r.fid){try{await this.call('trash_file',{fileId:r.fid})}catch(e){if(this.fatal(e))throw e}}
+            delete recs[t.nid];del++;continue;
+          }
+          const text=JSON.stringify({app:'pilsa-note',v:1,kind:'versions',nid:t.nid,versions:t.list});
+          const g=await this.gz(text);
+          const base=this.safeName(t.n.title||'', '제목 없음')+' ('+String(t.nid).replace(/[^a-z0-9]/gi,'').slice(0,5)+')';
+          const name=base+(g?'.versions.json.gz':'.versions.json');
+          const blob=g||new Blob([text],{type:'application/json'});
+          const id=await this.upload(name,blob,g?'application/octet-stream':'application/json',top,'ver');
+          if(!id)throw Object.assign(new Error('empty'),{code:'빈 응답'});
+          if(r&&r.fid&&r.fid!==id){try{await this.call('trash_file',{fileId:r.fid})}catch(e){if(this.fatal(e))throw e}}
+          recs[t.nid]={sig:t.sig,fid:id};up++;bad=0;
+          if(up%5===0)savePrefs();
+        }catch(e){
+          if(this.fatal(e))throw e;
+          fail++;bad++;why=this.why(e);
+          if(bad>=5)break;
+        }
+      }
+      Prefs.driveVerAt=Date.now();savePrefs();ok=true;
+      this.msg='버전 기록 백업 끝 · 올림 '+up+'개'+(del?' · 지움 '+del+'개':'')+(fail?' · 실패 '+fail+'개 ('+why+')':'')+(!up&&!del&&!fail?' · 이미 최신이에요':'');
+      if(manual)toast(fail?this.msg:(up||del?'버전 기록을 드라이브에 올렸어요':'버전 기록이 이미 최신이에요'));
+    }catch(e){
+      savePrefs();
+      this.msg=this.errText(e);
+      if(manual)toast(this.msg);
+    }finally{this.docBusy=false;this.refresh()}
+    return ok;
+  },
+  /* 드라이브 '버전 기록' 폴더의 파일을 내려받아, 이 기기에 없는 버전만 되살린다 */
+  async restoreVersions(){
+    if(!this.mcp||!this.mcp.blob)return 0;
+    const dir=await this.verFolder(false);
+    if(!dir)return 0;
+    const all=this.files(await this.call('search_files',{query:"trashed = false and parentId = '"+dir+"'",pageSize:100,all:true,excludeContentSnippets:true}));
+    let got=0,i=0;
+    const groups=new Map();
+    all.forEach(x=>{
+      const t=String(x.title||'');
+      const m=t.match(/^(.*\.versions\.json(?:\.gz)?)(?:\.docx|\.part(\d+)of(\d+))?$/);
+      if(!m)return;
+      if(!groups.has(m[1]))groups.set(m[1],{raw:null,dx:null,parts:[]});
+      const g=groups.get(m[1]);
+      if(m[2])g.parts.push({id:x.id,i:+m[2],t:+m[3]});else if(/\.docx$/.test(t))g.dx=x;else g.raw=x;
+    });
+    for(const [name,g] of groups){
+      i++;this.setMsg('버전 기록 가져오는 중 '+i+'/'+groups.size);
+      try{
+        let blob=null;
+        if(g.raw)blob=await this.mcp.blob(g.raw.id);
+        else if(g.dx)blob=await this.unzipFont(await this.mcp.blob(g.dx.id));
+        else if(g.parts.length){
+          g.parts.sort((a,b)=>a.i-b.i);
+          if(g.parts.length>=g.parts[0].t){const bl=[];for(const pt of g.parts.slice(0,g.parts[0].t))bl.push(await this.mcp.blob(pt.id));blob=new Blob(bl)}
+        }
+        if(!blob)continue;
+        let text;
+        if(/\.gz$/.test(name)){
+          if(typeof DecompressionStream==='undefined')continue;
+          text=await new Response(blob.stream().pipeThrough(new DecompressionStream('gzip'))).text();
+        }else text=await blob.text();
+        const d=JSON.parse(text);
+        if(!d||d.kind!=='versions'||!Array.isArray(d.versions))continue;
+        if(!S.notes.get(d.nid))continue;
+        const have=new Set((await Ver.load(d.nid)).map(v=>v.id));
+        for(const v of d.versions){
+          if(!v||!v.id||v.nid!==d.nid||have.has(v.id))continue;
+          await Ver.put(v);got++;
+        }
+        Ver.cache.delete(d.nid);
+      }catch(e){if(this.fatal(e)||(e&&e.code==='expired'))throw e;console.error(e)}
+    }
+    this.msg='';
+    return got;
+  },
   docsSync(manual){return this.filesSync('docx',manual)},
   sdxSync(manual){return this.filesSync('sdocx',manual)},
   async filesSync(kind,manual){
@@ -2674,8 +2832,8 @@ const Backup={
       Prefs.driveLast=Date.now();savePrefs();ok=true;this.nextTry=0;
       this.msg='';
       this.prune(newId).catch(()=>{});
-      if(Date.now()-(Prefs.driveAppAt||0)>24*3600*1000)setTimeout(()=>{this.appFiles(false)},1500);
-      if(Prefs.driveDocsOn||Prefs.driveSdxOn)setTimeout(async()=>{if(Prefs.driveDocsOn)await this.docsSync(false);if(Prefs.driveSdxOn)await this.sdxSync(false)},4000);
+      if(manual||Date.now()-(Prefs.driveAppAt||0)>24*3600*1000)setTimeout(()=>{this.appFiles(false)},1500);
+      if(Prefs.driveDocsOn||Prefs.driveSdxOn||Prefs.driveVerOn)setTimeout(async()=>{if(Prefs.driveVerOn)await this.verSync(false);if(Prefs.driveDocsOn)await this.docsSync(false);if(Prefs.driveSdxOn)await this.sdxSync(false)},4000);
     }catch(e){
       this.nextTry=Date.now()+10*60*1000;
       this.msg=this.errText(e);
@@ -2709,8 +2867,10 @@ const Backup={
       this.msg='';
       let fr=null;
       try{fr=await this.restoreFonts()}catch(e){console.error(e)}
-      const ft=fr&&fr.got?' · 글꼴 '+fr.got+'개도 가져왔어요':'';
-      const fm=fr&&fr.miss?' · 드라이브에서 못 찾은 글꼴 '+fr.miss+'개(앱 파일 백업을 먼저 해 주세요)':'';
+      let vr=0;
+      try{vr=await this.restoreVersions()}catch(e){console.error(e)}
+      const ft=(fr&&fr.got?' · 글꼴 '+fr.got+'개도 가져왔어요':'')+(vr?' · 버전 기록 '+vr+'개도 가져왔어요':'');
+      const fm=fr&&fr.miss?' · 드라이브에서 못 찾은 글꼴 '+fr.miss+'개(다른 기기에서 먼저 백업해 주세요)':'';
       toast((n?n+'개 글을 복원했어요':'이미 최신이에요. 바꿀 글이 없어요')+ft+fm);
     }catch(e){this.msg=this.errText(e);toast(this.msg)}
     finally{this.busy=false;this.refresh()}
@@ -2979,36 +3139,46 @@ const GD={
       x.style.cssText='width:100%;height:44px;border:1px solid var(--line);border-radius:3px;padding:0 12px;background:var(--surface);color:var(--ink);font-size:14px';
       return x;
     };
+    const G='<svg width="22" height="22" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.5 5.4 2.6 13.2l7.9 6.1C12.4 13.6 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.3 5.5-4.8 7.2l7.6 5.9c4.4-4.1 7-10.1 7-17.6z"/><path fill="#FBBC05" d="M10.5 28.7a14.5 14.5 0 0 1 0-9.4l-7.9-6.1a24 24 0 0 0 0 21.6l7.9-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.6-5.9c-2.1 1.4-4.9 2.3-8.3 2.3-6.3 0-11.6-4.1-13.5-9.8l-7.9 6.1C6.5 42.6 14.6 48 24 48z"/></svg>';
+    const SYI='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 11a8.5 8.5 0 0 0-14.6-4.3L3.5 9"/><path d="M3.5 4.5V9H8"/><path d="M3.5 13a8.5 8.5 0 0 0 14.6 4.3l2.4-2.3"/><path d="M20.5 19.5V15H16"/></svg>';
+    const CH='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>';
+    const row=(label,right,fn)=>{const r=mk(fn?'button':'div','setrow');r.append(mk('span','sl',label));if(right)r.append(right);if(fn)r.addEventListener('click',fn);return r};
+    const raw=(tag,cls,html)=>{const e=mk(tag,cls);e.innerHTML=html;return e};
     if(c.linked){
-      const st=mk('p','hint','');this.st=st;st.textContent=Sync.label();
-      const row=mk('div','');row.style.cssText='display:flex;gap:8px;flex-wrap:wrap;margin:4px 0';
-      const now=mk('button','btn primary','지금 동기화');
-      const tog=mk('button','btn',Prefs.syncOn===false?'자동 동기화 켜기':'자동 동기화 끄기');
-      const re=mk('button','btn','다시 연결');
-      const out=mk('button','btn','로그아웃');
-      now.addEventListener('click',async()=>{
-        now.disabled=true;
-        if(!this.valid()){try{await this.request('');this.attach()}catch(e){toast(e.code==='cancelled'?'로그인 창이 닫혔어요':('로그인하지 못했어요 ('+(e.message||e.code)+')'));now.disabled=false;return}}
+      const st=mk('p','hint','');this.st=st;
+      const last=mk('span','hint');last.style.whiteSpace='nowrap';this.lastEl=last;
+      this.refreshInfo();
+      const okd=raw('span','gd-state','<i></i>연결됨');
+      const sw=mk('button','gd-sw'+(Prefs.syncOn===false?'':' on'));sw.type='button';sw.setAttribute('role','switch');sw.setAttribute('aria-checked',Prefs.syncOn===false?'false':'true');sw.setAttribute('aria-label','자동 동기화');
+      const swRow=row('자동 동기화',sw);
+      const flip=()=>{Prefs.syncOn=Prefs.syncOn===false?true:false;savePrefs();if(Prefs.syncOn!==false)Sync.run('toggle',true);Sync.status='';this.render()};
+      sw.addEventListener('click',e=>{e.stopPropagation();flip()});
+      swRow.addEventListener('click',flip);swRow.style.cursor='pointer';
+      const nowR=row('지금 동기화',raw('span','mb-r',SYI+CH),async()=>{
+        if(nowR.dataset.busy)return;nowR.dataset.busy='1';nowR.style.opacity='.55';
+        if(!this.valid()){try{await this.request('');this.attach()}catch(e){toast(e.code==='cancelled'?'로그인 창이 닫혔어요':('로그인하지 못했어요 ('+(e.message||e.code)+')'));delete nowR.dataset.busy;nowR.style.opacity='';return}}
         const ok=await Sync.run('manual',true);
         toast(ok?'동기화했어요':(Sync.status||'동기화하지 못했어요'));
-        now.disabled=false;this.render();
+        this.render();
       });
-      tog.addEventListener('click',()=>{Prefs.syncOn=Prefs.syncOn===false?true:false;savePrefs();if(Prefs.syncOn!==false)Sync.run('toggle',true);Sync.status='';this.render()});
-      re.addEventListener('click',async()=>{
-        re.disabled=true;
+      const reR=row('다시 연결',raw('span','mb-r',CH),async()=>{
+        if(reR.dataset.busy)return;reR.dataset.busy='1';reR.style.opacity='.55';
         try{await this.request('select_account');this.attach();toast('다시 연결했어요');Sync.run('reconnect',true)}
         catch(e){toast(e.code==='cancelled'?'로그인 창이 닫혔어요':('로그인하지 못했어요 ('+(e.message||e.code)+')'))}
-        re.disabled=false;this.render();
+        this.render();
       });
-      out.addEventListener('click',async()=>{out.disabled=true;await this.logout();this.render();toast('로그아웃했어요')});
-      row.append(now,tog,re,out);
-      wrap.append(mk('p','hint','구글 로그인이 되어 있어요. 이 앱이 만든 파일만 접근할 수 있어요. 글과 설정이 구글 드라이브의 “필사 노트 백업” 폴더에 있는 동기화 파일로 이 기기와 다른 기기(웹·앱)에 맞춰져요. 추가한 글꼴 파일은 동기화되지 않아요.'),st,row);
+      const outR=row('로그아웃',raw('span','mb-r',CH),async()=>{if(outR.dataset.busy)return;outR.dataset.busy='1';await this.logout();this.render();toast('로그아웃했어요')});
+      outR.querySelector('.sl').style.color='var(--danger)';outR.classList.add('gd-last');
+      wrap.append(row('계정',okd),swRow,row('마지막 동기화',last),st,nowR,reR,outR);
+      const d=document.createElement('details');const sm=document.createElement('summary');sm.textContent='동기화 자세히 보기';d.append(sm);
+      d.append(mk('p','','글과 설정이 구글 드라이브의 “필사 노트 백업” 폴더에 있는 동기화 파일로 이 기기와 다른 기기(웹·앱)에 맞춰져요. 이 앱이 만든 파일만 접근할 수 있고, 추가한 글꼴 파일은 동기화되지 않아요.'));
+      wrap.append(d);
       return;
     }
     const hasDef=!!this.DEFAULT_CID;
     const mkGo=(getCid,st)=>{
-      const go=mk('button','btn primary','구글 계정으로 로그인');
-      go.style.minHeight='48px';
+      const go=mk('button','gd-go');go.type='button';
+      go.innerHTML='<span class="gd-g">'+G+'</span><span>구글 계정으로 로그인</span>';
       go.addEventListener('click',async()=>{
         const a=String(getCid()||'').trim();
         if(!a){st.textContent='클라이언트 ID를 넣어 주세요';return}
@@ -3024,18 +3194,9 @@ const GD={
       return go;
     };
     if(hasDef){
-      wrap.append(mk('p','hint','구글 계정으로 로그인하면 이 브라우저와 다른 기기(앱)가 같은 글을 쓸 수 있어요. 이 앱이 만든 파일만 접근하고, 내 글은 내 구글 드라이브에만 저장돼요.'));
       const st=mk('p','hint','');
-      wrap.append(mkGo(()=>this.DEFAULT_CID,st),st);
-      const det=document.createElement('details');det.style.cssText='margin-top:6px;color:var(--muted);font-size:13px';
-      const sm=document.createElement('summary');sm.textContent='직접 만든 클라이언트 ID로 로그인 (고급)';sm.style.cssText='min-height:36px;display:flex;align-items:center';
-      det.append(sm);
-      const og=mk('div','',location.origin);og.style.cssText='padding:8px 0;font-family:ui-monospace,Menlo,monospace;font-size:13px;word-break:break-all;user-select:all';
-      const cid=inp('클라이언트 ID (…apps.googleusercontent.com)',c.cid||'');
-      const st2=mk('p','hint','');
-      const box=mk('div','');box.style.cssText='display:flex;flex-direction:column;gap:8px';
-      box.append(mk('p','hint','승인된 자바스크립트 원본에는 아래 주소를 넣으세요:'),og,cid,mkGo(()=>cid.value,st2),st2);
-      det.append(box);wrap.append(det);
+      wrap.append(row('계정',mk('span','hint','연결 안 됨')),mkGo(()=>this.DEFAULT_CID,st),st);
+      wrap.append(mk('p','hint','로그인하면 이 브라우저와 다른 기기(앱)가 같은 글을 쓸 수 있어요. 내 글은 내 구글 드라이브에만 저장되고, 이 앱이 만든 파일만 접근해요.'));
       return;
     }
     wrap.append(mk('p','hint','구글 계정으로 로그인하면 이 브라우저와 다른 기기(앱)가 같은 글을 쓸 수 있어요. 구글 클라우드의 “웹 애플리케이션” OAuth 클라이언트 ID가 필요해요. 승인된 자바스크립트 원본에는 아래 주소를 넣으세요:'));
@@ -3044,9 +3205,34 @@ const GD={
     const st=mk('p','hint','');
     wrap.append(og,cid,mkGo(()=>cid.value,st),st);
   },
+  refreshInfo(){
+    try{
+      if(this.lastEl&&this.lastEl.isConnected)this.lastEl.textContent=Prefs.syncAt?fmtTime(Prefs.syncAt):'아직 없어요';
+      if(this.st&&this.st.isConnected){
+        const t=(Sync.status||GD.expired||Prefs.syncOn===false)?Sync.label():'';
+        this.st.textContent=t;this.st.hidden=!t;
+      }
+    }catch(e){}
+  },
+  css(){
+    if(document.getElementById('gd-css'))return;
+    const st=document.createElement('style');st.id='gd-css';
+    st.textContent='.gd-sw{width:46px;height:28px;border-radius:14px;background:var(--line);position:relative;flex:none;border:0;padding:0}'
+      +'.gd-sw::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:left .15s}'
+      +'.gd-sw.on{background:var(--accent)}.gd-sw.on::after{left:21px}'
+      +'.gd-state{display:inline-flex;align-items:center;gap:6px;font-size:13.5px;font-weight:700;color:var(--accent-ink)}'
+      +'.gd-state i{width:8px;height:8px;border-radius:50%;background:#3fb68b;display:block}'
+      +'.gd-go{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:48px;margin-top:12px;border-radius:4px;border:1px solid var(--accent);background:var(--accent);color:var(--on-accent);font-size:15px;font-weight:700}'
+      +'.gd-go:disabled{opacity:.6}'
+      +'.gd-g{width:28px;height:28px;border-radius:50%;background:#fff;display:flex;align-items:center;justify-content:center}'
+      +'.gd-g svg{width:18px;height:18px}'
+      +'.gd-wrap .setrow{border-bottom:1px dotted var(--line) !important}.gd-wrap .setrow.gd-last{border-bottom:0 !important}';
+    document.head.append(st);
+  },
   ui(b){
+    this.css();
     b.append(mk('h3','sec-t','구글 계정 · 동기화'));
-    const wrap=mk('div','');wrap.style.cssText='display:flex;flex-direction:column;gap:8px;margin:8px 0';
+    const wrap=mk('div','gd-wrap');wrap.style.cssText='display:flex;flex-direction:column;gap:0;margin:0 0 4px';
     b.append(wrap);this.wrap=wrap;this.render();
   }
 };
@@ -3061,7 +3247,7 @@ const Sync={
     if(GD.expired)return '로그인이 끝났어요. 화면을 한 번 누르면 다시 연결돼요';
     return Prefs.syncAt?'마지막 동기화 '+fmtTime(Prefs.syncAt):'아직 동기화한 적이 없어요';
   },
-  setStatus(t){this.status=t||'';try{if(GD.st&&GD.st.isConnected)GD.st.textContent=this.label()}catch(e){}},
+  setStatus(t){this.status=t||'';try{GD.refreshInfo()}catch(e){}},
   hashNow(){
     const a=[];S.notes.forEach(n=>a.push(n.id+':'+(n.updatedAt||0)));a.sort();
     return Backup.hash(a.join(',')+'|'+stable(withoutTime(S.settings)));
@@ -3544,11 +3730,55 @@ function setNoteFolders(n,ids){
 async function newNoteFolder(parentId){
   if(parentId&&pathOf(parentId).length>=8){toast('폴더는 8단계까지 만들 수 있어요');return null}
   if(NF().length>=200){toast('폴더는 200개까지 만들 수 있어요');return null}
-  const name=await promptText({title:parentId?'새 하위 폴더 이름':'새 폴더 이름',placeholder:'폴더 이름',ok:'만들기'});
-  if(!name)return null;
-  const f={id:uid(),name,parentId:parentId||null};
+  const r=await promptFolder(parentId);
+  if(!r)return null;
+  if(r.parentId&&pathOf(r.parentId).length>=8){toast('폴더는 8단계까지 만들 수 있어요');return null}
+  const f={id:uid(),name:r.name,parentId:r.parentId||null};
   allNF().push(f);touchSettings();
   return f;
+}
+/* 새 폴더 이름 + 만들 위치(최상위 / 다른 폴더 안) 고르는 창 */
+function promptFolder(parentId){
+  return new Promise(res=>{
+    Dlg.isOpen=true;
+    const ov=mk('div','overlay');
+    const box=mk('div','dialog');box.setAttribute('role','dialog');box.setAttribute('aria-modal','true');
+    box.append(mk('h2','','새 폴더'));
+    const inp=mk('input','txt');inp.type='text';inp.placeholder='폴더 이름';inp.maxLength=30;inp.autocomplete='off';inp.spellcheck=false;inp.setAttribute('aria-label','새 폴더 이름');
+    const opts=[];
+    const walk=(pid,d)=>kidsOf(pid).forEach(f=>{if(pathOf(f.id).length<8)opts.push({id:f.id,label:'\u00a0\u00a0'.repeat(d)+(d?'└ ':'')+f.name});walk(f.id,d+1)});
+    walk(null,0);
+    let inside=!!(parentId&&fById(parentId));
+    const lab=mk('div','fl-lab','만들 위치');
+    const seg=mk('div','fl-seg');seg.setAttribute('role','radiogroup');
+    const bTop=mk('button','fl-opt','최상위'),bIn=mk('button','fl-opt','폴더 안에');
+    [bTop,bIn].forEach(b=>{b.type='button';b.setAttribute('role','radio')});
+    const sel=mk('select','fl-sel');sel.setAttribute('aria-label','만들 폴더 위치');
+    opts.forEach(o=>{const op=mk('option','',o.label);op.value=o.id;sel.append(op)});
+    if(parentId&&opts.some(o=>o.id===parentId))sel.value=parentId;
+    const paint=()=>{
+      bTop.setAttribute('aria-checked',String(!inside));bIn.setAttribute('aria-checked',String(inside));
+      bTop.dataset.on=inside?'false':'true';bIn.dataset.on=inside?'true':'false';
+      sel.hidden=!inside;
+    };
+    bTop.addEventListener('click',()=>{inside=false;paint()});
+    bIn.addEventListener('click',()=>{if(!opts.length){toast('아직 만들어진 폴더가 없어요');return}inside=true;paint()});
+    seg.append(bTop,bIn);
+    const row=mk('div','dlg-btns');
+    let done=false;
+    const onKey=e=>{if(e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();fin(null)}};
+    const fin=v=>{if(done)return;done=true;Dlg.isOpen=false;document.removeEventListener('keydown',onKey,true);fadeOut(ov,200);res(v)};
+    const submit=()=>{const name=inp.value.trim();if(!name)return fin(null);fin({name,parentId:inside&&sel.value?sel.value:null})};
+    document.addEventListener('keydown',onKey,true);
+    const cancel=mk('button','btn ghost','취소'),okb=mk('button','btn primary','만들기');
+    cancel.addEventListener('click',()=>fin(null));
+    okb.addEventListener('click',submit);
+    inp.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();submit()}});
+    row.append(cancel,okb);box.append(inp,lab,seg,sel,row);ov.append(box);
+    ov.addEventListener('pointerdown',e=>{if(e.target===ov)fin(null)});
+    document.body.append(ov);paint();
+    inp.focus();
+  });
 }
 /* ---- 정렬 ---- */
 const editedOf=n=>n.editedAt||n.updatedAt||0;
@@ -4104,24 +4334,24 @@ function showFolderPicker(noteIds){
   openSheet(multi?noteIds.length+'개 노트를 폴더에':'폴더에 넣기',api=>{
     const draw=()=>{
       const b=api.body;b.textContent='';
-      b.append(mk('p','hint',multi?'넣을 폴더를 하나 이상 고르세요. 한 노트를 여러 폴더에 넣을 수 있어요.':'여러 폴더를 함께 고를 수 있어요. 체크를 풀면 그 폴더에서 빠져요.'));
       const tree=mk('div','opt-list');
       const walk=(pid,depth)=>{
         kidsOf(pid).forEach(f=>{
           const on=chosen.has(f.id);
           const r=mk('div','opt');r.dataset.on=on?'true':'false';r.style.marginLeft=(depth*16)+'px';
           const m=mk('button','opt-main');m.setAttribute('role','checkbox');m.setAttribute('aria-checked',String(on));
-          const nm=mk('span','opt-name',(on?'✓ ':'')+'폴더');
+          const nm=mk('span','opt-name','폴더');
           m.append(nm,mk('span','opt-prev',f.name));
-          m.addEventListener('click',()=>{if(chosen.has(f.id))chosen.delete(f.id);else chosen.add(f.id);draw()});
-          const ad=mk('button','opt-x');ad.setAttribute('aria-label',f.name+' 안에 새 폴더');ad.append(ico('plus'));
-          ad.addEventListener('click',async()=>{const nf=await newNoteFolder(f.id);if(nf){chosen.add(nf.id);draw()}});
-          r.append(m,ad);tree.append(r);
+          const tg=()=>{if(chosen.has(f.id))chosen.delete(f.id);else chosen.add(f.id);draw()};
+          m.addEventListener('click',tg);
+          const ck=mk('button','opt-x pk-ck');ck.setAttribute('role','checkbox');ck.setAttribute('aria-checked',String(on));ck.setAttribute('aria-label',f.name+' 선택');
+          ck.append(mk('span','pk-box',on?'✓':''));
+          ck.addEventListener('click',tg);
+          r.append(m,ck);tree.append(r);
           walk(f.id,depth+1);
         });
       };
       walk(null,0);
-      if(!NF().length)tree.append(mk('p','hint','아직 폴더가 없어요. 아래에서 만들어 보세요.'));
       b.append(tree);
       const nb=mk('button','btn','＋ 새 폴더');
       nb.addEventListener('click',async()=>{const nf=await newNoteFolder(null);if(nf){chosen.add(nf.id);draw()}});
@@ -4154,7 +4384,6 @@ function showFolderPicker(noteIds){
         }
       }
       b.append(acts);
-      if(multi&&L.folder)b.append(mk('p','hint','“옮기기”는 지금 보고 있는 폴더에서는 빼고, 고른 폴더에 넣어요.'));
     };
     draw();
   });
@@ -4341,9 +4570,9 @@ function dirty(){
 function setStatus(kind){
   const el=$('#saveState');
   if(kind==='editing')el.textContent='편집 중…';
-  else if(kind==='saved')el.textContent='자동 저장됨 · '+fmtTime(Date.now());
-  else if(kind==='committed')el.textContent='저장함 · '+fmtTime(Date.now());
-  else el.innerHTML='&nbsp;';
+  else if(kind==='saved')el.textContent='자동 저장됨\n'+fmtTime(Date.now());
+  else if(kind==='committed')el.textContent='저장함\n'+fmtTime(Date.now());
+  else el.textContent='';
 }
 function persist(){
   if(!E.note)return;
@@ -6320,7 +6549,7 @@ function applyZoom(){
   const v=document.getElementById('zVal');if(v)v.textContent=Math.round(z*100)+'%';
   const o=document.getElementById('zOut'),i=document.getElementById('zIn');
   if(o)o.disabled=Prefs.zoom<=50;if(i)i.disabled=Prefs.zoom>=300;
-  const zs=document.getElementById('zSl');if(zs&&+zs.value!==Prefs.zoom)zs.value=String(Prefs.zoom);
+  const zs=document.getElementById('zSl');if(zs&&+zs.value!==Prefs.zoom)zs.value=String(Prefs.zoom);if(zs)zs.style.setProperty('--zp',((+zs.value-50)/250*100)+'%');
 }
 function stepZoom(d){
   Prefs.zoom=Math.min(300,Math.max(50,Math.round(((+Prefs.zoom||100)+d*10)/10)*10));
@@ -6525,8 +6754,6 @@ function openSizePop(){
   const def=mk('button','btn','기본 크기로');
   def.addEventListener('click',()=>{if(setSizePt(null,saved))updateSizeBtn();closePop()});
   pop.append(row,chips,def);
-  const ds=devScale();
-  if(Math.abs(ds-1)>.005)pop.append(mk('p','hint','이 기기가 글자를 '+Math.round(ds*100)+'%로 보여줘서, pt 숫자는 그 비율을 되돌려 표시해요.'));
   markChips();
   pop.hidden=false;
   popPlace(pop,$('#tbSize'));
@@ -9096,7 +9323,6 @@ async function showHistorySheet(){
     });
   });
 }
-$('#tbHist').addEventListener('click',()=>{closePop();showHistorySheet()});
 function showFileSheet(){
   const c=snapshotCurrent();
   const d=new Date(),z=x=>String(x).padStart(2,'0');
@@ -9113,6 +9339,11 @@ function showFileSheet(){
       [['마지막 수정',nt&&E.persistedOnce?fd(editedOf(nt)):'아직 저장 전'],['만든 날짜',nt?fd(nt.createdAt):'-'],['글자 수 (공백 제외)',nEx.toLocaleString('ko-KR')+'자'],['글자 수 (공백 포함)',nIn.toLocaleString('ko-KR')+'자']].forEach(([k,v])=>{
         const r=mk('div','fi2');r.append(mk('b','',k),mk('span','',v));info.append(r);
       });
+      const hr=mk('button','fi2 fi2-link');hr.type='button';hr.setAttribute('aria-label','버전 기록 보기');
+      const hi=mk('span','fi2-ic');hi.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 12a8.5 8.5 0 1 0 2.6-6.1L3.5 8.5"/><path d="M3.5 4v4.5H8"/><path d="M12 8v4.5l3 1.8"/></svg>';
+      hr.append(mk('b','','버전 기록'),hi,ico('chev'));
+      hr.addEventListener('click',()=>showHistorySheet());
+      info.append(hr);
       b.append(info);
     }
     const st=mk('p','hint','');
@@ -9134,11 +9365,8 @@ function showFileSheet(){
       return x;
     };
     const HIST='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 12a8.5 8.5 0 1 0 2.6-6.1L3.5 8.5"/><path d="M3.5 4v4.5H8"/><path d="M12 8v4.5l3 1.8"/></svg>';
-    const hg=mk('div','fgrp first');
-    hg.append(frow('버전 기록','>',()=>showHistorySheet(),HIST));
-    b.append(hg);
-    b.append(mk('h3','sec-t','내보내기'));
-    const eg=mk('div','fgrp');
+    b.append(mk('h3','sec-t fh','내보내기'));
+    const eg=mk('div','fgrp fbox');
     eg.append(frow('이미지로 저장','.png',()=>showShotSheet()));
     eg.append(frow('Word 파일로 저장','.docx',async x=>{
       if(blank){st.textContent='저장할 글이 없어요.';return}
@@ -9171,8 +9399,8 @@ function showFileSheet(){
       }));
     }
     b.append(eg);
-    b.append(mk('h3','sec-t','불러오기'));
-    const ig=mk('div','fgrp');
+    b.append(mk('h3','sec-t fh','불러오기'));
+    const ig=mk('div','fgrp fbox');
     ig.append(frow('노트 불러오기','.sdocx, .docx',()=>{pickNoteFiles(r=>{if(r.ok)st.textContent=r.ok+'개를 새 글로 만들었어요. 목록에서 볼 수 있어요.'})}));
     b.append(ig);
     b.append(st);
@@ -9215,8 +9443,21 @@ function nsShow(tab){
   NS_TABS.forEach(([k])=>{NS.panes[k].hidden=k!==tab;NS.tabs[k].setAttribute('aria-selected',String(k===tab))});
   nsRender(tab);
 }
+/* 노트 설정이 열려 있는 동안, 글 칸에서 고른 글자를 계속 기억해 둔다 (글꼴 탭이 '선택한 글자'에만 적용하려고) */
+function nsTrackSel(){
+  if(!NS.open)return;
+  const sel=document.getSelection();if(!sel||!sel.rangeCount)return;
+  const r=sel.getRangeAt(0);
+  if(ed.contains(r.startContainer)&&ed.contains(r.endContainer))NS.range=r.collapsed?null:r.cloneRange();
+}
+function nsValidRange(){
+  const r=NS.range;
+  try{if(r&&!r.collapsed&&ed.contains(r.startContainer)&&ed.contains(r.endContainer))return r}catch(e){}
+  return null;
+}
 function closeNS(){
   if(!NS.open)return;NS.open=false;
+  document.removeEventListener('selectionchange',nsTrackSel);
   const i=Sheets.indexOf(NS.api);if(i>=0)Sheets.splice(i,1);
   NS.apis.forEach(a=>{try{if(a.onClose)a.onClose()}catch(e){}});NS.apis=[];
   document.body.classList.remove('ns-half','ns-full','ns-dock');
@@ -9274,6 +9515,7 @@ function openNoteSettings(tab){
   }
   NS.range=null;
   {const sel=document.getSelection();if(sel&&sel.rangeCount&&!sel.isCollapsed&&ed.contains(sel.anchorNode)&&ed.contains(sel.focusNode))NS.range=sel.getRangeAt(0).cloneRange()}
+  document.addEventListener('selectionchange',nsTrackSel);
   const root=document.createElement('div');root.className='nsx';root.setAttribute('role','dialog');root.setAttribute('aria-label','노트 설정');
   const grab=document.createElement('div');grab.className='ns-grab';
   const bar=document.createElement('span');bar.className='ns-bar';bar.title='위아래로 끌어서 크기 바꾸기';
@@ -9299,7 +9541,7 @@ function openNoteSettings(tab){
   nsShow(tab);
 }
 $('#tbLayout').addEventListener('click',()=>{Prefs.layout=Prefs.layout==='row'?'col':'row';savePrefs();applyLayout()});
-$('#btnSrcChange').addEventListener('click',()=>openNoteSettings('src'));
+$('#btnSrcChange').addEventListener('click',()=>{closePop();if(NS.open)closeNS();showSourceSheet()});
 $('#btnSrcFont').addEventListener('click',()=>showFontSheet('note',null,'src'));
 $('#tbPaper').addEventListener('click',()=>openNoteSettings('paper'));
 $('#btnWriteMax').addEventListener('click',()=>{
@@ -9792,7 +10034,8 @@ function showLangPickSheet(done){
   });
 }
 function showFontSheet(scope,savedRange,startTarget){
-  let target=scope==='default'?(startTarget==='srcdef'?'srcdef':'default'):(startTarget||(savedRange?'sel':'note'));
+  const inNS=scope!=='default'&&!!(typeof NS!=='undefined'&&NS.host);
+  let target=inNS?'note':scope==='default'?(startTarget==='srcdef'?'srcdef':'default'):(startTarget||(savedRange?'sel':'note'));
   let showAllF=false;
   const FS={sel:null};
   BUILTIN.forEach(bf=>ensureBuiltin(bf.id));
@@ -9833,7 +10076,7 @@ function showFontSheet(scope,savedRange,startTarget){
         });
         b.append(sg);
       }
-      if(scope!=='default'){
+      if(scope!=='default'&&!inNS&&startTarget!=='src'){
         const seg=mk('div','seg');
         [['sel','선택한 글자'],['note','노트 전체'],['src','원문']].forEach(([k,label])=>{
           const sb=mk('button','',label);
@@ -9868,6 +10111,10 @@ function showFontSheet(scope,savedRange,startTarget){
       const cur=target==='note'?(E.fontId||null):(target==='default'?S.settings.defaultFont:(target==='src'?srcFontEff():(target==='srcdef'?(S.settings.srcDefaultFont||'system'):undefined)));
       const pick=o=>{
         noteRecentFont(o.id);
+        if(inNS){
+          const rg=nsValidRange();
+          if(rg){applyFontToSelection(rg,o.id);toast('선택한 글자에 적용했어요');draw();return}
+        }
         if(target==='sel'){applyFontToSelection(savedRange,o.id);toast('선택한 글자에 적용했어요');api.close();return}
         if(target==='src'){E.srcFontId=o.id;E.srcSize=null;E.srcLh=null;applySourceFont();persistSoon()}
         else if(target==='note'){E.fontId=o.id;E.size=null;E.lh=null;applyEditorFont();persistSoon()}
@@ -11118,16 +11365,24 @@ function showSettingsSheet(){
     {
       const pn=card('');pn.classList.add('sc-backup');
       const dot=mk('span','dot');dot.setAttribute('aria-hidden','true');pn.append(dot);
-      if(!HAS_CLAUDE)GD.ui(pn);
+      if(!HAS_CLAUDE){const sp=card('');sp.classList.add('sc-backup');GD.ui(sp);grid.append(sp)}
       pn.append(mk('h3','sec-t','구글 드라이브 백업'));
       const st=mk('p','hint','');st.hidden=true;
       const stx=mk('p','hint','');
-      const tog=mk('button','btn','자동 백업 켜기'),now=mk('button','btn primary','지금 백업'),res=mk('button','btn','백업에서 복원'),app=mk('button','btn','앱 파일 백업');
-      const doc=mk('button','btn','읽기용 문서 켜기'),docNow=mk('button','btn','문서 지금 올리기');
-      const sdx=mk('button','btn','삼성 노트 파일 켜기'),sdxNow=mk('button','btn','삼성 노트 지금 올리기');
-      const g1=mk('div','setgrid');g1.append(tog,now,res,app);
-      const g2=mk('div','setgrid');g2.append(doc,docNow,sdx,sdxNow);
-      pn.append(st,stx,g1,mk('h4','sc-sub','함께 올리기'),g2);
+      const mkSw=lab=>{const b=mk('button','bk-sw');b.type='button';b.setAttribute('role','switch');b.setAttribute('aria-checked','false');b.setAttribute('aria-label',lab);return b};
+      const swRow=(lab,b)=>{const r=row(lab,b);r.style.cursor='pointer';r.addEventListener('click',e=>{if(e.target.closest('.bk-sw'))return;b.click()});return r};
+      const act=lab=>row(lab,rt(''),()=>{});
+      const tog=mkSw('자동 백업');
+      const now=act('지금 백업'),res=act('백업에서 복원');
+      const inc=mk('div','bk-inc');
+      const mkChk=(lab,key)=>{
+        const l=mk('label','bk-chk');const c=document.createElement('input');c.type='checkbox';c.checked=!!Prefs[key];
+        c.addEventListener('change',()=>{Prefs[key]=c.checked;savePrefs()});
+        l.append(c,mk('span','',lab));inc.append(l);return c;
+      };
+      const ver=mkChk('버전 기록 파일','driveVerOn'),doc=mkChk('.docx 파일','driveDocsOn'),sdx=mkChk('.sdocx 파일','driveSdxOn');
+      pn.append(st,stx,swRow('자동 백업',tog),inc,now,res);
+      res.classList.add('bk-last');
       tog.addEventListener('click',async()=>{
         if(Prefs.driveOn){Prefs.driveOn=false;savePrefs();clearTimeout(Backup.timer);Backup.timer=0;Backup.msg='';Backup.refresh();return}
         Prefs.driveOn=true;savePrefs();
@@ -11136,66 +11391,16 @@ function showSettingsSheet(){
       });
       now.addEventListener('click',()=>{Backup.run(true).then(ok=>{if(ok)toast('드라이브에 백업했어요')})});
       res.addEventListener('click',()=>{Backup.restore()});
-      app.addEventListener('click',()=>{Backup.appFiles(true)});
-      doc.addEventListener('click',async()=>{
-        if(Prefs.driveDocsOn){Prefs.driveDocsOn=false;savePrefs();Backup.refresh();return}
-        Prefs.driveDocsOn=true;savePrefs();
-        const ok=await Backup.docsSync(true);
-        if(!ok){Prefs.driveDocsOn=false;savePrefs();Backup.refresh()}
-      });
-      docNow.addEventListener('click',()=>{Backup.docsSync(true)});
-      sdx.addEventListener('click',async()=>{
-        if(Prefs.driveSdxOn){Prefs.driveSdxOn=false;savePrefs();Backup.refresh();return}
-        Prefs.driveSdxOn=true;savePrefs();
-        const ok=await Backup.sdxSync(true);
-        if(!ok){Prefs.driveSdxOn=false;savePrefs();Backup.refresh()}
-      });
-      sdxNow.addEventListener('click',()=>{Backup.sdxSync(true)});
-      pn.append(more('백업 자세히 보기',
-        '이 앱이 구글 드라이브의 "필사 노트 백업" 폴더에 모든 글과 설정을 파일로 저장해요. 글을 고치면 30분에 한 번쯤 새 백업을 만들고, 최근 7개만 남기고 오래된 것은 드라이브 휴지통으로 옮겨요(30일 안에는 되살릴 수 있어요).',
-        '읽기용 문서를 켜면 글마다 워드(docx) 파일을 만들어 "필사 노트 백업/읽기용 문서" 폴더에 폴더 구조 그대로 올려요. 앱 없이도 워드나 구글 문서, 삼성 노트 등에서 열 수 있어요.',
-        '삼성 노트 파일을 켜면 글마다 삼성 노트용 .sdocx 파일을 "필사 노트 백업/삼성 노트 파일" 폴더에 올려요. 드라이브에서 받아 삼성 노트로 가져오면 돼요. 글이 바뀐 것만 올려요.'));
-      Backup.ui={st,tog,now,res,app,doc,docNow,sdx,sdxNow,mirror:stx,dot};
+      Backup.ui={st,tog,now,res,doc,sdx,ver,mirror:stx,dot};
       grid.append(pn);
     }
-    /* 단축키 */
-    {
-      const pn=card('글자 크기 단축키 (이 기기)');
-      [['줄이기','dec','Ctrl+[ 또는 Alt+['],['키우기','inc','Ctrl+] 또는 Alt+]']].forEach(([nm,key,def])=>{
-        const r=mk('div','row-ctl'),lb=mk('label','',nm),val=mk('output','',''),set=mk('button','btn ghost sm','바꾸기'),rs=mk('button','btn ghost sm','기본');
-        val.style.cssText='width:auto;font-size:12px;color:var(--muted);text-align:right';
-        const showK=()=>{val.textContent=Prefs.szKeys&&Prefs.szKeys[key]?keyLabel(Prefs.szKeys[key]):def};
-        let stop=null;
-        set.addEventListener('click',()=>{
-          if(stop){stop();stop=null;set.textContent='바꾸기';return}
-          set.textContent='키를 누르세요…';
-          const h2=e=>{
-            if(['Control','Shift','Alt','Meta'].includes(e.key))return;
-            e.preventDefault();e.stopPropagation();
-            window.removeEventListener('keydown',h2,true);stop=null;set.textContent='바꾸기';
-            if(e.key==='Escape')return;
-            if(!(e.ctrlKey||e.altKey||e.metaKey)){toast('Ctrl이나 Alt를 같이 눌러 주세요');return}
-            Prefs.szKeys=Object.assign({dec:null,inc:null},Prefs.szKeys);
-            Prefs.szKeys[key]={code:e.code,ctrl:e.ctrlKey,alt:e.altKey,shift:e.shiftKey,meta:e.metaKey};
-            savePrefs();showK();
-          };
-          window.addEventListener('keydown',h2,true);
-          stop=()=>window.removeEventListener('keydown',h2,true);
-        });
-        rs.addEventListener('click',()=>{Prefs.szKeys=Object.assign({dec:null,inc:null},Prefs.szKeys);Prefs.szKeys[key]=null;savePrefs();showK()});
-        showK();r.append(lb,val,set,rs);pn.append(r);
-      });
-      pn.append(more('단축키 안내','삼성 인터넷은 Ctrl+[ ] 같은 조합을 브라우저가 먼저 써서 화면이 커질 수 있어요. 그럴 땐 Alt+[ ] 를 쓰거나, 바꾸기를 누르고 원하는 조합을 눌러서 정해 주세요. Ctrl이나 Alt가 꼭 들어가야 해요.'));
-      grid.append(pn);
-    }
-    /* 가져오기와 저장 위치 */
+    /* 가져오기 */
     {
       const pn=card('가져오기');
-      const im=mk('button','btn','.sdocx / .docx 가져오기 (여러 개)');im.style.width='100%';
-      im.addEventListener('click',()=>{pickNoteFiles()});
-      pn.append(im,mk('p','hint','삼성 노트에서 내보낸 .sdocx나 워드 .docx 파일을 한꺼번에 골라 새 글로 가져와요. 지금 열려 있는 폴더에 만들어져요. 그림이나 손글씨는 가져오지 못하고, 글자와 굵게·기울임·밑줄·취소선·색·크기만 가져와요.'));
-      const st2=mk('p','hint',Cloud.label());st2.id='setSync';
-      pn.append(mk('h4','sc-sub','저장 위치'),st2,mk('p','hint','글, 글꼴, 팔레트는 이 기기에 저장되고, 구글 계정으로 로그인해 두면 같은 계정으로 연 다른 기기와도 맞춰져요. 글자 크기와 배치는 기기마다 따로 저장돼요.'));
+      const ig=mk('div','fgrp fbox'),ib=mk('button','frow2'),il=mk('span','fl');
+      il.append(mk('span','','노트 파일들 가져오기'));ib.append(il,mk('span','fr','.sdocx, .docx'));
+      ib.addEventListener('click',()=>{pickNoteFiles()});ig.append(ib);pn.append(ig);
+      pn.append(mk('p','hint','그림·손글씨는 가져올 수 없어요'));
       grid.append(pn);
     }
     body.append(grid);
