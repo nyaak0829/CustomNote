@@ -2530,12 +2530,13 @@ const Backup={
   },
   async appFiles(manual){
     if(this.busy||this.appBusy||!this.mcp)return false;
-    this.appBusy=true;this.setMsg('앱 파일을 드라이브에 올리는 중…');
+    this.appBusy=true;this.setMsg('글꼴 파일이 드라이브에 있는지 확인하는 중…');
     let ok=false,up=0,fail=0,skip=0,done=0;const rs={};const lost=[];const bad=(e,what)=>{fail++;const k=what+' '+this.why(e);rs[k]=(rs[k]||0)+1};
-    const total=1+BUILTIN.length+S.settings.fonts.length;
+    const total=S.settings.fonts.length;
     let cur='';
-    const step=label=>{cur=label;this.setMsg('앱 파일 올리는 중 '+(done+1)+'/'+total+' · '+label)};
-    this.onPart=(i,t)=>this.setMsg('앱 파일 올리는 중 '+(done+1)+'/'+total+' · '+cur+' · 조각 '+i+'/'+t);
+    const step=label=>{cur=label;this.setMsg('글꼴 확인 중 '+(done+1)+'/'+total+' · '+label)};
+    const upMsg=()=>this.setMsg('글꼴 올리는 중 '+(done+1)+'/'+total+' · '+cur);
+    this.onPart=(i,t)=>this.setMsg('글꼴 올리는 중 '+(done+1)+'/'+total+' · '+cur+' · 조각 '+i+'/'+t);
     try{
       let fa=false;
       try{const lt=await this.mcp.listTools();fa=!!(lt&&lt.fileArgs)}catch(e){}
@@ -2543,38 +2544,6 @@ const Backup={
       const root=await this.folderId();
       const app=await this.folder('앱 파일',root,'driveAppFolder','app');
       const fonts=await this.folder('fonts',app,'driveFontFolder','fonts');
-      /* 앱 본체 */
-      step('앱 본체');
-      try{
-        const r=await fetch(location.href.split('#')[0],{cache:'no-store'});
-        if(r.ok){
-          const text=await r.text();
-          const h=this.hash(text);
-          if(manual||h!==Prefs.driveAppHash){
-            const olds=await this.findIn('index.html',app);
-            const id=await this.upload('index.html',new Blob([text],{type:'text/html'}),'text/html',app,'app');
-            if(id){
-              Prefs.driveAppHash=h;savePrefs();up++;
-              for(const o of olds){if(o.id!==id){try{await this.call('trash_file',{fileId:o.id})}catch(e){break}}}
-            }else bad(null,'앱 본체(빈 응답)');
-          }
-        }else bad({code:'http_'+r.status},'앱 본체');
-      }catch(e){if(this.fatal(e)||e.code==='no_file')throw e;bad(e,'앱 본체')}
-      done++;
-      /* 기본 글꼴 */
-      for(const f of BUILTIN){
-        const name=f.file.split('/').pop();
-        step(name);
-        try{
-          const r=await fetch(f.file);
-          if(!r.ok){bad({code:'http_'+r.status},'기본 글꼴');continue}
-          const bl=await r.blob();
-          if(await this.have(name,bl.size,fonts)){skip++;continue}
-          const k=this.fontKind(new Uint8Array(await bl.slice(0,4).arrayBuffer()));
-          if(!k){bad({code:'형식 모름'},'기본 글꼴');continue}
-          if(await this.upload(name,bl,k.type,fonts,'font'))up++;else bad({code:'빈 응답'},'기본 글꼴');
-        }catch(e){if(this.fatal(e)&&e.code!=='blocked_by_policy')throw e;bad(e,'기본 글꼴')}finally{done++}
-      }
       /* 내가 올린 글꼴 */
       for(const f of S.settings.fonts){
         step(f.name||'글꼴');
@@ -2589,13 +2558,14 @@ const Backup={
           if(!k){bad({code:'형식 모름'},'내 글꼴');continue}
           const name=(String(f.name||'글꼴').replace(/[^\p{L}\p{N} _-]/gu,'').trim()||'글꼴')+' ('+f.id+').'+k.ext;
           if(await this.have(name,rec.blob.size,fonts)){skip++;continue}
+          upMsg();
           if(await this.upload(name,rec.blob,k.type,fonts,'font'))up++;else bad({code:'빈 응답'},'내 글꼴');
         }catch(e){if(this.fatal(e)&&e.code!=='blocked_by_policy')throw e;bad(e,'내 글꼴')}finally{done++}
       }
       Prefs.driveAppAt=Date.now();savePrefs();ok=true;
       const top=Object.keys(rs).sort((a,b)=>rs[b]-rs[a])[0];
-      this.msg='앱 파일 백업 끝 · 새로 올림 '+up+'개 · 이미 있음 '+skip+'개'+(fail?' · 올리지 못함 '+fail+'개 ('+top+')':'')+(lost.length?' · 기기 안에서 파일을 읽을 수 없는 글꼴: '+lost.slice(0,5).join(', ')+(lost.length>5?' 외 '+(lost.length-5)+'개':'')+' (글꼴 파일을 다시 추가해 주세요)':'');
-      if(manual)toast(fail?this.msg:(up?'앱 파일 '+up+'개를 드라이브에 올렸어요':'앱 파일이 이미 최신이에요'));
+      this.msg='글꼴 백업 끝 · 새로 올림 '+up+'개 · 이미 있음 '+skip+'개'+(fail?' · 올리지 못함 '+fail+'개 ('+top+')':'')+(lost.length?' · 기기 안에서 파일을 읽을 수 없는 글꼴: '+lost.slice(0,5).join(', ')+(lost.length>5?' 외 '+(lost.length-5)+'개':'')+' (글꼴 파일을 다시 추가해 주세요)':'');
+      if(manual)toast(fail?this.msg:(up?'글꼴 '+up+'개를 드라이브에 올렸어요':'글꼴이 이미 드라이브에 있어요'));
     }catch(e){
       this.msg=e&&e.code==='no_file'?'이 화면에서는 큰 파일을 올릴 수 없어요':this.errText(e);
       if(manual)toast(this.msg);
@@ -2832,7 +2802,7 @@ const Backup={
       Prefs.driveLast=Date.now();savePrefs();ok=true;this.nextTry=0;
       this.msg='';
       this.prune(newId).catch(()=>{});
-      if(manual||Date.now()-(Prefs.driveAppAt||0)>24*3600*1000)setTimeout(()=>{this.appFiles(false)},1500);
+      if(S.settings.fonts.length&&(manual||Date.now()-(Prefs.driveAppAt||0)>24*3600*1000))setTimeout(()=>{this.appFiles(false)},1500);
       if(Prefs.driveDocsOn||Prefs.driveSdxOn||Prefs.driveVerOn)setTimeout(async()=>{if(Prefs.driveVerOn)await this.verSync(false);if(Prefs.driveDocsOn)await this.docsSync(false);if(Prefs.driveSdxOn)await this.sdxSync(false)},4000);
     }catch(e){
       this.nextTry=Date.now()+10*60*1000;
