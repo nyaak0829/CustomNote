@@ -4354,7 +4354,7 @@ function showFolderPicker(noteIds){
       walk(null,0);
       b.append(tree);
       const nb=mk('button','btn','＋ 새 폴더');
-      nb.addEventListener('click',async()=>{const nf=await newNoteFolder(null);if(nf){chosen.add(nf.id);draw()}});
+      nb.addEventListener('click',async()=>{const nf=await newNoteFolder(null);if(nf)draw()});
       b.append(nb);
       const acts=mk('div','acts2');
       if(!multi){

@@ -1,5 +1,5 @@
 /* 필사 노트 서비스 워커: 인터넷이 되면 항상 새 파일, 안 되면 저장해 둔 파일 */
-const CACHE='pilsa-1798323232';
+const CACHE='pilsa-1798323409';
 self.addEventListener('install',e=>{self.skipWaiting()});
 self.addEventListener('activate',e=>{e.waitUntil((async()=>{
   for(const k of await caches.keys())if(k!==CACHE)await caches.delete(k);
