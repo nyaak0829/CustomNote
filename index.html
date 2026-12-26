@@ -82,7 +82,7 @@ h1,h2{margin:0}
 .note-prev{font-size:13px;color:var(--muted);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;line-height:1.45;min-height:1.45em}
 .note-meta{font-size:12px;color:var(--muted)}
 .actions.sub{padding-top:0}
-.notes:not(.cards):not(.folders) .note{border-radius:6px}
+.notes:not(.cards):not(.folders) .note{border-radius:4px}
 .notes:not(.cards):not(.folders) .note-main{padding:14px 16px;gap:5px}
 .notes:not(.cards):not(.folders) .note-title{font-size:16px}
 .notes:not(.cards) .note-title>span:not(.note-date):not(.badge):not(.chk){min-width:0;overflow:hidden;text-overflow:ellipsis}
@@ -214,10 +214,7 @@ body.ns-dock #editorScreen>:not(.top){margin-right:380px}
 .fab2.main{width:60px;height:60px;background:var(--accent);color:var(--on-accent)}.fab2.main .ico{width:30px;height:30px}
 .fab2:active{filter:brightness(.93)}
 #listScreen .list-wrap{padding-top:0}
-#listScreen .notes.folders{gap:4px 2px;margin-bottom:6px}
-#listScreen .notes.folders .fico{width:38px;height:38px}
 .fico.fl svg{fill:none;stroke:var(--fc,var(--accent));stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
-#listScreen .fname{font-size:13px}
 #listScreen .notes:not(.cards):not(.folders) .note{border:0;box-shadow:var(--cardsh)}
 #listScreen .notes:not(.cards):not(.folders) .note[data-sel="true"]{box-shadow:inset 0 0 0 2px var(--accent)}
 #listScreen .foot{padding-bottom:8px}
@@ -316,7 +313,7 @@ body.dnd-on{-webkit-user-select:none;user-select:none;cursor:grabbing}
 .cards .note:not(.folder) .note-title>span:not(.chk):not(.badge){display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere;min-width:0}
 .cards .note:not(.folder) .note-title .badge{background:var(--accent-soft);color:var(--accent-ink);padding:1px 5px;font-size:10px}
 .cards .note-prev{-webkit-line-clamp:6;flex:1;min-height:0;font-size:12.5px}
-.cards .note-prev.pv{display:block;-webkit-line-clamp:unset;overflow:hidden;flex:none;height:136px;min-height:0;padding:6px 10px 0;background-color:var(--surface);border:0;border-radius:0 4px 4px 4px;box-shadow:var(--cardsh);color:var(--ink);white-space:pre-wrap;overflow-wrap:anywhere;position:relative;line-height:1.5;font-size:12.5px}
+.cards .note-prev.pv{display:block;-webkit-line-clamp:unset;overflow:hidden;flex:none;height:136px;min-height:0;padding:6px 10px 0;background-color:var(--surface);border:0;border-radius:0 4px 4px 4px;box-shadow:0 1px 4px rgba(20,30,45,.16);color:var(--ink);white-space:pre-wrap;overflow-wrap:anywhere;position:relative;line-height:1.5;font-size:12.5px}
 .pv.snap hr{margin:calc((var(--pvlh) - 1px)/2) 0}
 .pv hr{border:0;border-top:1px solid #a6a6a6;opacity:1}
 .cards .note-meta{margin-top:6px;padding-left:4px}
@@ -461,7 +458,6 @@ body.dnd-on{-webkit-user-select:none;user-select:none;cursor:grabbing}
 .fmain{flex:1;min-width:0;display:flex;align-items:center;gap:8px;border:0;background:transparent;text-align:left;color:inherit;font-size:15px;min-height:44px;padding:0}
 .fmain .fnm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .fmain .fico{width:22px;height:19px;flex:none}
-.fmain .fico.fl{width:24px;height:24px;margin:0 -1px}
 .drawer .sheet{display:flex;flex-direction:column}
 .drawer .sheet-b{flex:1;min-height:0;overflow-y:auto}
 
@@ -472,8 +468,6 @@ body.dnd-on{-webkit-user-select:none;user-select:none;cursor:grabbing}
 #listScreen .notes:not(.cards):not(.folders) .note-prev{font-size:13.5px}
 #listScreen .note[data-rbg]{position:relative;isolation:isolate}
 #listScreen .note[data-rbg]::after{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;opacity:.55;background-image:var(--rbi);background-size:var(--rbs);background-position:var(--rbp);background-repeat:var(--rbr)}
-.cards .note:not(.folder) .note-title{border-radius:6px 6px 0 0!important}
-.cards .note-prev.pv{border-radius:0 6px 6px 6px!important}
 .dfoot{flex:none;border-top:1px solid var(--line);padding:6px 0 calc(env(safe-area-inset-bottom) + 12px);background:var(--surface)}
 .dfoot .frow{padding-left:6px}
 .dfoot .frow:active{background:var(--accent-soft)}
@@ -3908,7 +3902,7 @@ function showFolderDrawer(){
         tg.setAttribute('aria-label',f.name+' 펼치기');tg.setAttribute('aria-expanded',String(isOpen));tg.append(ico('chev'));
         tg.addEventListener('click',()=>{if(open[f.id])delete open[f.id];else open[f.id]=1;savePrefs();draw()});
         const m=mk('button','fmain');
-        const fi=ico('folderLine');fi.className='fico fl';if(f.color)fi.style.setProperty('--fc',f.color);
+        const fi=ico('folderTile');fi.className='fico';if(f.color)fi.style.setProperty('--fc',f.color);
         m.append(fi,mk('span','fnm',f.name));
         m.addEventListener('click',()=>go(f.id,false));
         r.append(tg,m,mk('span','fcnt',String((tot.get(f.id)||new Set()).size)));
@@ -3992,7 +3986,7 @@ function renderList(){
   subs.forEach(f=>{
     const li=mk('li','note folder');li.dataset.fid=f.id;li.dataset.dropfolder=f.id;
     const main=mk('button','note-main folder-main');
-    const fi=ico('folderLine');fi.className='fico fl';
+    const fi=ico('folderTile');fi.className='fico';
     main.title='노트 '+(folderTotals().get(f.id)||new Set()).size+'개';
     main.append(fi,mk('div','fname',f.name));
     main.addEventListener('click',()=>goFolder(f.id));
