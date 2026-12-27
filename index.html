@@ -901,7 +901,6 @@ span.tcy.up{text-combine-upright:none;text-orientation:upright}
       <button class="tb" data-cmd="italic" aria-label="기울임" aria-pressed="false"><i>I</i></button>
       <button class="tb" data-cmd="underline" aria-label="밑줄" aria-pressed="false"><u>U</u></button>
       <button class="tb" data-cmd="strikeThrough" aria-label="취소선" aria-pressed="false"><s>S</s></button>
-      <button class="tb" id="tbMk" data-pa="1" aria-label="글자에 도형 치기 (꾹 누르면 모양 선택)" aria-pressed="false" data-ico="mk"></button>
       <span class="sep"></span>
       <button class="tb" id="tbHr" aria-label="구분선 넣기" data-ico="hr"></button>
       <button class="tb txt" id="tbSize" aria-label="글자 크기"><span id="sizeVal">14</span><span class="pt">pt</span></button>
@@ -5161,20 +5160,34 @@ function showFolderPicker(noteIds){
 /* 플로팅 메뉴(우클릭 메뉴처럼 대상 옆에 떠요) */
 function showContextMenu(anchor,items,opts){
   document.querySelectorAll('.ctx-back').forEach(x=>x._close&&x._close());
+  /* 키보드가 열린 편집 화면에서는 메뉴가 포커스를 가져가면 Android IME가 닫힌다. */
+  const active=document.activeElement, vv0=window.visualViewport;
+  const inEditor=!!(active&&active.closest&&active.closest('#editorScreen'));
+  const editorFocused=!!(active&&(active===ed||active===titleEl||ed.contains(active)));
+  const keepEditorFocus=!!(inEditor&&(document.body.classList.contains('kb')||editorFocused||(vv0&&window.innerHeight-vv0.height>60)));
   const back=mk('div','ctx-back');
   const menu=mk('div','ctx-menu');menu.setAttribute('role','menu');
+  if(keepEditorFocus){
+    /* pointerdown의 기본 포커스 이동만 막고 click은 그대로 전달한다. */
+    const keep=e=>{if(e.target.closest&&e.target.closest('button'))e.preventDefault()};
+    menu.addEventListener('pointerdown',keep);
+    menu.addEventListener('mousedown',keep);
+  }
   let closed=false;const openT=performance.now();
   const close=()=>{
     if(closed)return;closed=true;
     document.removeEventListener('keydown',onKey,true);
-    window.removeEventListener('resize',close);
+    window.removeEventListener('resize',onViewportChange);
+    if(window.visualViewport){visualViewport.removeEventListener('resize',onViewportChange);visualViewport.removeEventListener('scroll',onViewportChange)}
     if(anchor)anchor.classList.remove('ctx-target');
     fadeOut(back,120);
   };
   back._close=close;
   const onKey=e=>{if(e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();close()}};
+  const onViewportChange=()=>{if(keepEditorFocus)place();else close()};
   document.addEventListener('keydown',onKey,true);
-  window.addEventListener('resize',close);
+  window.addEventListener('resize',onViewportChange);
+  if(window.visualViewport){visualViewport.addEventListener('resize',onViewportChange);visualViewport.addEventListener('scroll',onViewportChange)}
   items.forEach((it,i)=>{
     if(it.sep){menu.append(mk('div','ctx-sep'));return}
     if(it.cap)menu.append(mk('div','ctx-cap',it.cap));
@@ -5195,16 +5208,23 @@ function showContextMenu(anchor,items,opts){
   back.addEventListener('touchmove',e=>{if(e.target===back)close()},{passive:true});
   back.append(menu);document.body.append(back);
   if(anchor)anchor.classList.add('ctx-target');
-  const vw=window.innerWidth,vh=window.innerHeight,mw=menu.offsetWidth,mh=menu.offsetHeight;
-  const r=anchor?anchor.getBoundingClientRect():{left:vw/2,right:vw/2,top:vh/2,bottom:vh/2,width:0};
-  let x=r.left+r.width/2-mw/2;x=Math.max(8,Math.min(vw-mw-8,x));
-  let y=r.bottom-8,up=false;
-  if(opts&&opts.above){y=r.top-mh-6;up=true;if(y<8){y=r.bottom+6;up=false}}
-  else if(y+mh>vh-8){y=r.top+8-mh;up=true}
-  y=Math.max(8,Math.min(vh-mh-8,y));
-  menu.style.left=x+'px';menu.style.top=y+'px';
-  menu.style.transformOrigin=(up?'bottom':'top')+' center';
-  const first=menu.querySelector('.ctx-item');if(first)first.focus({preventScroll:true});
+  function place(){
+    const vv=window.visualViewport;
+    const vx=vv?vv.offsetLeft:0,vy=vv?vv.offsetTop:0;
+    const vw=vv?vv.width:window.innerWidth,vh=vv?vv.height:window.innerHeight;
+    menu.style.maxHeight=Math.max(120,vh-16)+'px';menu.style.overflowY='auto';
+    const mw=menu.offsetWidth,mh=menu.offsetHeight;
+    const r=anchor?anchor.getBoundingClientRect():{left:vx+vw/2,right:vx+vw/2,top:vy+vh/2,bottom:vy+vh/2,width:0};
+    let x=r.left+r.width/2-mw/2;x=Math.max(vx+8,Math.min(vx+vw-mw-8,x));
+    let y=r.bottom-8,up=false;
+    if(opts&&opts.above){y=r.top-mh-6;up=true;if(y<vy+8){y=r.bottom+6;up=false}}
+    else if(y+mh>vy+vh-8){y=r.top+8-mh;up=true}
+    y=Math.max(vy+8,Math.min(vy+vh-mh-8,y));
+    menu.style.left=x+'px';menu.style.top=y+'px';
+    menu.style.transformOrigin=(up?'bottom':'top')+' center';
+  }
+  place();
+  const first=menu.querySelector('.ctx-item');if(first&&!keepEditorFocus)first.focus({preventScroll:true});
 }
 function showFolderMenu(f,anchor,inDrawer){
   inDrawer=!!(inDrawer&&L.drawerCtl);
@@ -8225,7 +8245,7 @@ function mkState(){
   b.setAttribute('aria-pressed',on?'true':'false');
 }
 (function(){
-  const btn=$('#tbMk');let tm=0,pos=null,openedAt=0;
+  const btn=$('#tbMk');if(!btn)return;let tm=0,pos=null,openedAt=0;
   const open=()=>{
     openedAt=performance.now();ckMenuAt=openedAt;
     try{if(navigator.vibrate)navigator.vibrate(15)}catch(e){}
