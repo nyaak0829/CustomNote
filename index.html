@@ -2321,7 +2321,7 @@ function noteDocx(n){
 const Backup={
   SERVER:'Google Drive',PREFIX:'필사노트 백업 ',FOLDER:'필사 노트 백업',KEEP:7,GAP:30*60*1000,
   mcp:null,busy:false,appBusy:false,docBusy:false,mediaBusy:false,mediaTask:false,mediaMsg:'',mediaQueue:[],mediaQueueTimer:0,onPart:null,dirty:false,timer:0,nextTry:0,msg:'',ui:null,
-  dirtyIds:new Set(),inflight:new Set(),syncingAll:false,doneAt:0,didWork:false,quiet:false,again:false,deferred:false,autoOn:false,lastFull:0,auxT:0,progressTimer:0,progressSince:0,
+  dirtyIds:new Set(),inflight:new Set(),syncingAll:false,doneAt:0,didWork:false,quiet:false,again:false,deferred:false,deferredId:null,autoOn:false,lastFull:0,auxT:0,progressTimer:0,progressSince:0,
   init(){
     try{
       if(!window.claude||!window.claude.use){
@@ -3105,7 +3105,7 @@ const Backup={
           map[id]={fid:rinfo.fid,mt:rinfo.mt,at:rec.updatedAt||0,lifeId:rec._syncLife&&rec._syncLife.eventId||''};return 'same';
         }
         if(d==='pull'){
-          if(E.note&&E.note.id===id){st.defer++;return 'defer'}
+          if(E.note&&E.note.id===id){this.deferredId=id;st.defer++;return 'defer'}
           await this.archive(id,L,rec);
           const c=clone(rec);S.notes.set(id,c);Local.put('notes',c);Cloud.putNote(c);
           if(remoteLifeChanged)await upRecord(c,rinfo.fid);
@@ -3233,7 +3233,7 @@ const Backup={
       if(st.fail)parts.push('실패 '+st.fail+'개 ('+st.why+')');
       line=parts.length?(st.fail?'동기화했지만 ':'동기화했어요 · ')+parts.join(' · '):'이미 최신이에요';
       this.msg=(st.fail||st.bad)?line:'';
-      this.deferred=st.defer>0;
+      this.deferred=st.defer>0;if(!this.deferred)this.deferredId=null;
       if(st.down||st.setDown){try{if(!E.note)renderList()}catch(e){}}
       if(manual)toast(line);
     }catch(e){
@@ -3284,6 +3284,7 @@ const Backup={
           st.fail++;st.why=this.why(e);this.dirtyIds.add(id);
         }
       }
+      if(st.defer>0){this.deferred=true;if(E.note)this.deferredId=E.note.id;}
       savePrefs();
       if(st.down||st.setDown){try{if(!E.note)renderList()}catch(e){}}
       if(st.fail){this.nextTry=Date.now()+30000;this.msg='일부 노트를 올리지 못했어요 ('+st.why+')'}
@@ -3328,6 +3329,13 @@ const Backup={
     }catch(e){console.error(e)}
   },
   /* 자동 동기화 시작(한 번만): 열 때·돌아올 때·인터넷 다시 연결될 때·주기적으로 받아오고, 나갈 때 남은 것을 올린다 */
+  /* 편집 중에도 5초마다 현재 입력을 로컬에 확정하고, 변경된 노트만 Drive에 올린다. */
+  editSyncTick(){
+    if(!E.note||!Prefs.driveOn||!this.mcp)return false;
+    try{flush()}catch(e){console.error(e)}
+    if(this.dirtyIds.size&&!this.busy&&!this.remoteCheckBusy)this.flush();
+    return true;
+  },
   async checkRemoteNotes(){
     if(!Prefs.driveOn||!this.mcp||this.busy||this.remoteCheckBusy||this.dirtyIds.size)return false;
     this.remoteCheckBusy=true;
@@ -3344,7 +3352,10 @@ const Backup={
       }
       const map=this.map(),tcache=Prefs.syncTombstoneFiles||{};
       let changed=false;
-      for(const [id,f] of newestNotes){const m=map[id];if(!m||m.fid!==f.id||(m.mt||'')!==(f.modified||'')){changed=true;break}}
+      for(const [id,f] of newestNotes){
+        if(this.deferredId===id&&E.note&&E.note.id===id)continue;
+        const m=map[id];if(!m||m.fid!==f.id||(m.mt||'')!==(f.modified||'')){changed=true;break}
+      }
       if(!changed){
         for(const [id,f] of newestTombs){const c=tcache[id];if(!c||c.fid!==f.id||(c.mt||'')!==(f.modified||'')){changed=true;break}}
       }
@@ -3365,11 +3376,12 @@ const Backup={
       if(!live())return;
       if(document.visibilityState==='hidden'){
         if(this.timer){clearTimeout(this.timer);this.timer=0}
+        if(E.note){try{flush()}catch(e){}}
         if(this.dirtyIds.size)this.flush();
       }else if(Date.now()-this.lastFull>60000)this.syncAll({why:'show'});
     });
     window.addEventListener('online',()=>{if(live())this.syncAll({why:'online'})});
-    setInterval(()=>{if(live()&&document.visibilityState==='visible')this.checkRemoteNotes()},5000);
+    setInterval(()=>{if(live()&&document.visibilityState==='visible'){this.editSyncTick();this.checkRemoteNotes()}},5000);
     setInterval(()=>{
       if(live()&&document.visibilityState==='visible'&&!this.busy&&!this.dirtyIds.size&&Date.now()-this.lastFull>110000)this.syncAll({why:'poll'});
     },120000);
