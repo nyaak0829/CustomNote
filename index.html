@@ -4947,15 +4947,30 @@ function showFolderDrawer(){
 $('#btnMenu').addEventListener('click',showFolderDrawer);
 /* 목록 막대 색: 전체 화면에선 노트가 속한 폴더 중 가장 바깥(깊이가 얕은) 폴더 색,
    폴더 안에선 그 폴더 아래에서 가장 안쪽(깊은) 폴더 색. 깊이가 같으면 먼저 넣은 폴더. 색이 없는 폴더는 건너뛴다 */
+/* 목록 막대 색:
+   전체 보기에서는 소속 폴더 중 최상위 폴더 색을 사용한다.
+   특정 폴더 안에서는 현재 폴더를 기본으로 하되, 그 안에 속한 하위 폴더가 있으면
+   현재 폴더에서 가장 가까운(가장 얕은) 하위 폴더 색을 우선한다.
+   같은 깊이의 하위 폴더가 여러 개면 노트의 folderIds 순서를 따른다. */
 function noteBarColor(n,view,memo){
-  let best=null,bd=0;
+  let best=null,bd=0,base=null;
+  const current=L.folder?fById(L.folder):null;
+  const baseDepth=current?pathOf(current.id).length:0;
   for(const id of (n.folderIds||[])){
-    const f=fById(id);if(!f||!f.color)continue;
+    const f=fById(id);if(!f)continue;
     if(view&&!view.has(id))continue;
     let d=memo.get(id);if(d===undefined){d=pathOf(id).length;memo.set(id,d)}
-    if(!best||(view?d>bd:d<bd)){best=f;bd=d}
+    if(view){
+      if(current&&id===current.id){if(f.color)base=f;continue;}
+      if(!f.color||d<=baseDepth)continue;
+      if(!best||d<bd){best=f;bd=d;}
+    }else{
+      if(!f.color)continue;
+      if(!best||d<bd){best=f;bd=d;}
+    }
   }
-  return best?best.color:null;
+  const chosen=view?(best||base):best;
+  return chosen?chosen.color:null;
 }
 function renderList(){
   NC.map=null;
@@ -5006,7 +5021,13 @@ function renderList(){
   const barView=L.folder?descIds(L.folder):null,barMemo=new Map();
   for(const n of items){
     const li=mk('li','note'+(cards?' card':''));li.dataset.id=n.id;
-    {const bc=noteBarColor(n,barView,barMemo);if(bc)li.style.setProperty('--nc',bc)}
+    {
+      const bc=noteBarColor(n,barView,barMemo);
+      const hasLiveFolder=(n.folderIds||[]).some(id=>!!fById(id));
+      // 전체 보기에서 활성 폴더에 하나도 속하지 않은 노트는 기본 강조색 대신 투명하게 표시한다.
+      if(!L.folder&&!L.unf&&!hasLiveFolder)li.style.setProperty('--nc','transparent');
+      else if(bc)li.style.setProperty('--nc',bc);
+    }
     const main=mk('button','note-main');
     const t=mk('div','note-title');
     const chk=mk('span','chk','');
