@@ -2808,7 +2808,7 @@ const Backup={
     }finally{this.docBusy=false;this.refresh()}
     return ok;
   },
-  /* ===== 동기화: 노트마다 드라이브 파일 하나(n-<id>.json) + settings.json. 고친 노트만 몇 초 뒤 올리고, 가끔 전체를 맞춘다 ===== */
+  /* ===== 동기화: 노트 파일(n-<id>.json) + 설정 + 앱 명령으로 만든 삭제·복원 기록(t-<id>.json). 파일 부재만으로 삭제하지 않는다 ===== */
   mark(id){
     if(id)this.dirtyIds.add(id);
     this.dirty=true;this.sched();
@@ -2820,6 +2820,122 @@ const Backup={
     this.timer=setTimeout(()=>{this.timer=0;this.flush()},wait);
   },
   map(){return Prefs.syncMap||(Prefs.syncMap={})},
+  tombstoneName(id){return 't-'+id+'.json'},
+  deviceId(){
+    if(!Prefs.syncDeviceId){Prefs.syncDeviceId='dev-'+uid();savePrefs()}
+    return Prefs.syncDeviceId;
+  },
+  lifeMap(){if(!Prefs.syncTombstones||typeof Prefs.syncTombstones!=='object'||Array.isArray(Prefs.syncTombstones))Prefs.syncTombstones={};return Prefs.syncTombstones},
+  validLife(x,id){return !!(x&&typeof x==='object'&&(!id||x.noteId===id)&&(x.action==='delete'||x.action==='restore')&&Number.isFinite(+x.at)&&+x.at>0&&typeof x.eventId==='string')},
+  lifeCompare(a,b){
+    if(!a&&!b)return 0;if(a&&!b)return 1;if(!a&&b)return -1;
+    const aFinal=a.action==='delete'&&!!a.permanent,bFinal=b.action==='delete'&&!!b.permanent;
+    if(aFinal!==bFinal)return aFinal?1:-1;
+    const dt=(+a.at||0)-(+b.at||0);if(dt)return dt>0?1:-1;
+    const ds=String(a.deviceId||'').localeCompare(String(b.deviceId||''));if(ds)return ds>0?1:-1;
+    const es=String(a.eventId||'').localeCompare(String(b.eventId||''));if(es)return es>0?1:-1;
+    const as=String(a.action||'').localeCompare(String(b.action||''));return as>0?1:as<0?-1:0;
+  },
+  latestLife(id,...notes){
+    let best=this.lifeMap()[id]||null;
+    notes.forEach(n=>{const x=n&&n._syncLife;if(this.validLife(x,id)&&this.lifeCompare(x,best)>0)best=x});
+    return best?clone(best):null;
+  },
+  rememberLife(id,life,persist=true){
+    if(!id||!this.validLife(life,id))return null;
+    const map=this.lifeMap(),old=map[id];
+    if(!old||this.lifeCompare(life,old)>0){map[id]=clone(life);if(persist)savePrefs()}
+    return map[id]||life;
+  },
+  recordLife(n,action,permanent){
+    if(!n||!n.id||(action!=='delete'&&action!=='restore'))return null;
+    const prev=this.latestLife(n.id,n);
+    if(action==='restore'&&prev&&prev.action==='delete'&&prev.permanent){this.applyLife(n,prev);return prev}
+    const at=Math.max(Date.now(),(+((prev&&prev.at)||0))+1);
+    const life={noteId:n.id,action,at,deviceId:this.deviceId(),eventId:uid(),permanent:action==='delete'&&!!permanent,trashedAt:action==='delete'&&!permanent?(+n.trashedAt||at):0};
+    n._syncLife=life;n.updatedAt=at;
+    this.rememberLife(n.id,life,true);
+    this.mark('@t');
+    return life;
+  },
+  legacyLife(n){
+    const at=Math.max(1,+((n&&n.trashedAt)|| (n&&n.updatedAt)||Date.now()));
+    return{noteId:n.id,action:'delete',at,deviceId:'legacy',eventId:'legacy-'+n.id+'-'+at,permanent:!n.trashedAt,trashedAt:+n.trashedAt||0};
+  },
+  applyLife(n,life){
+    if(!n||!this.validLife(life,n.id))return false;
+    const cmp=this.lifeCompare(life,n._syncLife);
+    if(cmp<0)return false;
+    const shouldDelete=life.action==='delete';
+    const stateMatches=shouldDelete
+      ? !!n.deleted && (life.permanent ? !n.trashedAt&&!this.hasContent(n) : !!n.trashedAt)
+      : !n.deleted;
+    if(cmp===0&&stateMatches)return false;
+    n._syncLife=clone(life);n.updatedAt=Math.max(+n.updatedAt||0,+life.at||0);
+    if(shouldDelete){
+      n.deleted=true;
+      if(life.permanent){n.trashedAt=0;n.title='';n.html='';n.source='';n.folderIds=[]}
+      else n.trashedAt=+life.trashedAt||+life.at;
+    }else{n.deleted=false;delete n.trashedAt}
+    return true;
+  },
+  collectLocalLives(){
+    let changed=false;
+    S.notes.forEach(n=>{
+      if(!n||!n.id)return;
+      let life=n._syncLife;
+      if(!this.validLife(life,n.id)&&n.deleted){life=this.legacyLife(n);n._syncLife=life;n.updatedAt=Math.max(+n.updatedAt||0,+life.at||0);Local.put('notes',clone(n));changed=true}
+      if(this.validLife(life,n.id))this.rememberLife(n.id,life,false);
+    });
+    if(changed)savePrefs();
+  },
+  async readRemoteTombstones(files,st){
+    const out=new Map(),cache=Prefs.syncTombstoneFiles||(Prefs.syncTombstoneFiles={});
+    for(const [noteId,group] of files.entries())for(const f of group){
+      try{
+        const old=cache[noteId];let life=null;
+        if(old&&old.fid===f.fid&&old.mt===(f.mt||'')&&this.validLife(old.life,noteId))life=old.life;
+        else{
+          const rec=await this.readRec(f.fid,'tombstone');life=rec&&rec.tombstone;
+          if(!this.validLife(life,noteId)){st.bad++;continue}
+        }
+        const prev=out.get(noteId);
+        if(!prev||this.lifeCompare(life,prev.life)>0||(this.lifeCompare(life,prev.life)===0&&(f.mt||'')>prev.mt)){
+          const info={fid:f.fid,mt:f.mt||'',life:clone(life)};out.set(noteId,info);cache[noteId]=clone(info);
+        }
+      }catch(e){if(this.fatal(e)||(e&&e.code==='expired'))throw e;st.fail++;st.why=this.why(e)}
+    }
+    savePrefs();return out;
+  },
+  mergeRemoteTombstones(remote,st){
+    const map=this.lifeMap();
+    remote.forEach((r,id)=>{
+      const old=map[id];
+      if(!old||this.lifeCompare(r.life,old)>0){map[id]=clone(r.life);st.tombDown++}
+    });
+    this.collectLocalLives();
+    Object.keys(map).forEach(id=>{
+      const n=S.notes.get(id),life=map[id];
+      if(n&&this.applyLife(n,life)){Local.put('notes',clone(n));Cloud.putNote(n)}
+    });
+    savePrefs();
+  },
+  async syncTombstones(remote,dir,st){
+    this.collectLocalLives();
+    const map=this.lifeMap();let i=0,bad=0;
+    for(const id of Object.keys(map)){
+      const life=map[id],r=remote.get(id);
+      if(!this.validLife(life,id))continue;
+      if(r&&this.lifeCompare(r.life,life)>=0)continue;
+      i++;this.setMsg('삭제 기록 동기화 중 '+i);
+      try{
+        const saved=await this.putRec(this.tombstoneName(id),{app:'pilsa-note',v:1,kind:'tombstone',at:life.at,tombstone:clone(life)},r?r.fid:'',dir,'synctomb');
+        const info={fid:saved.id,mt:saved.modified||'',life:clone(life)};
+        remote.set(id,info);(Prefs.syncTombstoneFiles||(Prefs.syncTombstoneFiles={}))[id]=clone(info);st.tombUp++;bad=0;
+      }catch(e){if(this.fatal(e)||(e&&e.code==='expired'))throw e;st.fail++;st.why=this.why(e);bad++;if(bad>=5)break}
+    }
+    savePrefs();
+  },
   noteName(id){return 'n-'+id+'.json'},
   is404(e){return !!(e&&/http 404/.test(String(e.message||'')))},
   hasContent(n){return !!(n&&(((n.title||'').trim())||n.html||n.source))},
@@ -2827,10 +2943,14 @@ const Backup={
   isErased(n){return !!(n&&n.deleted&&!n.trashedAt&&!this.hasContent(n))},
   pending(id){return this.dirtyIds.has(id)||(this.busy&&(this.syncingAll||this.inflight.has(id)))},
   notify(){try{paintStatus()}catch(e){}try{paintListSync()}catch(e){}},
-  newStats(){return{up:0,down:0,defer:0,bad:0,fixed:0,fail:0,why:'',ids:new Set(),needFull:false,setDown:false}},
+  newStats(){return{up:0,down:0,tombUp:0,tombDown:0,defer:0,bad:0,fixed:0,fail:0,why:'',ids:new Set(),needFull:false,setDown:false}},
   /* 양쪽 글을 비교: 수정 시각이 더 늦은 쪽이 이긴다. 같으면 내용이 같을 때만 '같음', 다르면 어느 기기에서나 같은 쪽이 이기게 정한다 */
   decide(L,R){
     if(!L)return 'pull';
+    if(!R)return 'push';
+    const la=L._syncLife,ra=R._syncLife;
+    if(la&&!ra)return 'push';if(!la&&ra)return 'pull';
+    if(la&&ra){const lc=this.lifeCompare(la,ra);if(lc>0)return 'push';if(lc<0)return 'pull'}
     const a=L.updatedAt||0,b=R.updatedAt||0;
     if(a>b)return 'push';if(a<b)return 'pull';
     const x=stable(L),y=stable(R);
@@ -2897,7 +3017,11 @@ const Backup={
     const map=this.map(),L=S.notes.get(id),m=map[id];
     const up=async fid=>{
       const r=await this.putRec(this.noteName(id),{app:'pilsa-note',v:2,kind:'note',at:Date.now(),note:clone(L)},fid,dir,'syncnote');
-      map[id]={fid:r.id,mt:r.modified||'',at:L.updatedAt||0};st.up++;
+      map[id]={fid:r.id,mt:r.modified||'',at:L.updatedAt||0,lifeId:L._syncLife&&L._syncLife.eventId||''};st.up++;
+    };
+    const upRecord=async(note,fid)=>{
+      const r=await this.putRec(this.noteName(id),{app:'pilsa-note',v:2,kind:'note',at:Date.now(),note:clone(note)},fid,dir,'syncnote');
+      map[id]={fid:r.id,mt:r.modified||'',at:note.updatedAt||0,lifeId:note._syncLife&&note._syncLife.eventId||''};st.up++;
     };
     if(rinfo){
       const changed=!m||m.fid!==rinfo.fid||m.mt!==rinfo.mt||!L;
@@ -2905,22 +3029,33 @@ const Backup={
         const R=await this.readRec(rinfo.fid,'note');
         const rec=R&&R.note;
         if(!rec||rec.id!==id||typeof rec!=='object'){
-          /* 읽을 수 없는 파일(깨짐·다른 노트 내용)은 새 형식이 아니면 이 기기의 노트로 바로잡는다. 드라이브 파일 기록에 옛 내용은 남는다 */
           if(L&&!this.isErased(L)&&!(R&&R.v>2)){await up(rinfo.fid);st.fixed=(st.fixed||0)+1;return 'push'}
           st.bad++;return 'bad'
         }
+        const life=this.latestLife(id,L,rec);
+        let remoteLifeChanged=false;
+        if(life){
+          this.rememberLife(id,life,false);
+          if(L)this.applyLife(L,life);
+          remoteLifeChanged=this.applyLife(rec,life);
+        }
         const d=this.decide(L,rec);
-        if(d==='same'){map[id]={fid:rinfo.fid,mt:rinfo.mt,at:rec.updatedAt||0};return 'same'}
+        if(d==='same'){
+          if(remoteLifeChanged){await upRecord(rec,rinfo.fid);return 'push'}
+          map[id]={fid:rinfo.fid,mt:rinfo.mt,at:rec.updatedAt||0,lifeId:rec._syncLife&&rec._syncLife.eventId||''};return 'same';
+        }
         if(d==='pull'){
           if(E.note&&E.note.id===id){st.defer++;return 'defer'}
           await this.archive(id,L,rec);
           const c=clone(rec);S.notes.set(id,c);Local.put('notes',c);Cloud.putNote(c);
-          map[id]={fid:rinfo.fid,mt:rinfo.mt,at:c.updatedAt||0};st.down++;st.ids.add(id);return 'pull';
+          if(remoteLifeChanged)await upRecord(c,rinfo.fid);
+          else map[id]={fid:rinfo.fid,mt:rinfo.mt,at:c.updatedAt||0,lifeId:c._syncLife&&c._syncLife.eventId||''};
+          st.down++;st.ids.add(id);return 'pull';
         }
         await this.archive(id,rec,L);
         await up(rinfo.fid);return 'push';
       }
-      if((L.updatedAt||0)!==(m.at||0)){await up(rinfo.fid);return 'push'}
+      if((L.updatedAt||0)!==(m.at||0)||(L._syncLife&&L._syncLife.eventId||'')!==(m.lifeId||'')){await up(rinfo.fid);return 'push'}
       return 'same';
     }
     if(!L||this.isErased(L)){delete map[id];return 'none'}
@@ -2967,13 +3102,18 @@ const Backup={
       const dir=await this.syncDirId();
       this.setMsg('드라이브 노트 목록 불러오는 중…');
       const all=this.files(await this.call('search_files',{query:"trashed = false and parentId = '"+dir+"'",pageSize:100,all:true,excludeContentSnippets:true}));
-      const remote=new Map();let setInfo=null;
+      const remote=new Map(),remoteTombFiles=new Map();let setInfo=null;
       all.forEach(f=>{
         const info={fid:f.id,mt:f.modified||''};
         const mm=/^n-([A-Za-z0-9_-]+)\.json$/.exec(f.title||'');
+        const tm=/^t-([A-Za-z0-9_-]+)\.json$/.exec(f.title||'');
         if(mm){const p=remote.get(mm[1]);if(!p||info.mt>p.mt)remote.set(mm[1],info)}
+        else if(tm){const list=remoteTombFiles.get(tm[1])||[];list.push({noteId:tm[1],...info});remoteTombFiles.set(tm[1],list)}
         else if(f.title==='settings.json'){if(!setInfo||info.mt>setInfo.mt)setInfo=info}
       });
+      this.setMsg('삭제 기록 불러오는 중…');
+      const remoteTombstones=await this.readRemoteTombstones(remoteTombFiles,st);
+      this.mergeRemoteTombstones(remoteTombstones,st);
       if(!Prefs.syncV2){
         const lg=await this.readLegacy();
         if(lg&&Array.isArray(lg.notes)){
@@ -2999,6 +3139,9 @@ const Backup={
         }
         if(i%20===0)savePrefs();
       }
+      this.collectLocalLives();
+      this.setMsg('삭제 기록 저장 중…');
+      await this.syncTombstones(remoteTombstones,dir,st);
       const map=this.map();
       Object.keys(map).forEach(k=>{if(!S.notes.has(k)&&!remote.has(k))delete map[k]});
       this.setMsg('계정 설정을 맞추는 중…');
@@ -3011,6 +3154,8 @@ const Backup={
       const parts=[];
       if(st.down||st.setDown)parts.push('받아옴 '+st.down+'개');
       if(st.up)parts.push('올림 '+st.up+'개');
+      if(st.tombDown)parts.push('삭제 기록 받아옴 '+st.tombDown+'개');
+      if(st.tombUp)parts.push('삭제 기록 저장 '+st.tombUp+'개');
       if(st.defer)parts.push('편집 중인 노트 '+st.defer+'개는 닫으면 반영해요');
       if(st.bad)parts.push('읽지 못한 파일 '+st.bad+'개');
       if(st.fixed)parts.push('깨진 파일 '+st.fixed+'개 다시 올림');
@@ -3052,6 +3197,7 @@ const Backup={
       const dir=await this.syncDirId();
       for(const id of ids){
         try{
+          if(id==='@t'){st.needFull=true;continue}
           if(id==='@s'){
             const m=Prefs.syncSet;
             if(!m||!m.fid){st.needFull=true;continue}
@@ -3168,10 +3314,13 @@ const Backup={
       try{if(E.note){flush();commit();leave()}}catch(e){throw new Error('열려 있는 노트를 저장하지 못했어요: '+String(e&&e.message||e))}
       /* 로그인 때만 계정을 비교한다. 로그아웃 자체는 로컬 노트를 건드리지 않는다. */
       await this.savePreviousAccount(prev);
-      this.resetLink();
+      this.resetLink({clearTombstones:true});
       await this.clearLocalNotes();
       changed=true;
     }
+    const tombAccount=hashStr(next);
+    if(Prefs.syncTombstoneAccount&&Prefs.syncTombstoneAccount!==tombAccount){delete Prefs.syncTombstones;delete Prefs.syncTombstoneFiles}
+    Prefs.syncTombstoneAccount=tombAccount;
     Prefs.driveAccountEmail=next;
     Prefs.driveOn=true;
     savePrefs();
@@ -3193,7 +3342,7 @@ const Backup={
     for(const old of rec.notes){
       if(!old||old.deleted)continue;
       const n=clone(old);
-      n.id=uid();n.folderIds=[fid];n.deleted=false;delete n.trashedAt;
+      n.id=uid();n.folderIds=[fid];n.deleted=false;delete n.trashedAt;delete n._syncLife;
       n.createdAt=n.createdAt||Date.now();n.editedAt=Date.now();n.updatedAt=Date.now();
       S.notes.set(n.id,n);await Local.put('notes',n);this.mark(n.id);count++;
     }
@@ -3207,8 +3356,9 @@ const Backup={
     return items.length-next.length;
   },
   /* 로그아웃·계정 바꿀 때: 드라이브에 묶여 있던 기억을 지운다 */
-  resetLink(){
+  resetLink(options){
     ['driveFolder','driveAppFolder','driveFontFolder','syncDir','syncMap','syncSet','syncV2','syncAt','syncPushAt','driveLast','driveDocRoot','driveSdxRoot','driveDocs','driveSdx','driveVer','driveDocDirs','driveSdxDirs','driveAppAt','syncFileId','syncHash','clockSkew'].forEach(k=>{delete Prefs[k]});
+    if(options&&options.clearTombstones){delete Prefs.syncTombstones;delete Prefs.syncTombstoneFiles;delete Prefs.syncTombstoneAccount;}
     Prefs.driveOn=false;savePrefs();
     this.dirtyIds.clear();clearTimeout(this.timer);this.timer=0;clearTimeout(this.auxT);this.auxT=0;
   },
@@ -4904,6 +5054,7 @@ const TRASH_DAYS=30,DAY_MS=86400000;
 function eraseNote(n){
   if(!S.notes.has(n.id))return;
   n.deleted=true;n.trashedAt=0;n.title='';n.html='';n.source='';n.folderIds=[];n.updatedAt=Date.now();
+  Backup.recordLife(n,'delete',true);
   writeNote(n);
   try{Ver.drop(n.id)}catch(e){}
 }
@@ -4911,6 +5062,7 @@ function deleteNote(n){
   if(!S.notes.has(n.id))return;
   if(!((n.title||'').trim()||n.html||n.source)){eraseNote(n);return}
   n.deleted=true;n.trashedAt=Date.now();n.updatedAt=n.trashedAt;
+  Backup.recordLife(n,'delete',false);
   writeNote(n);
 }
 const isTrashed=n=>!!(n&&n.deleted&&n.trashedAt&&((n.title||'').trim()||n.html||n.source));
@@ -4919,6 +5071,7 @@ function restoreNote(n){
   n.deleted=false;n.trashedAt=0;
   n.folderIds=(n.folderIds||[]).filter(x=>allNF().some(f=>f.id===x));
   n.updatedAt=Date.now();
+  Backup.recordLife(n,'restore',false);
   writeNote(n);
 }
 /* 폴더 휴지통: 지운 폴더는 안의 폴더째로 같이 들어가고, 노트는 폴더 연결을 그대로 가진 채 미분류로 보인다 */
@@ -5019,9 +5172,10 @@ function persist(){
   const key=JSON.stringify(cur);
   if(key===E.lastKey)return;
   if(E.isNew&&!E.persistedOnce&&isEmptyState(cur)){E.lastKey=key;return}
-  const n=E.note;
+  const n=E.note,wasDeleted=!!n.deleted;
   n.title=cur.title;n.html=cur.html;n.source=cur.source;n.srcNid=cur.srcNid;n.srcLock=cur.srcLock;n.srcStash=cur.srcStash;n.fontId=cur.fontId;n.fontSize=cur.size;n.lineHeight=cur.lh;n.paper=cur.paper;n.srcFont=cur.srcFont;n.srcSize=cur.srcSize;n.srcLineHeight=cur.srcLh;n.srcBg=cur.srcBg;n.langFonts=cur.langFonts;n.srcLangFonts=cur.srcLangFonts;
   n.updatedAt=Date.now();n.editedAt=n.updatedAt;n.deleted=false;
+  if(wasDeleted)Backup.recordLife(n,'restore',false);
   E.persistedOnce=true;E.lastKey=key;
   writeNote(n);
   try{if(!isEmptyState(cur))Ver.add(n.id,cur)}catch(e){}
@@ -5044,9 +5198,10 @@ function revert(){
   clearTimeout(E.timer);
   const n=E.note;if(!n)return;
   if(!E.baseline){eraseNote(n);return}
-  const b=E.baseline;
+  const b=E.baseline,wasDeleted=!!n.deleted;
   n.title=b.title;n.html=b.html;n.source=b.source;n.srcNid=b.srcNid||null;n.srcLock=!!b.srcLock;n.srcStash=b.srcStash||null;n.fontId=b.fontId;n.fontSize=b.size||null;n.lineHeight=b.lh||null;n.paper=b.paper||null;n.srcFont=b.srcFont||null;n.srcSize=b.srcSize||null;n.srcLineHeight=b.srcLh||null;n.srcBg=b.srcBg||null;n.langFonts=b.langFonts||null;n.srcLangFonts=b.srcLangFonts||null;
   n.updatedAt=Date.now();n.editedAt=n.updatedAt;n.deleted=false;
+  if(wasDeleted)Backup.recordLife(n,'restore',false);
   writeNote(n);
 }
 function effectiveFont(){return E.fontId||S.settings.defaultFont||'system'}
@@ -9703,9 +9858,10 @@ async function restoreVersion(v,sheet){
   if(!ok||!E.note)return;
   flush();
   try{await Ver.add(E.note.id,snapshotCurrent());await Ver.pin(E.note.id)}catch(e){}
-  const n=E.note,isNew=E.isNew,base=E.baseline;
+  const n=E.note,isNew=E.isNew,base=E.baseline,wasDeleted=!!E.note.deleted;
   noteFromSnap(n,v.snap);
   n.updatedAt=Date.now();n.editedAt=n.updatedAt;n.deleted=false;
+  if(wasDeleted)Backup.recordLife(n,'restore',false);
   writeNote(n);
   openEditor(n,{noPush:true,isNew:isNew,baseline:base});
   setStatus('saved');
@@ -12029,7 +12185,7 @@ $('#selDup').addEventListener('click',()=>{
   ids.forEach(id=>{
     const n=S.notes.get(id);if(!n||n.deleted)return;
     const c=clone(n);
-    c.id=uid();c.createdAt=t;c.updatedAt=t;c.editedAt=t;t++;c.deleted=false;
+    c.id=uid();c.createdAt=t;c.updatedAt=t;c.editedAt=t;t++;c.deleted=false;delete c._syncLife;
     delete c.ord;
     if((c.title||'').trim())c.title=(c.title.trim()+' (복사)').slice(0,120);
     c.folderIds=(n.folderIds||[]).slice();
