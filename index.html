@@ -2397,7 +2397,7 @@ const Backup={
     let t;
     if(c==='needs_reauth'||c==='server_not_connected'||c==='selection_required')t=HAS_CLAUDE?'구글 드라이브가 연결돼 있지 않아요. Claude 설정의 커넥터에서 연결해 주세요':'구글 로그인이 필요해요. 설정에서 로그인해 주세요';
     else if(c==='approval_required'||c==='not_in_manifest'||c==='blocked_by_policy'||c==='not_granted')t='구글 드라이브 사용이 허용되지 않았어요. 버튼을 다시 눌러서 허용 창이 뜨면 허용해 주세요';
-    else if(c==='timeout')t='드라이브 응답이 60초 동안 없어 요청을 중단했어요. 노트는 이 기기에 남아 있어요. 인터넷을 확인하고 다시 동기화해 주세요';
+    else if(c==='timeout')t='드라이브 응답이 없어 요청을 중단했어요. 노트는 이 기기에 남아 있어요. 인터넷을 확인하고 다시 동기화해 주세요';
     else if(c==='server_unavailable'||c==='upstream_error'||c==='cancelled')t='드라이브가 잠깐 응답하지 않아요. 노트는 이 기기에 남아 있으니 연결을 확인한 뒤 다시 시도해 주세요';
     else if(c==='response_too_large')t='드라이브 응답이 너무 커서 받지 못했어요';
     else if(c==='expired')t='구글 로그인이 만료됐어요. 로그아웃한 뒤 같은 계정으로 다시 로그인해 주세요';
@@ -2410,11 +2410,8 @@ const Backup={
   setMsg(t){this.msg=t;this.refresh()},
   progressText(fallback){
     if(!this.busy||this.quiet||!this.progressSince)return this.msg||fallback;
-    const sec=Math.max(0,Math.floor((Date.now()-this.progressSince)/1000));
     let t=this.msg||fallback;
-    if(sec>=12)t+=' · '+sec+'초 경과';
-    if(sec>=25)t+=' · 응답을 기다리는 중이에요. 노트는 이 기기에 저장돼 있어요.';
-    if(sec>=45)t+=' · 60초 이상 응답이 없으면 요청을 중단해요.';
+    if((Date.now()-this.progressSince)>=25000)t+=' · 응답을 기다리는 중이에요. 노트는 이 기기에 저장돼 있어요.';
     return t;
   },
   refresh(){
@@ -3443,13 +3440,13 @@ const Backup={
   },
   async restoreFonts(){
     const out={got:0,miss:0};
-    if(!this.mcp||typeof this.mcp.blob!=='function'){
-      out.miss=S.settings.fonts.length;out.reason='download-unavailable';return out;
-    }
     const need=[];
     for(const f of S.settings.fonts){if(!(await ensureLocalFont(f.id)))need.push(f)}
-    if(!need.length){out.checked=true;out.needed=0;return out}
+    if(!need.length){out.checked=true;out.needed=0;return out;}
     out.checked=true;out.needed=need.length;
+    if(!this.mcp||typeof this.mcp.blob!=='function'){
+      out.miss=need.length;out.reason='download-unavailable';return out;
+    }
     const root=await this.folderId();
     const app=await this.folder('앱 파일',root,'driveAppFolder','app');
     const dir=await this.folder('fonts',app,'driveFontFolder','fonts');
@@ -3688,7 +3685,7 @@ const GD={
     let r;
     const ctl=new AbortController(),tm=setTimeout(()=>ctl.abort(),60000);
     try{r=await fetch(url,Object.assign({},opt,{signal:opt.signal||ctl.signal,headers:Object.assign({},opt.headers,{Authorization:'Bearer '+tk})}))}
-    catch(e){if(e&&e.name==='AbortError')throw this.err('timeout','Drive request timed out after 60 seconds');throw this.err('server_unavailable',String(e&&e.message||e))}
+    catch(e){if(e&&e.name==='AbortError')throw this.err('timeout','Drive request timed out');throw this.err('server_unavailable',String(e&&e.message||e))}
     finally{clearTimeout(tm)}
     if(r.ok)return r;
     if(r.status===401){this.at='';this.exp=0;this.set({at:'',exp:0});this.expired=true;this.arm();throw this.err('expired','로그인이 만료됐어요')}
