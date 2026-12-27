@@ -3187,7 +3187,7 @@ const Backup={
         return this.validLife(life,id)&&(!r||this.lifeCompare(r.life,life)<0);
       });
       this.syncProgressResize(this.syncProgressDone+ids.length+tombUploadIds.length+legacySteps+1);
-      if(!Prefs.syncV2){
+      if(!o.noteOnly&&!Prefs.syncV2){
         const lg=await this.readLegacy();
         if(lg&&Array.isArray(lg.notes)){
           for(const r of lg.notes){
@@ -3214,12 +3214,14 @@ const Backup={
       await this.syncTombstones(remoteTombstones,dir,st,tombUploadIds);
       const map=this.map();
       Object.keys(map).forEach(k=>{if(!S.notes.has(k)&&!remote.has(k))delete map[k]});
-      try{await this.syncSettings(setInfo,st,dir)}catch(e){if(this.fatal(e)||(e&&e.code==='expired'))throw e;st.fail++;st.why=this.why(e)}finally{this.syncProgressAdvance()}
+      if(!o.noteOnly){try{await this.syncSettings(setInfo,st,dir)}catch(e){if(this.fatal(e)||(e&&e.code==='expired'))throw e;st.fail++;st.why=this.why(e)}}
+      this.syncProgressAdvance();
       if(bad<5)Prefs.syncV2=1;
-      Prefs.syncAt=Date.now();this.lastFull=Date.now();savePrefs();
+      if(!o.noteOnly){Prefs.syncAt=Date.now();this.lastFull=Date.now();}
+      savePrefs();
       ok=true;
-      /* 안전 사본: 하루에 네 번쯤, 바뀐 게 있을 때 전체를 날짜별 파일로도 남긴다(최근 7개) */
-      if((st.up||st.down)&&(Date.now()-(Prefs.driveLast||0)>6*36e5||!Prefs.driveLast)){try{await this.snapshot()}catch(e){if(this.fatal(e)||(e&&e.code==='expired'))throw e}}
+      /* 안전 사본은 전체 동기화에서만 생성한다. */
+      if(!o.noteOnly&&(st.up||st.down)&&(Date.now()-(Prefs.driveLast||0)>6*36e5||!Prefs.driveLast)){try{await this.snapshot()}catch(e){if(this.fatal(e)||(e&&e.code==='expired'))throw e}}
       const parts=[];
       if(st.down||st.setDown)parts.push('받아옴 '+st.down+'개');
       if(st.up)parts.push('올림 '+st.up+'개');
@@ -3246,12 +3248,12 @@ const Backup={
       if(this.again){this.again=false;setTimeout(()=>{this.syncAll({why:'again'})},400)}
       else if(this.dirtyIds.size)this.sched();
     }
-    if(ok&&this.mcp){
+    if(ok&&this.mcp&&!o.noteOnly){
       if(manual&&st.ids.size){this.restoreVersions(st.ids).catch(e=>{console.error(e)})}
       this.scheduleAux(manual?1500:240000);
     }
     if(o.why==='boot'||o.why==='login')await mediaTask;
-    else if(this.mediaQueue.length&&this.mcp&&Prefs.driveOn)await this.flushMediaUploadQueue();
+    else if(!o.noteOnly&&this.mediaQueue.length&&this.mcp&&Prefs.driveOn)await this.flushMediaUploadQueue();
     return ok;
   },
   /* 고친 노트만 올린다(드라이브 파일이 이미 있는 노트). 처음 만든 노트나 전체를 한 번도 안 맞췄으면 전체 동기화로 넘긴다 */
@@ -3326,6 +3328,36 @@ const Backup={
     }catch(e){console.error(e)}
   },
   /* 자동 동기화 시작(한 번만): 열 때·돌아올 때·인터넷 다시 연결될 때·주기적으로 받아오고, 나갈 때 남은 것을 올린다 */
+  async checkRemoteNotes(){
+    if(!Prefs.driveOn||!this.mcp||this.busy||this.remoteCheckBusy||this.dirtyIds.size)return false;
+    this.remoteCheckBusy=true;
+    try{
+      const dir=await this.syncDirId();
+      const q="trashed = false and parentId = '"+dir+"' and (title contains 'n-' or title contains 't-')";
+      const files=this.files(await this.call('search_files',{query:q,pageSize:100,all:true,excludeContentSnippets:true}));
+      const newestNotes=new Map(),newestTombs=new Map();
+      for(const f of files){
+        const nm=/^n-([A-Za-z0-9_-]+)\.json$/.exec(f.title||'');
+        const tm=/^t-([A-Za-z0-9_-]+)\.json$/.exec(f.title||'');
+        if(nm){const p=newestNotes.get(nm[1]);if(!p||String(f.modified||'')>String(p.modified||''))newestNotes.set(nm[1],f)}
+        else if(tm){const p=newestTombs.get(tm[1]);if(!p||String(f.modified||'')>String(p.modified||''))newestTombs.set(tm[1],f)}
+      }
+      const map=this.map(),tcache=Prefs.syncTombstoneFiles||{};
+      let changed=false;
+      for(const [id,f] of newestNotes){const m=map[id];if(!m||m.fid!==f.id||(m.mt||'')!==(f.modified||'')){changed=true;break}}
+      if(!changed){
+        for(const [id,f] of newestTombs){const c=tcache[id];if(!c||c.fid!==f.id||(c.mt||'')!==(f.modified||'')){changed=true;break}}
+      }
+      if(changed&&!this.busy&&!this.dirtyIds.size){
+        this.remoteChangeAt=Date.now();
+        await this.syncAll({why:'remote-change',noteOnly:true});
+        return true;
+      }
+    }catch(e){
+      if(this.fatal(e)||(e&&e.code==='expired'))this.msg=this.errText(e);
+    }finally{this.remoteCheckBusy=false}
+    return false;
+  },
   auto(){
     if(this.autoOn)return;this.autoOn=true;
     const live=()=>Prefs.driveOn&&this.mcp;
@@ -3337,6 +3369,7 @@ const Backup={
       }else if(Date.now()-this.lastFull>60000)this.syncAll({why:'show'});
     });
     window.addEventListener('online',()=>{if(live())this.syncAll({why:'online'})});
+    setInterval(()=>{if(live()&&document.visibilityState==='visible')this.checkRemoteNotes()},5000);
     setInterval(()=>{
       if(live()&&document.visibilityState==='visible'&&!this.busy&&!this.dirtyIds.size&&Date.now()-this.lastFull>110000)this.syncAll({why:'poll'});
     },120000);
