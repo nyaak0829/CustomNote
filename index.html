@@ -1008,7 +1008,7 @@ const fmtTime=d=>new Date(d).toLocaleTimeString('ko-KR',{hour:'numeric',minute:'
 const fmtDate=d=>new Date(d).toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'numeric',minute:'2-digit'});
 
 /* ---------- 기기 설정(이 기기에만) ---------- */
-const Prefs={paperRecent:[],driveOn:false,driveLast:0,driveFolder:'',driveAppFolder:'',driveFontFolder:'',driveAppHash:'',driveAppAt:0,size:16,sizeMig:0,zoom:100,zoomDef:100,szKeys:{dec:null,inc:null},lh:1.8,layout:'row',collapsed:[],nSort:'mod',nDir:'desc',nView:'list',fSort:'new',fDir:'desc'};
+const Prefs={paperRecent:[],driveOn:false,driveLast:0,driveFolder:'',driveAppFolder:'',driveFontFolder:'',drivePaperImgFolder:'',driveAppHash:'',driveAppAt:0,driveMediaAt:0,size:16,sizeMig:0,zoom:100,zoomDef:100,szKeys:{dec:null,inc:null},lh:1.8,layout:'row',collapsed:[],nSort:'mod',nDir:'desc',nView:'list',fSort:'new',fDir:'desc'};
 function loadPrefs(){
   try{Object.assign(Prefs,JSON.parse(localStorage.getItem('pilsa:prefs')||'{}'))}catch(e){}
   try{applyMode()}catch(e){}
@@ -1569,7 +1569,7 @@ const Cloud={
     return {
       off:'이 기기에만 저장돼요',
       connecting:'계정과 동기화 연결 중…',
-      slow:'동기화 응답을 기다리는 중 · 이 기기에는 저장돼요',
+      slow:'계정과 동기화 연결 중…',
       on:'Claude 계정과 동기화돼요',
       error:'동기화에 실패했어요 · 이 기기에는 저장돼요'
     }[this.state]||'';
@@ -1579,7 +1579,6 @@ const Cloud={
     try{
       if(!window.claude||!window.claude.use)return;
       this.setState('connecting');
-      this.timer=setTimeout(()=>{if(this.state==='connecting')this.setState('slow')},10000);
       Promise.all([window.claude.use('db'),window.claude.use('user')]).then(async([db,user])=>{
         const id=user?await user.id():null;
         if(!db||!id){clearTimeout(this.timer);this.setState('off');return}
@@ -2321,7 +2320,7 @@ function noteDocx(n){
 }
 const Backup={
   SERVER:'Google Drive',PREFIX:'필사노트 백업 ',FOLDER:'필사 노트 백업',KEEP:7,GAP:30*60*1000,
-  mcp:null,busy:false,appBusy:false,docBusy:false,onPart:null,dirty:false,timer:0,nextTry:0,msg:'',ui:null,
+  mcp:null,busy:false,appBusy:false,docBusy:false,mediaBusy:false,mediaQueue:[],mediaQueueTimer:0,onPart:null,dirty:false,timer:0,nextTry:0,msg:'',ui:null,
   dirtyIds:new Set(),inflight:new Set(),syncingAll:false,doneAt:0,didWork:false,quiet:false,again:false,deferred:false,autoOn:false,lastFull:0,auxT:0,progressTimer:0,progressSince:0,
   init(){
     try{
@@ -2408,15 +2407,23 @@ const Backup={
   },
   fatal(e){const c=e&&e.code;return c==='needs_reauth'||c==='server_not_connected'||c==='selection_required'||c==='not_in_manifest'||c==='blocked_by_policy'||c==='not_granted'||c==='approval_required'},
   setMsg(t){this.msg=t;this.refresh()},
-  progressText(fallback){
-    if(!this.busy||this.quiet||!this.progressSince)return this.msg||fallback;
-    let t=this.msg||fallback;
-    if((Date.now()-this.progressSince)>=25000)t+=' · 응답을 기다리는 중이에요. 노트는 이 기기에 저장돼 있어요.';
-    return t;
+  syncProgressStart(total){
+    this.syncProgressDone=0;
+    this.syncProgressTotal=Math.max(0,Number(total)||0);
+    this.setMsg('동기화 중 ('+this.syncProgressDone+'/'+this.syncProgressTotal+')');
   },
+  syncProgressResize(total){
+    this.syncProgressTotal=Math.max(this.syncProgressDone,Number(total)||0);
+    this.setMsg('동기화 중 ('+this.syncProgressDone+'/'+this.syncProgressTotal+')');
+  },
+  syncProgressAdvance(){
+    this.syncProgressDone=Math.min(this.syncProgressTotal,(this.syncProgressDone||0)+1);
+    this.setMsg('동기화 중 ('+this.syncProgressDone+'/'+this.syncProgressTotal+')');
+  },
+  progressText(fallback){return this.msg||fallback;},
   refresh(){
     const sb=document.getElementById('btnSync');
-    if(sb){const sp=!!(this.busy&&!this.quiet);sb.classList.toggle('syncing',sp);sb.setAttribute('aria-busy',String(sp))}
+    if(sb){const sp=!!((this.busy||this.mediaBusy)&&!this.quiet);sb.classList.toggle('syncing',sp);sb.setAttribute('aria-busy',String(sp))}
     const u=this.ui;
     if(!u||!u.st||!u.st.isConnected)return;
     const ok=!!this.mcp;
@@ -2425,7 +2432,7 @@ const Backup={
     const sw=(b,on)=>{if(!b)return;if(b.classList.contains('bk-sw')){b.classList.toggle('on',!!on);b.setAttribute('aria-checked',String(!!on))}};
     sw(u.tog,Prefs.driveOn);
     if(u.doc)u.doc.checked=!!Prefs.driveDocsOn;if(u.sdx)u.sdx.checked=!!Prefs.driveSdxOn;if(u.ver)u.ver.checked=!!Prefs.driveVerOn;
-    [u.tog,u.now].forEach(b=>{if(b)b.disabled=!ok||this.busy||this.appBusy||this.docBusy});
+    [u.tog,u.now,u.mediaNow].forEach(b=>{if(b)b.disabled=!ok||this.busy||this.appBusy||this.docBusy});
     if(u.mirror&&u.mirror.isConnected){u.mirror.textContent=u.st.textContent;if(u.dot)u.dot.dataset.on=String(!!(ok&&Prefs.driveOn))}
   },
   async folder(name,parent,pk,tag){
@@ -2554,13 +2561,14 @@ const Backup={
     const q="title = '"+title.replace(/'/g,"\\'")+"' and trashed = false"+(parent?" and parentId = '"+parent+"'":'');
     return this.files(await this.call('search_files',{query:q,pageSize:10,excludeContentSnippets:true}));
   },
-  async appFiles(manual,duringSync){
+  async appFiles(manual,duringSync,onlyIds){
     /* 전체 동기화가 글꼴 업로드를 직접 실행할 때만 busy 상태를 허용한다. */
     if((this.busy&&!duringSync)||this.appBusy||!this.mcp)return false;
     this.lastFontUpload={up:0,fail:0,skip:0,lost:[],error:''};
     this.appBusy=true;this.setMsg('글꼴 파일이 드라이브에 있는지 확인하는 중…');
     let ok=false,up=0,fail=0,skip=0,done=0;const rs={};const lost=[];const bad=(e,what)=>{fail++;const k=what+' '+this.why(e);rs[k]=(rs[k]||0)+1};
-    const total=S.settings.fonts.length;
+    const targets=S.settings.fonts.filter(f=>!onlyIds||onlyIds.has(f.id));
+    const total=targets.length;
     let cur='';
     const step=label=>{cur=label;this.setMsg('글꼴 확인 중 '+(done+1)+'/'+total+' · '+label)};
     const upMsg=()=>this.setMsg('글꼴 올리는 중 '+(done+1)+'/'+total+' · '+cur);
@@ -2574,7 +2582,7 @@ const Backup={
       const app=await this.folder('앱 파일',root,'driveAppFolder','app');
       const fonts=await this.folder('fonts',app,'driveFontFolder','fonts');
       /* 내가 올린 글꼴 */
-      for(const f of S.settings.fonts){
+      for(const f of targets){
         step(f.name||'글꼴');
         try{
           let rec=await readableFontRec(f.id);
@@ -2599,6 +2607,54 @@ const Backup={
     }catch(e){
       this.msg=e&&e.code==='no_file'?'이 화면에서는 큰 파일을 올릴 수 없어요':this.errText(e);
       this.lastFontUpload={up,fail:Math.max(1,fail),skip,lost:lost.slice(),error:this.msg};
+      if(manual)toast(this.msg);
+    }finally{this.appBusy=false;this.onPart=null;this.refresh()}
+    return ok;
+  },
+  async paperImageBlob(id){
+    const key='pimg-'+id;
+    let rec=Local.mem.fonts.get(key);
+    if(!rec&&Local.db){try{rec=await Local.req('fonts','readonly',s=>s.get(key))}catch(e){}}
+    return rec&&rec.blob?rec.blob:null;
+  },
+  async appPaperImages(manual,duringSync,onlyIds){
+    if((this.busy&&!duringSync)||this.appBusy||!this.mcp)return false;
+    const targets=S.settings.paperImgs.filter(m=>!onlyIds||onlyIds.has(m.id));
+    this.lastPaperUpload={up:0,fail:0,skip:0,lost:[],error:''};
+    if(!targets.length)return true;
+    this.appBusy=true;this.setMsg('사진 파일이 드라이브에 있는지 확인하는 중…');
+    let ok=false,up=0,fail=0,skip=0,done=0;const rs={},lost=[];
+    const bad=(e)=>{fail++;const k='사진 '+this.why(e);rs[k]=(rs[k]||0)+1};
+    const total=targets.length;
+    try{
+      const root=await this.folderId();
+      const app=await this.folder('앱 파일',root,'driveAppFolder','app');
+      const dir=await this.folder('paper-images',app,'drivePaperImgFolder','paper-images');
+      let cur='';
+      const step=label=>{cur=label;this.setMsg('사진 확인 중 ('+(done+1)+'/'+total+') · '+label)};
+      const upMsg=()=>this.setMsg('사진 올리는 중 ('+(done+1)+'/'+total+') · '+cur);
+      this.onPart=(i,t)=>this.setMsg('사진 올리는 중 ('+(done+1)+'/'+total+') · '+cur+' · 조각 '+i+'/'+t);
+      for(const m of targets){
+        step(m.name||'사진');
+        try{
+          const blob=await this.paperImageBlob(m.id);
+          if(!blob||!blob.size){lost.push(m.name||m.id);bad({code:'local_file_missing'});continue}
+          const base=(this.safeName(m.name,'사진').replace(/[^\p{L}\p{N} _-]/gu,'').trim()||'사진');
+          const name=base+' ('+m.id+').jpg';
+          if(await this.have(name,blob.size,dir)){skip++;continue}
+          upMsg();
+          if(await this.upload(name,blob,'image/jpeg',dir,'paper-image'))up++;else bad({code:'empty_response'});
+        }catch(e){if(this.fatal(e)&&e.code!=='blocked_by_policy')throw e;bad(e)}
+        finally{done++}
+      }
+      Prefs.driveMediaAt=Date.now();savePrefs();ok=true;
+      this.lastPaperUpload={up,fail,skip,lost:lost.slice(),error:''};
+      const top=Object.keys(rs).sort((a,b)=>rs[b]-rs[a])[0];
+      this.msg='사진 백업 끝 · 새로 올림 '+up+'개 · 이미 있음 '+skip+'개'+(fail?' · 올리지 못함 '+fail+'개 ('+top+')':'')+(lost.length?' · 기기 안에서 파일을 읽을 수 없는 사진 '+lost.length+'개':'');
+      if(manual)toast(fail?this.msg:(up?'사진 '+up+'개를 드라이브에 올렸어요':'사진이 이미 드라이브에 있어요'));
+    }catch(e){
+      this.msg=this.errText(e);
+      this.lastPaperUpload={up,fail:Math.max(1,fail),skip,lost:lost.slice(),error:this.msg};
       if(manual)toast(this.msg);
     }finally{this.appBusy=false;this.onPart=null;this.refresh()}
     return ok;
@@ -2901,6 +2957,7 @@ const Backup={
           const info={fid:f.fid,mt:f.mt||'',life:clone(life)};out.set(noteId,info);cache[noteId]=clone(info);
         }
       }catch(e){if(this.fatal(e)||(e&&e.code==='expired'))throw e;st.fail++;st.why=this.why(e)}
+      finally{this.syncProgressAdvance()}
     }
     savePrefs();return out;
   },
@@ -2917,19 +2974,23 @@ const Backup={
     });
     savePrefs();
   },
-  async syncTombstones(remote,dir,st){
+  async syncTombstones(remote,dir,st,ids){
     this.collectLocalLives();
-    const map=this.lifeMap();let i=0,bad=0;
-    for(const id of Object.keys(map)){
+    const map=this.lifeMap();
+    const todo=Array.isArray(ids)?ids:Object.keys(map).filter(id=>{
       const life=map[id],r=remote.get(id);
-      if(!this.validLife(life,id))continue;
-      if(r&&this.lifeCompare(r.life,life)>=0)continue;
-      i++;this.setMsg('삭제 기록 동기화 중 '+i);
+      return this.validLife(life,id)&&(!r||this.lifeCompare(r.life,life)<0);
+    });
+    let bad=0;
+    for(const id of todo){
+      const life=map[id],r=remote.get(id);
+      if(!this.validLife(life,id)){this.syncProgressAdvance();continue}
       try{
         const saved=await this.putRec(this.tombstoneName(id),{app:'pilsa-note',v:1,kind:'tombstone',at:life.at,tombstone:clone(life)},r?r.fid:'',dir,'synctomb');
         const info={fid:saved.id,mt:saved.modified||'',life:clone(life)};
         remote.set(id,info);(Prefs.syncTombstoneFiles||(Prefs.syncTombstoneFiles={}))[id]=clone(info);st.tombUp++;bad=0;
       }catch(e){if(this.fatal(e)||(e&&e.code==='expired'))throw e;st.fail++;st.why=this.why(e);bad++;if(bad>=5)break}
+      finally{this.syncProgressAdvance()}
     }
     savePrefs();
   },
@@ -3092,12 +3153,11 @@ const Backup={
     if(!this.mcp){if(manual)toast('먼저 설정에서 구글 계정으로 로그인해 주세요');return false}
     if(this.busy){this.again=true;if(manual)toast('이미 동기화하는 중이에요');return false}
     clearTimeout(this.timer);this.timer=0;
-    this.busy=true;this.syncingAll=true;this.quiet=false;this.dirty=false;this.dirtyIds.clear();this.progressSince=Date.now();this.setMsg('드라이브 폴더 확인 중…');
+    this.busy=true;this.syncingAll=true;this.quiet=false;this.dirty=false;this.dirtyIds.clear();this.progressSince=Date.now();this.syncProgressStart(0);
     clearInterval(this.progressTimer);this.progressTimer=setInterval(()=>{this.refresh();this.notify()},1000);
     const st=this.newStats();let ok=false,line='';
     try{
       const dir=await this.syncDirId();
-      this.setMsg('드라이브 노트 목록 불러오는 중…');
       const all=this.files(await this.call('search_files',{query:"trashed = false and parentId = '"+dir+"'",pageSize:100,all:true,excludeContentSnippets:true}));
       const remote=new Map(),remoteTombFiles=new Map();let setInfo=null;
       all.forEach(f=>{
@@ -3108,9 +3168,21 @@ const Backup={
         else if(tm){const list=remoteTombFiles.get(tm[1])||[];list.push({noteId:tm[1],...info});remoteTombFiles.set(tm[1],list)}
         else if(f.title==='settings.json'){if(!setInfo||info.mt>setInfo.mt)setInfo=info}
       });
-      this.setMsg('삭제 기록 불러오는 중…');
+      const ids=Array.from(new Set(Array.from(S.notes.keys()).concat(Array.from(remote.keys()))));
+      this.collectLocalLives();
+      const localLives=this.lifeMap();
+      const localLifeCount=Object.keys(localLives).filter(id=>this.validLife(localLives[id],id)).length;
+      const tombReadCount=Array.from(remoteTombFiles.values()).reduce((n,a)=>n+a.length,0);
+      const legacySteps=Prefs.syncV2?0:1;
+      this.syncProgressStart(tombReadCount+ids.length+localLifeCount+legacySteps+1);
       const remoteTombstones=await this.readRemoteTombstones(remoteTombFiles,st);
       this.mergeRemoteTombstones(remoteTombstones,st);
+      const currentLives=this.lifeMap();
+      const tombUploadIds=Object.keys(currentLives).filter(id=>{
+        const life=currentLives[id],r=remoteTombstones.get(id);
+        return this.validLife(life,id)&&(!r||this.lifeCompare(r.life,life)<0);
+      });
+      this.syncProgressResize(this.syncProgressDone+ids.length+tombUploadIds.length+legacySteps+1);
       if(!Prefs.syncV2){
         const lg=await this.readLegacy();
         if(lg&&Array.isArray(lg.notes)){
@@ -3121,28 +3193,24 @@ const Backup={
           }
           if(lg.settings&&typeof lg.settings==='object'&&this.mergeSettingsIn(lg.settings))st.setDown=true;
         }
+        this.syncProgressAdvance();
       }
-      const ids=Array.from(new Set(Array.from(S.notes.keys()).concat(Array.from(remote.keys()))));
-      this.setMsg('노트 확인 중 0/'+ids.length);
       let i=0,bad=0;
       for(const id of ids){
         i++;
-        if(i%4===0||i===ids.length)this.setMsg('동기화 중 '+i+'/'+ids.length);
         try{await this.syncOne(id,dir,remote.get(id)||null,st);bad=0}
         catch(e){
           if(this.fatal(e)||(e&&e.code==='expired'))throw e;
           st.fail++;bad++;st.why=this.why(e);
           if(bad>=5)break;
-        }
+        }finally{this.syncProgressAdvance()}
         if(i%20===0)savePrefs();
       }
       this.collectLocalLives();
-      this.setMsg('삭제 기록 저장 중…');
-      await this.syncTombstones(remoteTombstones,dir,st);
+      await this.syncTombstones(remoteTombstones,dir,st,tombUploadIds);
       const map=this.map();
       Object.keys(map).forEach(k=>{if(!S.notes.has(k)&&!remote.has(k))delete map[k]});
-      this.setMsg('계정 설정을 맞추는 중…');
-      try{await this.syncSettings(setInfo,st,dir)}catch(e){if(this.fatal(e)||(e&&e.code==='expired'))throw e;st.fail++;st.why=this.why(e)}
+      try{await this.syncSettings(setInfo,st,dir)}catch(e){if(this.fatal(e)||(e&&e.code==='expired'))throw e;st.fail++;st.why=this.why(e)}finally{this.syncProgressAdvance()}
       if(bad<5)Prefs.syncV2=1;
       Prefs.syncAt=Date.now();this.lastFull=Date.now();savePrefs();
       ok=true;
@@ -3175,10 +3243,11 @@ const Backup={
       else if(this.dirtyIds.size)this.sched();
     }
     if(ok&&this.mcp){
-      if(S.settings.fonts.length)await this.syncFonts();
       if(manual&&st.ids.size){this.restoreVersions(st.ids).catch(e=>{console.error(e)})}
-      this.scheduleAux(this.fontSyncPending?240000:(manual?1500:240000));
+      this.scheduleAux(manual?1500:240000);
     }
+    if(this.mcp&&(o.why==='boot'||o.why==='login'))await this.syncMedia({manual:false,reason:o.why});
+    else if(this.mediaQueue.length&&this.mcp&&Prefs.driveOn)await this.flushMediaUploadQueue();
     return ok;
   },
   /* 고친 노트만 올린다(드라이브 파일이 이미 있는 노트). 처음 만든 노트나 전체를 한 번도 안 맞췄으면 전체 동기화로 넘긴다 */
@@ -3213,8 +3282,7 @@ const Backup={
       if(st.down||st.setDown){try{if(!E.note)renderList()}catch(e){}}
       if(st.fail){this.nextTry=Date.now()+30000;this.msg='일부 노트를 올리지 못했어요 ('+st.why+')'}
       else this.msg='';
-      if(ids.indexOf('@s')>=0&&S.settings.fonts.length){this.fontSyncPending=true;this.scheduleAux(1500)}
-      else if(st.up)this.scheduleAux(240000);
+      if(st.up)this.scheduleAux(240000);
     }catch(e){
       ids.forEach(x=>this.dirtyIds.add(x));
       savePrefs();
@@ -3245,9 +3313,9 @@ const Backup={
     this.auxT=setTimeout(()=>{this.auxT=0;this.runAux()},ms);
   },
   async runAux(){
-    if(!this.mcp||this.busy)return;
+    if(!this.mcp)return;
+    if(this.busy||this.appBusy||this.docBusy){this.scheduleAux(5000);return;}
     try{
-      if(S.settings.fonts.length&&(this.fontSyncPending||Date.now()-(Prefs.driveAppAt||0)>24*3600*1000))await this.syncFonts();
       if(Prefs.driveVerOn)await this.verSync(false);
       if(Prefs.driveDocsOn)await this.docsSync(false);
       if(Prefs.driveSdxOn)await this.sdxSync(false);
@@ -3354,7 +3422,7 @@ const Backup={
   },
   /* 로그아웃·계정 바꿀 때: 드라이브에 묶여 있던 기억을 지운다 */
   resetLink(options){
-    ['driveFolder','driveAppFolder','driveFontFolder','syncDir','syncMap','syncSet','syncV2','syncAt','syncPushAt','driveLast','driveDocRoot','driveSdxRoot','driveDocs','driveSdx','driveVer','driveDocDirs','driveSdxDirs','driveAppAt','syncFileId','syncHash','clockSkew'].forEach(k=>{delete Prefs[k]});
+    ['driveFolder','driveAppFolder','driveFontFolder','drivePaperImgFolder','syncDir','syncMap','syncSet','syncV2','syncAt','syncPushAt','driveLast','driveDocRoot','driveSdxRoot','driveDocs','driveSdx','driveVer','driveDocDirs','driveSdxDirs','driveAppAt','syncFileId','syncHash','clockSkew'].forEach(k=>{delete Prefs[k]});
     if(options&&options.clearTombstones){delete Prefs.syncTombstones;delete Prefs.syncTombstoneFiles;delete Prefs.syncTombstoneAccount;}
     Prefs.driveOn=false;savePrefs();
     this.dirtyIds.clear();clearTimeout(this.timer);this.timer=0;clearTimeout(this.auxT);this.auxT=0;
@@ -3404,12 +3472,13 @@ const Backup={
       if(!b){this.msg='백업 파일을 읽지 못했어요';toast(this.msg);return}
       const n=this.mergeIn(b);
       this.msg='';
-      let fr=null;
+      let fr=null,ir=null;
       try{fr=await this.restoreFonts()}catch(e){console.error(e)}
+      try{ir=await this.restorePaperImages()}catch(e){console.error(e)}
       let vr=0;
       try{vr=await this.restoreVersions()}catch(e){console.error(e)}
-      const ft=(fr&&fr.got?' · 글꼴 '+fr.got+'개도 가져왔어요':'')+(vr?' · 버전 기록 '+vr+'개도 가져왔어요':'');
-      const fm=fr&&fr.miss?' · 드라이브에서 못 찾은 글꼴 '+fr.miss+'개(다른 기기에서 먼저 백업해 주세요)':'';
+      const ft=(fr&&fr.got?' · 글꼴 '+fr.got+'개도 가져왔어요':'')+(ir&&ir.got?' · 템플릿 사진 '+ir.got+'개도 가져왔어요':'')+(vr?' · 버전 기록 '+vr+'개도 가져왔어요':'');
+      const fm=(fr&&fr.miss?' · 드라이브에서 못 찾은 글꼴 '+fr.miss+'개':'')+(ir&&ir.miss?' · 드라이브에서 못 찾은 사진 '+ir.miss+'개':'');
       toast((n?n+'개 글을 복원했어요':'이미 최신이에요. 바꿀 글이 없어요')+ft+fm);
     }catch(e){this.msg=this.errText(e);toast(this.msg)}
     finally{this.busy=false;this.refresh()}
@@ -3489,36 +3558,130 @@ const Backup={
     this.msg='';
     return out;
   },
-  async syncFonts(){
-    if(!this.mcp||!S.settings.fonts.length||this.busy||this.appBusy||this.docBusy)return false;
-    this.busy=true;this.progressSince=Date.now();this.setMsg('드라이브 글꼴 업로드 확인 중…');
+  async restorePaperImages(){
+    const out={got:0,miss:0};
+    const need=[];
+    for(const m of S.settings.paperImgs){
+      const local=await this.paperImageBlob(m.id);
+      if(!local||!local.size)need.push(m);
+    }
+    if(!need.length){out.checked=true;out.needed=0;return out;}
+    out.checked=true;out.needed=need.length;
+    if(!this.mcp||typeof this.mcp.blob!=='function'){
+      out.miss=need.length;out.reason='download-unavailable';return out;
+    }
+    const root=await this.folderId();
+    const app=await this.folder('앱 파일',root,'driveAppFolder','app');
+    const dir=await this.folder('paper-images',app,'drivePaperImgFolder','paper-images');
+    if(!dir){out.miss=need.length;return out}
+    const all=this.files(await this.call('search_files',{query:"trashed = false and parentId = '"+dir+"'",pageSize:100,all:true,excludeContentSnippets:true}));
+    let i=0;
+    for(const m of need){
+      i++;this.setMsg('사진 가져오는 중 ('+i+'/'+need.length+') · '+(m.name||''));
+      const tag='('+m.id+')';
+      const mine=all.filter(x=>String(x.title||'').indexOf(tag)>=0);
+      let blob=null;
+      try{
+        const rawF=mine.find(x=>/\.(jpg|jpeg|png|webp|gif)$/i.test(x.title));
+        const dx=mine.find(x=>/\.docx$/i.test(x.title));
+        const parts=mine.map(x=>{const z=x.title.match(/\.part(\d+)of(\d+)$/);return z?{id:x.id,i:+z[1],t:+z[2]}:null}).filter(Boolean).sort((a,b)=>a.i-b.i);
+        if(rawF)blob=await this.mcp.blob(rawF.id);
+        else if(dx)blob=await this.unzipFont(await this.mcp.blob(dx.id));
+        else if(parts.length&&parts.length>=parts[0].t){
+          const bl=[];for(const pt of parts.slice(0,parts[0].t))bl.push(await this.mcp.blob(pt.id));
+          blob=new Blob(bl,{type:'image/jpeg'});
+        }
+      }catch(e){if(this.fatal(e)||(e&&e.code==='expired'))throw e;console.error(e);blob=null}
+      if(!blob||!blob.size){out.miss++;continue}
+      try{
+        const imageBlob=new Blob([await blob.arrayBuffer()],{type:'image/jpeg'});
+        await Local.put('fonts',{id:'pimg-'+m.id,name:m.name,blob:imageBlob});
+        PImg.forget(m.id);
+        out.got++;
+      }catch(e){out.miss++}
+    }
+    if(out.got){try{PImg.ready()}catch(e){}}
+    return out;
+  },
+  async syncMedia(o){
+    o=o||{};const manual=!!o.manual;
+    if(!this.mcp){if(manual)toast('먼저 설정에서 구글 계정으로 로그인해 주세요');return false}
+    if(this.busy||this.appBusy||this.docBusy){if(manual)toast('다른 동기화가 끝난 뒤 다시 눌러 주세요');return false}
+    const queuedAtStart=new Set(this.mediaQueue.map(x=>x.kind+':'+x.id));
+    clearTimeout(this.mediaQueueTimer);this.mediaQueueTimer=0;
+    this.busy=true;this.mediaBusy=true;this.quiet=false;this.progressSince=Date.now();
     clearInterval(this.progressTimer);this.progressTimer=setInterval(()=>{this.refresh();this.notify()},1000);
     let success=false;
     try{
-      /* 이 기기에만 있는 글꼴을 먼저 업로드하고, 메타데이터만 내려온 글꼴은 다음에 다운로드한다. */
-      await this.appFiles(false,true);
-      const ur=this.lastFontUpload||{up:0,fail:0,skip:0,lost:[],error:''};
-      this.setMsg('드라이브 글꼴 다운로드 확인 중…');
+      this.setMsg('미디어 파일 동기화 중 (0/'+(S.settings.fonts.length+S.settings.paperImgs.length)+')');
+      if(S.settings.fonts.length)await this.appFiles(false,true);
+      else this.lastFontUpload={up:0,fail:0,skip:0,lost:[],error:''};
+      const fu=this.lastFontUpload||{up:0,fail:0,skip:0,lost:[],error:''};
+      if(S.settings.paperImgs.length)await this.appPaperImages(false,true);
+      else this.lastPaperUpload={up:0,fail:0,skip:0,lost:[],error:''};
+      const iu=this.lastPaperUpload||{up:0,fail:0,skip:0,lost:[],error:''};
+      this.setMsg('미디어 파일 내려받는 중…');
       const fr=await this.restoreFonts();
+      const ir=await this.restorePaperImages();
       const parts=[];
-      if(ur.up)parts.push('드라이브에 올림 '+ur.up+'개');
-      if(ur.skip)parts.push('이미 드라이브에 있음 '+ur.skip+'개');
-      if(ur.fail)parts.push('업로드 실패 '+ur.fail+'개');
-      if(fr&&fr.got)parts.push('기기로 가져옴 '+fr.got+'개');
-      if(fr&&fr.miss)parts.push('다운로드 실패 '+fr.miss+'개');
-      if(ur.error&&!ur.fail)parts.push(ur.error);
-      if(ur.lost&&ur.lost.length)parts.push('기기 파일 없음 '+ur.lost.length+'개');
-      this.msg='글꼴 동기화 완료 · '+(parts.length?parts.join(' · '):'모든 글꼴이 최신 상태예요');
-      this.fontSyncPending=!!(ur.fail||ur.error||fr&&fr.miss);
-      success=!this.fontSyncPending;
-      return success;
+      if(fu.up)parts.push('글꼴 올림 '+fu.up+'개');
+      if(fu.skip)parts.push('글꼴 이미 있음 '+fu.skip+'개');
+      if(fr&&fr.got)parts.push('글꼴 가져옴 '+fr.got+'개');
+      if(iu.up)parts.push('사진 올림 '+iu.up+'개');
+      if(iu.skip)parts.push('사진 이미 있음 '+iu.skip+'개');
+      if(ir&&ir.got)parts.push('사진 가져옴 '+ir.got+'개');
+      const fails=(fu.fail||0)+(iu.fail||0)+(fr&&fr.miss||0)+(ir&&ir.miss||0);
+      if(fu.fail)parts.push('글꼴 업로드 실패 '+fu.fail+'개');
+      if(fr&&fr.miss)parts.push('글꼴 다운로드 실패 '+fr.miss+'개');
+      if(iu.fail)parts.push('사진 업로드 실패 '+iu.fail+'개');
+      if(ir&&ir.miss)parts.push('사진 다운로드 실패 '+ir.miss+'개');
+      if(fu.lost&&fu.lost.length)parts.push('기기 파일 없음(글꼴) '+fu.lost.length+'개');
+      if(iu.lost&&iu.lost.length)parts.push('기기 파일 없음(사진) '+iu.lost.length+'개');
+      if(fu.error&&!fu.fail)parts.push(fu.error);
+      if(iu.error&&!iu.fail)parts.push(iu.error);
+      this.msg='미디어 파일 동기화 완료 · '+(parts.length?parts.join(' · '):'모든 파일이 최신 상태예요')+(fails?' · 일부 파일을 확인하지 못했어요':'');
+      success=!fails&&!fu.error&&!iu.error;
+      this.mediaQueue=this.mediaQueue.filter(x=>!queuedAtStart.has(x.kind+':'+x.id));
+      if(manual)toast(this.msg);
     }catch(e){
-      this.msg='노트 동기화는 완료했지만 글꼴 동기화에 실패했어요 · '+this.why(e);
-      this.fontSyncPending=true;
-      return false;
+      this.msg='미디어 파일 동기화에 실패했어요 · '+this.why(e);
+      if(manual)toast(this.msg);
     }finally{
-      this.busy=false;this.progressSince=0;clearInterval(this.progressTimer);this.progressTimer=0;this.refresh();this.notify();
+      this.busy=false;this.mediaBusy=false;this.progressSince=0;clearInterval(this.progressTimer);this.progressTimer=0;
+      this.refresh();this.notify();
+      if(this.mediaQueue.length&&this.mcp&&Prefs.driveOn)this.scheduleMediaQueue(700);
     }
+    return success;
+  },
+  queueMediaUpload(kind,id){
+    if(!id||(kind!=='font'&&kind!=='image'))return;
+    const key=kind+':'+id;
+    this.mediaQueue=this.mediaQueue.filter(x=>x.kind+':'+x.id!==key);
+    this.mediaQueue.push({kind,id});
+    if(this.mcp&&Prefs.driveOn)this.scheduleMediaQueue(800);
+  },
+  scheduleMediaQueue(ms){
+    clearTimeout(this.mediaQueueTimer);
+    this.mediaQueueTimer=setTimeout(()=>{this.mediaQueueTimer=0;this.flushMediaUploadQueue()},ms||800);
+  },
+  async flushMediaUploadQueue(){
+    if(!this.mediaQueue.length||!this.mcp||!Prefs.driveOn)return false;
+    if(this.busy||this.appBusy||this.docBusy||this.mediaBusy){this.scheduleMediaQueue(1200);return false;}
+    const items=this.mediaQueue.splice(0);
+    const fonts=new Set(items.filter(x=>x.kind==='font').map(x=>x.id));
+    const images=new Set(items.filter(x=>x.kind==='image').map(x=>x.id));
+    this.busy=true;this.mediaBusy=true;this.quiet=false;this.setMsg('새 미디어 파일 올리는 중 (0/'+items.length+')');
+    try{
+      if(fonts.size)await this.appFiles(false,true,fonts);
+      if(images.size)await this.appPaperImages(false,true,images);
+      const fu=this.lastFontUpload||{},iu=this.lastPaperUpload||{};
+      const fails=(fu.fail||0)+(iu.fail||0);
+      this.msg=fails?'새 미디어 파일 일부를 올리지 못했어요':'새 미디어 파일을 드라이브에 올렸어요';
+    }catch(e){this.msg='새 미디어 파일 업로드 실패 · '+this.why(e)}
+    finally{
+      this.busy=false;this.mediaBusy=false;this.refresh();this.notify();
+    }
+    return true;
   },
   mergeSettingsIn(bs){
     try{
@@ -5350,6 +5513,7 @@ async function importPaperPhoto(file){
     S.settings.paperImgs.push(m);touchSettings();
     PImg.base.set(id,{src:cv,w,h});
     Cloud.uploadPImg(m);
+    try{Backup.queueMediaUpload('image',id)}catch(e){}
     return id;
   }catch(e){toast('사진을 불러오지 못했어요');return null}
 }
@@ -11072,6 +11236,7 @@ function pickFontFiles(done,folderId){
         S.settings.fonts.push(meta);
         touchSettings();added++;
         Cloud.uploadFont(meta);
+        try{Backup.queueMediaUpload('font',meta.id)}catch(e){}
       }catch(e){failed++}
     }
     if(added)toast(added+'개 글꼴을 추가했어요');
@@ -11968,6 +12133,8 @@ function showSettingsSheet(){
       const tog=mkSw('자동 동기화');
       const nr=mk('span','mb-r');nr.append(ico('sync'));
       const now=row('지금 동기화',nr,()=>{});
+      const mr=mk('span','mb-r');mr.append(ico('sync'));
+      const mediaNow=row('미디어 파일 지금 동기화',mr,()=>{});
       const inc=mk('div','bk-inc');
       const mkChk=(lab,key)=>{
         const l=mk('label','bk-chk');const c=document.createElement('input');c.type='checkbox';c.checked=!!Prefs[key];
@@ -11975,7 +12142,7 @@ function showSettingsSheet(){
         l.append(c,mk('span','',lab));inc.append(l);return c;
       };
       const ver=mkChk('버전 기록 파일','driveVerOn'),doc=mkChk('.docx 파일','driveDocsOn'),sdx=mkChk('.sdocx 파일','driveSdxOn');
-      pn.append(st,stx,swRow('자동 동기화',tog),inc,now);
+      pn.append(st,stx,swRow('자동 동기화',tog),inc,now,mediaNow);
       now.classList.add('bk-last');
       tog.addEventListener('click',async()=>{
         if(Prefs.driveOn){Prefs.driveOn=false;savePrefs();clearTimeout(Backup.timer);Backup.timer=0;Backup.msg='';Backup.refresh();return}
@@ -11984,7 +12151,8 @@ function showSettingsSheet(){
         if(!ok){Prefs.driveOn=false;savePrefs();Backup.refresh()}
       });
       now.addEventListener('click',()=>{Backup.manual()});
-      Backup.ui={st,tog,now,doc,sdx,ver,mirror:stx,dot};
+      mediaNow.addEventListener('click',()=>{Backup.syncMedia({manual:true,reason:'manual'})});
+      Backup.ui={st,tog,now,mediaNow,doc,sdx,ver,mirror:stx,dot};
       colB.append(pn);
     }
     colB.append(previousAccountBackupCard());
