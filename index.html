@@ -1429,17 +1429,34 @@ async function registerFont(id,buf){
 }
 const FontState=new Map();
 /* 글꼴 파일을 읽을 수 있는 기록으로 돌려준다. 메모리에 들고 있던 파일 핸들이 낡아서(NotFoundError) 못 읽으면 저장소에서 새로 읽어 다시 시도한다 */
-async function readableFontRec(id){
-  const ok=async r=>{try{if(!r||!r.blob)return false;await r.blob.slice(0,4).arrayBuffer();return true}catch(e){return false}};
-  let rec=Local.mem.fonts.get(id);
-  if(await ok(rec))return rec;
+async function readableFontRec(id,requireDB){
+  /* 메타데이터나 오래된 메모리 캐시만 남은 상태를 실제 글꼴 보유로 오인하지 않는다. */
+  const ok=async r=>{
+    try{
+      if(!r||!r.blob||typeof r.blob.slice!=='function'||r.blob.size<4)return false;
+      const u=new Uint8Array(await r.blob.slice(0,4).arrayBuffer());
+      if(u.length<4)return false;
+      const a=String.fromCharCode(u[0],u[1],u[2],u[3]);
+      return a==='wOF2'||a==='wOFF'||a==='OTTO'||a==='true'||(u[0]===0&&u[1]===1&&u[2]===0&&u[3]===0);
+    }catch(e){return false}
+  };
+  /* IndexedDB를 먼저 읽어 기기에 실제 저장된 최신 레코드를 우선한다. */
   if(Local.db){
     try{
       const fresh=await Local.req('fonts','readonly',x=>x.get(id));
       if(await ok(fresh)){Local.mem.fonts.set(id,fresh);return fresh}
     }catch(e){}
   }
+  if(!requireDB){
+    const rec=Local.mem.fonts.get(id);
+    if(await ok(rec))return rec;
+  }
+  try{Local.mem.fonts.delete(id)}catch(e){}
   return null;
+}
+async function ensureLocalFont(id){
+  /* 유효한 글꼴 파일이 저장소에 있는지만 확인한다. 전체 글꼴을 미리 등록해 메모리를 많이 쓰지 않는다. */
+  return !!(await readableFontRec(id));
 }
 async function ensureFont(f){
   if(FontReg.has(f.id))return true;
@@ -2540,8 +2557,10 @@ const Backup={
     const q="title = '"+title.replace(/'/g,"\\'")+"' and trashed = false"+(parent?" and parentId = '"+parent+"'":'');
     return this.files(await this.call('search_files',{query:q,pageSize:10,excludeContentSnippets:true}));
   },
-  async appFiles(manual){
-    if(this.busy||this.appBusy||!this.mcp)return false;
+  async appFiles(manual,duringSync){
+    /* 전체 동기화가 글꼴 업로드를 직접 실행할 때만 busy 상태를 허용한다. */
+    if((this.busy&&!duringSync)||this.appBusy||!this.mcp)return false;
+    this.lastFontUpload={up:0,fail:0,skip:0,lost:[],error:''};
     this.appBusy=true;this.setMsg('글꼴 파일이 드라이브에 있는지 확인하는 중…');
     let ok=false,up=0,fail=0,skip=0,done=0;const rs={};const lost=[];const bad=(e,what)=>{fail++;const k=what+' '+this.why(e);rs[k]=(rs[k]||0)+1};
     const total=S.settings.fonts.length;
@@ -2552,7 +2571,8 @@ const Backup={
     try{
       let fa=false;
       try{const lt=await this.mcp.listTools();fa=!!(lt&&lt.fileArgs)}catch(e){}
-      if(!fa){const e=new Error('no file');e.code='no_file';throw e}
+      /* 첨부 업로드가 지원되지 않는 환경에서도 작은 글꼴은 base64로, 큰 글꼴은 조각 파일로 올린다. */
+      if(!fa)this.bigMode='chunks';
       const root=await this.folderId();
       const app=await this.folder('앱 파일',root,'driveAppFolder','app');
       const fonts=await this.folder('fonts',app,'driveFontFolder','fonts');
@@ -2575,11 +2595,13 @@ const Backup={
         }catch(e){if(this.fatal(e)&&e.code!=='blocked_by_policy')throw e;bad(e,'내 글꼴')}finally{done++}
       }
       Prefs.driveAppAt=Date.now();savePrefs();ok=true;
+      this.lastFontUpload={up,fail,skip,lost:lost.slice(),error:''};
       const top=Object.keys(rs).sort((a,b)=>rs[b]-rs[a])[0];
       this.msg='글꼴 백업 끝 · 새로 올림 '+up+'개 · 이미 있음 '+skip+'개'+(fail?' · 올리지 못함 '+fail+'개 ('+top+')':'')+(lost.length?' · 기기 안에서 파일을 읽을 수 없는 글꼴: '+lost.slice(0,5).join(', ')+(lost.length>5?' 외 '+(lost.length-5)+'개':'')+' (글꼴 파일을 다시 추가해 주세요)':'');
       if(manual)toast(fail?this.msg:(up?'글꼴 '+up+'개를 드라이브에 올렸어요':'글꼴이 이미 드라이브에 있어요'));
     }catch(e){
       this.msg=e&&e.code==='no_file'?'이 화면에서는 큰 파일을 올릴 수 없어요':this.errText(e);
+      this.lastFontUpload={up,fail:Math.max(1,fail),skip,lost:lost.slice(),error:this.msg};
       if(manual)toast(this.msg);
     }finally{this.appBusy=false;this.onPart=null;this.refresh()}
     return ok;
@@ -3011,19 +3033,9 @@ const Backup={
       else if(this.dirtyIds.size)this.sched();
     }
     if(ok&&this.mcp){
-      if(S.settings.fonts.length){
-        this.busy=true;this.progressSince=Date.now();this.setMsg('드라이브 글꼴 확인 중…');
-        clearInterval(this.progressTimer);this.progressTimer=setInterval(()=>{this.refresh();this.notify()},1000);
-        try{
-          const fr=await this.restoreFonts();
-          if(fr&&fr.got)this.msg='동기화 완료 · 글꼴 '+fr.got+'개를 가져왔어요';
-          else if(fr&&fr.miss)this.msg='동기화 완료 · 글꼴 '+fr.miss+'개를 드라이브에서 찾지 못했어요';
-          else this.msg='동기화 완료 · 글꼴은 이미 이 기기에 있어요';
-        }catch(e){this.msg='노트 동기화는 끝났지만 글꼴을 가져오지 못했어요 · '+this.why(e)}
-        finally{this.busy=false;this.progressSince=0;clearInterval(this.progressTimer);this.progressTimer=0;this.refresh()}
-      }
+      if(S.settings.fonts.length)await this.syncFonts();
       if(manual&&st.ids.size){this.restoreVersions(st.ids).catch(e=>{console.error(e)})}
-      this.scheduleAux(manual?1500:240000);
+      this.scheduleAux(this.fontSyncPending?240000:(manual?1500:240000));
     }
     return ok;
   },
@@ -3058,7 +3070,8 @@ const Backup={
       if(st.down||st.setDown){try{if(!E.note)renderList()}catch(e){}}
       if(st.fail){this.nextTry=Date.now()+30000;this.msg='일부 노트를 올리지 못했어요 ('+st.why+')'}
       else this.msg='';
-      if(st.up)this.scheduleAux(240000);
+      if(ids.indexOf('@s')>=0&&S.settings.fonts.length){this.fontSyncPending=true;this.scheduleAux(1500)}
+      else if(st.up)this.scheduleAux(240000);
     }catch(e){
       ids.forEach(x=>this.dirtyIds.add(x));
       savePrefs();
@@ -3091,7 +3104,7 @@ const Backup={
   async runAux(){
     if(!this.mcp||this.busy)return;
     try{
-      if(S.settings.fonts.length&&Date.now()-(Prefs.driveAppAt||0)>24*3600*1000)await this.appFiles(false);
+      if(S.settings.fonts.length&&(this.fontSyncPending||Date.now()-(Prefs.driveAppAt||0)>24*3600*1000))await this.syncFonts();
       if(Prefs.driveVerOn)await this.verSync(false);
       if(Prefs.driveDocsOn)await this.docsSync(false);
       if(Prefs.driveSdxOn)await this.sdxSync(false);
@@ -3280,10 +3293,13 @@ const Backup={
   },
   async restoreFonts(){
     const out={got:0,miss:0};
-    if(!this.mcp||!this.mcp.blob)return out;
+    if(!this.mcp||typeof this.mcp.blob!=='function'){
+      out.miss=S.settings.fonts.length;out.reason='download-unavailable';return out;
+    }
     const need=[];
-    for(const f of S.settings.fonts){if(!(await readableFontRec(f.id)))need.push(f)}
-    if(!need.length)return out;
+    for(const f of S.settings.fonts){if(!(await ensureLocalFont(f.id)))need.push(f)}
+    if(!need.length){out.checked=true;out.needed=0;return out}
+    out.checked=true;out.needed=need.length;
     const root=await this.folderId();
     const app=await this.folder('앱 파일',root,'driveAppFolder','app');
     const dir=await this.folder('fonts',app,'driveFontFolder','fonts');
@@ -3313,6 +3329,11 @@ const Backup={
         if(!k){out.miss++;continue}
         if(!(await registerFont(f.id,buf.slice(0)))){out.miss++;continue}
         await Local.put('fonts',{id:f.id,name:f.name,blob:new Blob([buf],{type:k.type})});
+        /* IndexedDB가 있는 환경에서는 저장소에서 다시 읽어 실제로 남았는지 검증한다. */
+        Local.mem.fonts.delete(f.id);
+        const saved=await readableFontRec(f.id,!!Local.db);
+        if(!saved){out.miss++;continue}
+        if(!FontReg.has(f.id)&&!(await registerFont(f.id,buf.slice(0)))){out.miss++;continue}
         FontState.delete(f.id);
         out.got++;
       }catch(e){out.miss++}
@@ -3320,6 +3341,37 @@ const Backup={
     if(out.got){try{applyEditorFont();renderList()}catch(e){}}
     this.msg='';
     return out;
+  },
+  async syncFonts(){
+    if(!this.mcp||!S.settings.fonts.length||this.busy||this.appBusy||this.docBusy)return false;
+    this.busy=true;this.progressSince=Date.now();this.setMsg('드라이브 글꼴 업로드 확인 중…');
+    clearInterval(this.progressTimer);this.progressTimer=setInterval(()=>{this.refresh();this.notify()},1000);
+    let success=false;
+    try{
+      /* 이 기기에만 있는 글꼴을 먼저 업로드하고, 메타데이터만 내려온 글꼴은 다음에 다운로드한다. */
+      await this.appFiles(false,true);
+      const ur=this.lastFontUpload||{up:0,fail:0,skip:0,lost:[],error:''};
+      this.setMsg('드라이브 글꼴 다운로드 확인 중…');
+      const fr=await this.restoreFonts();
+      const parts=[];
+      if(ur.up)parts.push('드라이브에 올림 '+ur.up+'개');
+      if(ur.skip)parts.push('이미 드라이브에 있음 '+ur.skip+'개');
+      if(ur.fail)parts.push('업로드 실패 '+ur.fail+'개');
+      if(fr&&fr.got)parts.push('기기로 가져옴 '+fr.got+'개');
+      if(fr&&fr.miss)parts.push('다운로드 실패 '+fr.miss+'개');
+      if(ur.error&&!ur.fail)parts.push(ur.error);
+      if(ur.lost&&ur.lost.length)parts.push('기기 파일 없음 '+ur.lost.length+'개');
+      this.msg='글꼴 동기화 완료 · '+(parts.length?parts.join(' · '):'모든 글꼴이 최신 상태예요');
+      this.fontSyncPending=!!(ur.fail||ur.error||fr&&fr.miss);
+      success=!this.fontSyncPending;
+      return success;
+    }catch(e){
+      this.msg='노트 동기화는 완료했지만 글꼴 동기화에 실패했어요 · '+this.why(e);
+      this.fontSyncPending=true;
+      return false;
+    }finally{
+      this.busy=false;this.progressSince=0;clearInterval(this.progressTimer);this.progressTimer=0;this.refresh();this.notify();
+    }
   },
   mergeSettingsIn(bs){
     try{
