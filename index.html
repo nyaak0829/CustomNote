@@ -149,7 +149,7 @@ body.ns-dock #editorScreen>:not(.top){margin-right:380px}
 .scwrap{display:flex;flex-direction:column;gap:14px}
 .sccol{display:flex;flex-direction:column;gap:14px;min-width:0}
 #btnSync .ico{display:inline-flex}
-#btnSync.syncing .ico{animation:pspin 1s linear infinite}
+#btnSync.syncing .ico{animation:pspin 1s linear infinite reverse}   /* 화살표가 가리키는 방향(반시계)으로 돈다 */
 @keyframes pspin{to{transform:rotate(360deg)}}
 @media (prefers-reduced-motion:reduce){#btnSync.syncing .ico{animation:none;opacity:.5}}
 .scard{position:relative;background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:16px}
@@ -2305,7 +2305,7 @@ function noteDocx(n){
 const Backup={
   SERVER:'Google Drive',PREFIX:'필사노트 백업 ',FOLDER:'필사 노트 백업',KEEP:7,GAP:30*60*1000,
   mcp:null,busy:false,appBusy:false,docBusy:false,onPart:null,dirty:false,timer:0,nextTry:0,msg:'',ui:null,
-  dirtyIds:new Set(),inflight:new Set(),syncingAll:false,doneAt:0,didWork:false,quiet:false,again:false,deferred:false,autoOn:false,lastFull:0,auxT:0,
+  dirtyIds:new Set(),inflight:new Set(),syncingAll:false,doneAt:0,didWork:false,quiet:false,again:false,deferred:false,autoOn:false,lastFull:0,auxT:0,progressTimer:0,progressSince:0,
   init(){
     try{
       if(!window.claude||!window.claude.use){
@@ -2380,9 +2380,10 @@ const Backup={
     let t;
     if(c==='needs_reauth'||c==='server_not_connected'||c==='selection_required')t=HAS_CLAUDE?'구글 드라이브가 연결돼 있지 않아요. Claude 설정의 커넥터에서 연결해 주세요':'구글 로그인이 필요해요. 설정에서 로그인해 주세요';
     else if(c==='approval_required'||c==='not_in_manifest'||c==='blocked_by_policy'||c==='not_granted')t='구글 드라이브 사용이 허용되지 않았어요. 버튼을 다시 눌러서 허용 창이 뜨면 허용해 주세요';
-    else if(c==='server_unavailable'||c==='upstream_error'||c==='cancelled')t='드라이브가 잠깐 응답하지 않아요. 나중에 다시 시도할게요';
+    else if(c==='timeout')t='드라이브 응답이 60초 동안 없어 요청을 중단했어요. 노트는 이 기기에 남아 있어요. 인터넷을 확인하고 다시 동기화해 주세요';
+    else if(c==='server_unavailable'||c==='upstream_error'||c==='cancelled')t='드라이브가 잠깐 응답하지 않아요. 노트는 이 기기에 남아 있으니 연결을 확인한 뒤 다시 시도해 주세요';
     else if(c==='response_too_large')t='드라이브 응답이 너무 커서 받지 못했어요';
-    else if(c==='expired')t='구글 로그인이 끝났어요. 화면을 한 번 누르면 다시 연결돼요';
+    else if(c==='expired')t='구글 로그인이 만료됐어요. 로그아웃한 뒤 같은 계정으로 다시 로그인해 주세요';
     else if(c==='tool_error')t='드라이브가 요청을 거절했어요';
     else if(c==='too_big')return '글이 너무 많아서 안전 사본을 만들지 못했어요';
     else t='드라이브 동기화에 실패했어요';
@@ -2390,6 +2391,15 @@ const Backup={
   },
   fatal(e){const c=e&&e.code;return c==='needs_reauth'||c==='server_not_connected'||c==='selection_required'||c==='not_in_manifest'||c==='blocked_by_policy'||c==='not_granted'||c==='approval_required'},
   setMsg(t){this.msg=t;this.refresh()},
+  progressText(fallback){
+    if(!this.busy||this.quiet||!this.progressSince)return this.msg||fallback;
+    const sec=Math.max(0,Math.floor((Date.now()-this.progressSince)/1000));
+    let t=this.msg||fallback;
+    if(sec>=12)t+=' · '+sec+'초 경과';
+    if(sec>=25)t+=' · 응답을 기다리는 중이에요. 노트는 이 기기에 저장돼 있어요.';
+    if(sec>=45)t+=' · 60초 이상 응답이 없으면 요청을 중단해요.';
+    return t;
+  },
   refresh(){
     const sb=document.getElementById('btnSync');
     if(sb){const sp=!!(this.busy&&!this.quiet);sb.classList.toggle('syncing',sp);sb.setAttribute('aria-busy',String(sp))}
@@ -2397,7 +2407,7 @@ const Backup={
     if(!u||!u.st||!u.st.isConnected)return;
     const ok=!!this.mcp;
     const sk=Prefs.clockSkew?' · 이 기기 시계가 '+Math.abs(Prefs.clockSkew)+'분 '+(Prefs.clockSkew>0?'빨라요':'느려요')+' (시계를 맞춰 주세요)':'';
-    u.st.textContent=ok?((this.msg||(Prefs.driveOn?(Prefs.syncAt?'자동 동기화 켜짐 · 마지막 동기화 '+fmtTime(Prefs.syncAt):'자동 동기화 켜짐'):'자동 동기화가 꺼져 있어요'))+sk):(HAS_CLAUDE?'Claude 안에서 열었을 때만 쓸 수 있어요':'위의 구글 계정에서 로그인하면 쓸 수 있어요');
+    u.st.textContent=ok?(this.progressText(Prefs.driveOn?(Prefs.syncAt?'자동 동기화 켜짐 · 마지막 동기화 '+fmtTime(Prefs.syncAt):'자동 동기화 켜짐'):'자동 동기화가 꺼져 있어요')+sk):(HAS_CLAUDE?'Claude 안에서 열었을 때만 쓸 수 있어요':'위의 구글 계정에서 로그인하면 쓸 수 있어요');
     const sw=(b,on)=>{if(!b)return;if(b.classList.contains('bk-sw')){b.classList.toggle('on',!!on);b.setAttribute('aria-checked',String(!!on))}};
     sw(u.tog,Prefs.driveOn);
     if(u.doc)u.doc.checked=!!Prefs.driveDocsOn;if(u.sdx)u.sdx.checked=!!Prefs.driveSdxOn;if(u.ver)u.ver.checked=!!Prefs.driveVerOn;
@@ -2928,10 +2938,12 @@ const Backup={
     if(!this.mcp){if(manual)toast('먼저 설정에서 구글 계정으로 로그인해 주세요');return false}
     if(this.busy){this.again=true;if(manual)toast('이미 동기화하는 중이에요');return false}
     clearTimeout(this.timer);this.timer=0;
-    this.busy=true;this.syncingAll=true;this.quiet=false;this.dirty=false;this.dirtyIds.clear();this.setMsg('동기화 중…');
+    this.busy=true;this.syncingAll=true;this.quiet=false;this.dirty=false;this.dirtyIds.clear();this.progressSince=Date.now();this.setMsg('드라이브 폴더 확인 중…');
+    clearInterval(this.progressTimer);this.progressTimer=setInterval(()=>{this.refresh();this.notify()},1000);
     const st=this.newStats();let ok=false,line='';
     try{
       const dir=await this.syncDirId();
+      this.setMsg('드라이브 노트 목록 불러오는 중…');
       const all=this.files(await this.call('search_files',{query:"trashed = false and parentId = '"+dir+"'",pageSize:100,all:true,excludeContentSnippets:true}));
       const remote=new Map();let setInfo=null;
       all.forEach(f=>{
@@ -2952,6 +2964,7 @@ const Backup={
         }
       }
       const ids=Array.from(new Set(Array.from(S.notes.keys()).concat(Array.from(remote.keys()))));
+      this.setMsg('노트 확인 중 0/'+ids.length);
       let i=0,bad=0;
       for(const id of ids){
         i++;
@@ -2966,6 +2979,7 @@ const Backup={
       }
       const map=this.map();
       Object.keys(map).forEach(k=>{if(!S.notes.has(k)&&!remote.has(k))delete map[k]});
+      this.setMsg('계정 설정을 맞추는 중…');
       try{await this.syncSettings(setInfo,st,dir)}catch(e){if(this.fatal(e)||(e&&e.code==='expired'))throw e;st.fail++;st.why=this.why(e)}
       if(bad<5)Prefs.syncV2=1;
       Prefs.syncAt=Date.now();this.lastFull=Date.now();savePrefs();
@@ -2990,14 +3004,24 @@ const Backup={
       this.msg=this.errText(e);
       if(manual)toast(this.msg);
     }finally{
-      this.busy=false;this.syncingAll=false;
+      this.busy=false;this.syncingAll=false;this.progressSince=0;clearInterval(this.progressTimer);this.progressTimer=0;
       if(ok)this.doneAt=Date.now();
       this.refresh();this.notify();
       if(this.again){this.again=false;setTimeout(()=>{this.syncAll({why:'again'})},400)}
       else if(this.dirtyIds.size)this.sched();
     }
     if(ok&&this.mcp){
-      if(manual||st.setDown){this.restoreFonts().catch(e=>{console.error(e)})}
+      if(S.settings.fonts.length){
+        this.busy=true;this.progressSince=Date.now();this.setMsg('드라이브 글꼴 확인 중…');
+        clearInterval(this.progressTimer);this.progressTimer=setInterval(()=>{this.refresh();this.notify()},1000);
+        try{
+          const fr=await this.restoreFonts();
+          if(fr&&fr.got)this.msg='동기화 완료 · 글꼴 '+fr.got+'개를 가져왔어요';
+          else if(fr&&fr.miss)this.msg='동기화 완료 · 글꼴 '+fr.miss+'개를 드라이브에서 찾지 못했어요';
+          else this.msg='동기화 완료 · 글꼴은 이미 이 기기에 있어요';
+        }catch(e){this.msg='노트 동기화는 끝났지만 글꼴을 가져오지 못했어요 · '+this.why(e)}
+        finally{this.busy=false;this.progressSince=0;clearInterval(this.progressTimer);this.progressTimer=0;this.refresh()}
+      }
       if(manual&&st.ids.size){this.restoreVersions(st.ids).catch(e=>{console.error(e)})}
       this.scheduleAux(manual?1500:240000);
     }
@@ -3089,6 +3113,85 @@ const Backup={
       if(live()&&document.visibilityState==='visible'&&!this.busy&&!this.dirtyIds.size&&Date.now()-this.lastFull>110000)this.syncAll({why:'poll'});
     },120000);
     if(live())setTimeout(()=>{this.syncAll({why:'boot'})},1500);
+  },
+  async previousBackups(){
+    try{
+      const rows=await Local.all('meta');
+      const rec=rows.find(x=>x&&x.id==='previous-account-backups');
+      return (rec&&Array.isArray(rec.items)?rec.items:[]).filter(x=>x&&x.id&&Array.isArray(x.notes)).sort((a,b)=>(b.savedAt||0)-(a.savedAt||0));
+    }catch(e){return []}
+  },
+  async savePreviousAccount(email){
+    const notes=Array.from(S.notes.values()).filter(n=>n&&!n.deleted).map(clone);
+    if(!notes.length)return null;
+    const items=await this.previousBackups();
+    const rec={id:'account-'+uid(),email:String(email||'').trim(),savedAt:Date.now(),noteCount:notes.length,notes};
+    const next=[rec].concat(items).sort((a,b)=>(b.savedAt||0)-(a.savedAt||0)).slice(0,2);
+    await Local.put('meta',{id:'previous-account-backups',items:next});
+    const verify=await this.previousBackups();
+    const saved=verify.find(x=>x.id===rec.id);
+    if(!saved||saved.notes.length!==notes.length)throw new Error('이전 계정 백업을 저장하지 못했어요. 기기 저장 공간을 확인해 주세요.');
+    try{if(typeof this.refreshPreviousBackups==='function')this.refreshPreviousBackups()}catch(e){}
+    return rec;
+  },
+  async clearLocalNotes(){
+    let stored=[];try{stored=await Local.all('notes')}catch(e){}
+    const ids=new Set(Array.from(S.notes.keys()).concat(Local.mem.notes?Array.from(Local.mem.notes.keys()):[],stored.map(n=>n&&n.id).filter(Boolean)));
+    for(const id of ids){try{await Local.del('notes',id)}catch(e){throw new Error('기기 노트를 비우지 못했어요: '+String(e&&e.message||e))}}
+    const remaining=await Local.all('notes');
+    if(remaining.length||(Local.mem.notes&&Local.mem.notes.size))throw new Error('기기 노트를 모두 비우지 못했어요. 안전을 위해 새 계정 동기화를 중단했어요. 이전 계정 백업은 보관돼 있어요.');
+    S.notes.clear();
+    if(Local.mem.notes)Local.mem.notes.clear();
+    if(!Local.db){try{Local.lsWrite('notes')}catch(e){}}
+    try{renderList()}catch(e){}
+  },
+  async accountLogin(email){
+    const next=String(email||'').trim().toLowerCase();
+    if(!next)throw new Error('Google 계정 이메일을 확인하지 못했어요. 로그인 상태는 유지했으니 다시 로그인해 주세요.');
+    const prev=String(Prefs.driveAccountEmail||'').trim().toLowerCase();
+    let changed=false;
+    if(prev&&prev!==next){
+      /* 열려 있는 편집 내용을 먼저 로컬 노트에 반영한 뒤, 계정 전환 백업을 만든다. */
+      try{if(E.note){flush();commit();leave()}}catch(e){throw new Error('열려 있는 노트를 저장하지 못했어요: '+String(e&&e.message||e))}
+      /* 로그인 때만 계정을 비교한다. 로그아웃 자체는 로컬 노트를 건드리지 않는다. */
+      await this.savePreviousAccount(prev);
+      this.resetLink();
+      await this.clearLocalNotes();
+      changed=true;
+    }
+    Prefs.driveAccountEmail=next;
+    Prefs.driveOn=true;
+    savePrefs();
+    this.msg='';this.lastFull=0;this.nextTry=0;
+    return {changed,previous:prev,current:next};
+  },
+  async restorePreviousAccount(id){
+    const items=await this.previousBackups();
+    const rec=items.find(x=>x.id===id);
+    if(!rec)return 0;
+    const d=new Date(rec.savedAt||Date.now());
+    const stamp=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+    let name='이전 백업 ('+stamp+')';
+    if(NF().some(f=>f.name===name))name+=' '+String(d.getHours()).padStart(2,'0')+String(d.getMinutes()).padStart(2,'0');
+    const fid=uid();
+    S.settings.noteFolders.push({id:fid,name,parentId:null});
+    touchSettings();
+    let count=0;
+    for(const old of rec.notes){
+      if(!old||old.deleted)continue;
+      const n=clone(old);
+      n.id=uid();n.folderIds=[fid];n.deleted=false;delete n.trashedAt;
+      n.createdAt=n.createdAt||Date.now();n.editedAt=Date.now();n.updatedAt=Date.now();
+      S.notes.set(n.id,n);await Local.put('notes',n);this.mark(n.id);count++;
+    }
+    renderList();
+    return count;
+  },
+  async deletePreviousAccount(id){
+    const items=await this.previousBackups();
+    const next=items.filter(x=>x.id!==id);
+    await Local.put('meta',{id:'previous-account-backups',items:next});
+    return items.length-next.length;
   },
   /* 로그아웃·계정 바꿀 때: 드라이브에 묶여 있던 기억을 지운다 */
   resetLink(){
@@ -3255,6 +3358,44 @@ const Backup={
   }
 };
 
+function previousAccountBackupCard(){
+  const pn=mk('section','scard');
+  pn.append(mk('h3','sec-t','이전 계정 백업'));
+  const list=mk('div','');
+  pn.append(list);
+  const draw=async()=>{
+    list.textContent='';
+    const items=await Backup.previousBackups();
+    if(!items.length){list.append(mk('p','hint','다른 구글 계정으로 바꾸면 이 기기의 노트를 자동으로 백업해요. 최근 2개까지 보관해요.'));return}
+    items.forEach(rec=>{
+      const box=mk('div','');box.style.cssText='padding:10px 0;border-bottom:1px dotted var(--line)';
+      const em=mk('div','',rec.email||'이전 계정');em.style.cssText='font-weight:700;word-break:break-all';
+      const dt=new Date(rec.savedAt||Date.now()).toLocaleString('ko-KR',{year:'numeric',month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'});
+      const meta=mk('p','hint',dt+' · 노트 '+(rec.noteCount||rec.notes.length)+'개');meta.style.margin='4px 0 8px';
+      const actions=mk('div','');actions.style.cssText='display:flex;gap:8px;flex-wrap:wrap';
+      const restore=mk('button','btn sm','복원'),del=mk('button','btn ghost sm','삭제');
+      restore.addEventListener('click',async()=>{
+        restore.disabled=true;del.disabled=true;
+        try{const n=await Backup.restorePreviousAccount(rec.id);toast(n+'개 노트를 새 폴더에 복원했어요');}
+        catch(e){toast('복원하지 못했어요: '+String(e&&e.message||e).slice(0,100))}
+        finally{restore.disabled=false;del.disabled=false;}
+      });
+      del.addEventListener('click',async()=>{
+        const ok=await dialog({title:'이전 계정 백업을 삭제할까요?',body:(rec.email||'이전 계정')+'의 노트 '+(rec.noteCount||rec.notes.length)+'개가 이 기기에서 삭제돼요.',buttons:[{label:'취소',value:'no',kind:'ghost'},{label:'삭제',value:'yes',kind:'danger'}],cancel:'no'});
+        if(ok!=='yes')return;
+        del.disabled=true;restore.disabled=true;
+        try{await Backup.deletePreviousAccount(rec.id);await draw();toast('이전 계정 백업을 삭제했어요')}
+        catch(e){toast('삭제하지 못했어요')}
+        finally{del.disabled=false;restore.disabled=false;}
+      });
+      actions.append(restore,del);box.append(em,meta,actions);list.append(box);
+    });
+  };
+  Backup.refreshPreviousBackups=draw;
+  draw();
+  return pn;
+}
+
 /* ---------- 구글 로그인(웹: Google Identity Services) + 드라이브 REST (Claude 커넥터 대신) ---------- */
 const b64Blob=(b64,type)=>{const bin=atob(b64),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);return new Blob([u],{type:type||'application/octet-stream'})};
 const GD={
@@ -3286,12 +3427,12 @@ const GD={
   /* 어느 계정인지 기억해 두면 다음 로그인 창이 계정을 묻지 않고 바로 지나간다 */
   async learnEmail(){
     try{
-      if(this.cfg().email)return;
       const r=await fetch('https://www.googleapis.com/drive/v3/about?fields=user(emailAddress)',{headers:{Authorization:'Bearer '+this.at}});
-      if(!r.ok)return;
+      if(!r.ok)return '';
       const d=await r.json();const m=d&&d.user&&d.user.emailAddress;
-      if(m){this.set({email:m});this.render()}
-    }catch(e){}
+      if(m){this.set({email:m});this.render();return String(m)}
+      return '';
+    }catch(e){return ''}
   },
   /* 구글 로그인 창을 띄워 액세스 토큰(1시간)을 받는다. 화면을 누른 직후(사용자 동작 안)에서만 부를 것 */
   async request(prompt){
@@ -3343,8 +3484,10 @@ const GD={
     opt=opt||{};
     const tk=await this.token();
     let r;
-    try{r=await fetch(url,Object.assign({},opt,{headers:Object.assign({},opt.headers,{Authorization:'Bearer '+tk})}))}
-    catch(e){throw this.err('server_unavailable',String(e&&e.message||e))}
+    const ctl=new AbortController(),tm=setTimeout(()=>ctl.abort(),60000);
+    try{r=await fetch(url,Object.assign({},opt,{signal:opt.signal||ctl.signal,headers:Object.assign({},opt.headers,{Authorization:'Bearer '+tk})}))}
+    catch(e){if(e&&e.name==='AbortError')throw this.err('timeout','Drive request timed out after 60 seconds');throw this.err('server_unavailable',String(e&&e.message||e))}
+    finally{clearTimeout(tm)}
     if(r.ok)return r;
     if(r.status===401){this.at='';this.exp=0;this.set({at:'',exp:0});this.expired=true;this.arm();throw this.err('expired','로그인이 만료됐어요')}
     let m='';try{m=(await r.text()).slice(0,200)}catch(e){}
@@ -3413,9 +3556,19 @@ const GD={
     callTool(server,tool,input){return GD.tool(tool,input||{})},
     async blob(id){return await (await GD.req(GD.B+'/'+encodeURIComponent(id)+'?alt=media')).blob()}
   },
-  attach(){if(this.signedIn()){Backup.mcp=this.api;Backup.refresh();this.arm();return true}return false},
+  attach(){
+    if(this.signedIn()){
+      Backup.mcp=this.api;Backup.refresh();this.arm();
+      const email=String(this.cfg().email||'').trim().toLowerCase();
+      if(email&&!Prefs.driveAccountEmail){Prefs.driveAccountEmail=email;savePrefs()}
+      return true;
+    }
+    return false;
+  },
   async logout(){
     const c=this.cfg();
+    const activeEmail=String(c.email||'').trim().toLowerCase();
+    if(activeEmail&&!Prefs.driveAccountEmail){Prefs.driveAccountEmail=activeEmail;savePrefs()}
     try{const tk=this.at||c.at;if(tk&&window.google&&google.accounts&&google.accounts.oauth2)google.accounts.oauth2.revoke(tk,()=>{})}catch(e){}
     this.set({linked:0,at:'',exp:0});this.at='';this.exp=0;this.expired=false;
     this.set({email:''});
@@ -3424,11 +3577,14 @@ const GD={
   },
   async login(prompt){
     await this.request(prompt||'');
+    const email=await this.learnEmail();
+    if(!email)throw this.err('account_identity','구글 계정 이메일을 확인하지 못했어요. 권한을 확인하고 다시 로그인해 주세요');
     this.attach();
+    await Backup.accountLogin(email);
     try{Backup.nextTry=0}catch(e){}
     Prefs.driveOn=true;savePrefs();
     try{Backup.auto()}catch(e){}
-    Backup.syncAll({manual:true,why:'login'});
+    await Backup.syncAll({manual:true,why:'login'});
   },
   render(){
     const wrap=this.wrap;
@@ -3447,22 +3603,13 @@ const GD={
     const raw=(tag,cls,html)=>{const e=mk(tag,cls);e.innerHTML=html;return e};
     if(c.linked){
       const okd=raw('span','gd-state','<i></i>연결됨');
-      const reR=row('다시 연결',raw('span','mb-r',CH),async()=>{
-        if(reR.dataset.busy)return;reR.dataset.busy='1';reR.style.opacity='.55';
-        try{await this.request('select_account');this.attach();toast('다시 연결했어요');Backup.syncAll({manual:true,why:'reconnect'})}
-        catch(e){toast(e.code==='cancelled'?'로그인 창이 닫혔어요':('로그인하지 못했어요 ('+(e.message||e.code)+')'))}
-        this.render();
-      });
       const outR=row('로그아웃',raw('span','mb-r',CH),async()=>{if(outR.dataset.busy)return;outR.dataset.busy='1';await this.logout();this.render();toast('로그아웃했어요')});
       outR.querySelector('.sl').style.color='var(--danger)';outR.classList.add('gd-last');
       const em=this.cfg().email;
       wrap.append(row('계정',okd));
       if(em){const e=mk('p','hint',em);e.style.cssText='margin:2px 0 6px;word-break:break-all';wrap.append(e)}
-      if(this.expired){wrap.append(mk('p','hint','로그인 시간(1시간)이 끝났어요. 화면을 한 번 누르면 다시 연결돼요'))}
-      wrap.append(reR,outR);
-      const d=document.createElement('details');const sm=document.createElement('summary');sm.textContent='동기화 자세히 보기';d.append(sm);
-      d.append(mk('p','','글과 설정이 구글 드라이브의 “필사 노트 백업/동기화” 폴더에 노트마다 파일로 저장돼서 이 기기와 다른 기기(웹·앱)에 맞춰져요. 이 앱이 만든 파일만 접근할 수 있고, 추가한 글꼴 파일은 동기화되지 않아요.'));
-      wrap.append(d);
+      if(this.expired){wrap.append(mk('p','hint','구글 로그인이 만료됐어요. 로그아웃한 뒤 같은 계정으로 다시 로그인해 주세요.'))}
+      wrap.append(outR);
       return;
     }
     const hasDef=!!this.DEFAULT_CID;
@@ -11635,6 +11782,7 @@ function showSettingsSheet(){
       Backup.ui={st,tog,now,doc,sdx,ver,mirror:stx,dot};
       colB.append(pn);
     }
+    colB.append(previousAccountBackupCard());
     /* 가져오기 */
     {
       const pn=card('가져오기');
@@ -11642,11 +11790,7 @@ function showSettingsSheet(){
       il.append(mk('span','','노트 파일들 가져오기'));ib.append(il,mk('span','fr','.sdocx, .docx'));
       ib.addEventListener('click',()=>{pickNoteFiles()});ig.append(ib);pn.append(ig);
       pn.append(mk('p','hint','그림·손글씨는 가져올 수 없어요'));
-      /* 두 줄로 보이는 넓은 화면에서는 왼쪽 줄 맨 아래에, 한 줄일 때는 전체 맨 아래에 */
-      const mq=window.matchMedia?window.matchMedia('(min-width:700px)'):null;
-      const place=()=>{if(!pn.isConnected&&pn.parentNode)return;(mq&&mq.matches?colA:colB).append(pn)};
-      place();
-      if(mq&&mq.addEventListener)mq.addEventListener('change',place);
+      colB.append(pn);
     }
     body.append(grid);
     try{if(typeof GD!=='undefined'&&GD.render)GD.render()}catch(e){}
