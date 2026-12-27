@@ -1535,6 +1535,9 @@ function stable(o){
   return JSON.stringify(o===undefined?null:o);
 }
 const withoutTime=s=>Object.assign({},s,{updatedAt:0});
+/* 테마/테마 폰트/화면 모드(및 테마 색상 목록)는 기기별 설정이므로 계정 동기화·백업에서 제외한다. */
+const DEVICE_ONLY_SETTING_KEYS=['theme','uiFont','themePalette','mode'];
+function syncableSettings(s){const o=clone(s||{});DEVICE_ONLY_SETTING_KEYS.forEach(k=>{delete o[k]});return o;}
 function mergeSettings(a,b){
   const ta=a.updatedAt||0,tb=b.updatedAt||0;
   const newer=tb>ta?b:(ta>tb?a:(stable(a)>=stable(b)?a:b)),older=newer===a?b:a;
@@ -1619,15 +1622,17 @@ const Cloud={
   },
   onSettings(snap){
     if(snap.exists){
-      const r=fixSettings(Object.assign(defaultSettings(),clone(snap.data())));
+      const r=fixSettings(Object.assign(defaultSettings(),syncableSettings(snap.data())));
       const l=S.settings;
-      const m=fixSettings(mergeSettings(l,r));
+      const m0=mergeSettings(l,r);
+      DEVICE_ONLY_SETTING_KEYS.forEach(k=>{if(Object.prototype.hasOwnProperty.call(l,k))m0[k]=clone(l[k]);else delete m0[k]});
+      const m=fixSettings(m0);
       if(stable(withoutTime(m))!==stable(withoutTime(l))){
         S.settings=m;
         Local.put('meta',clone(S.settings));
         ensureAllFonts();applyEditorFont();renderList();
       }
-      if(!snap.metadata.fromCache&&stable(withoutTime(S.settings))!==stable(withoutTime(r))){
+      if(!snap.metadata.fromCache&&stable(withoutTime(syncableSettings(S.settings)))!==stable(withoutTime(syncableSettings(r)))){
         S.settings.updatedAt=Date.now();
         Local.put('meta',clone(S.settings));
         this.putSettings();
@@ -1668,7 +1673,7 @@ const Cloud={
   },
   putSettings(){
     if(!this.db)return;
-    this.enqueue('settings',this.setRef,clone(S.settings));
+    this.enqueue('settings',this.setRef,syncableSettings(S.settings));
   },
   async uploadFont(f){
     if(!this.assets||f.assetId)return;
@@ -3123,17 +3128,17 @@ const Backup={
   },
   async syncSettings(info,st,dir){
     const m=Prefs.syncSet||(Prefs.syncSet={});
-    const hash=()=>stable(withoutTime(S.settings));
+    const hash=()=>stable(withoutTime(syncableSettings(S.settings)));
     if(info&&(m.fid!==info.fid||m.mt!==info.mt)){
       const R=await this.readRec(info.fid,'settings');
       if(!R||!R.settings||typeof R.settings!=='object'){st.bad++;return}
       if(this.mergeSettingsIn(R.settings))st.setDown=true;
-      const rs=fixSettings(Object.assign(defaultSettings(),clone(R.settings)));
+      const rs=syncableSettings(fixSettings(Object.assign(defaultSettings(),syncableSettings(R.settings))));
       if(stable(withoutTime(rs))===hash()){m.fid=info.fid;m.mt=info.mt;m.hash=hash();return}
       S.settings.updatedAt=Math.max(Date.now(),S.settings.updatedAt||0);
       Local.put('meta',clone(S.settings));
     }else if(info&&m.hash===hash())return;
-    const r=await this.putRec('settings.json',{app:'pilsa-note',v:2,kind:'settings',at:Date.now(),settings:clone(S.settings)},info?info.fid:(m.fid||''),dir,'syncset');
+    const r=await this.putRec('settings.json',{app:'pilsa-note',v:2,kind:'settings',at:Date.now(),settings:syncableSettings(S.settings)},info?info.fid:(m.fid||''),dir,'syncset');
     m.fid=r.id;m.mt=r.modified||'';m.hash=hash();st.up++;
   },
   /* 예전 '필사노트 동기화.json' 한 파일 방식에서 넘어오기: 거기에만 있는 새 글은 받아 둔다 */
@@ -3477,7 +3482,7 @@ const Backup={
     this.dirtyIds.clear();clearTimeout(this.timer);this.timer=0;clearTimeout(this.auxT);this.auxT=0;
   },
   async snapshot(){
-    const data={app:'pilsa-note',v:1,at:Date.now(),notes:Array.from(S.notes.values()).map(clone),settings:clone(S.settings)};
+    const data={app:'pilsa-note',v:1,at:Date.now(),notes:Array.from(S.notes.values()).map(clone),settings:syncableSettings(S.settings)};
     const text=JSON.stringify(data);
     const bytes=new TextEncoder().encode(text);
     const input={title:this.PREFIX+this.stamp()+'.json',contentMimeType:'application/json',disableConversionToGoogleType:true,addAppProperties:[{name:'pilsa',value:'1'}]};
@@ -3730,8 +3735,10 @@ const Backup={
   },
   mergeSettingsIn(bs){
     try{
-      const r=fixSettings(Object.assign(defaultSettings(),clone(bs)));
+      const r=fixSettings(Object.assign(defaultSettings(),syncableSettings(bs)));
       const m0=mergeSettings(S.settings,r);
+      /* 원격/백업 설정은 기기 전용 값을 덮어쓸 수 없다. */
+      DEVICE_ONLY_SETTING_KEYS.forEach(k=>{if(Object.prototype.hasOwnProperty.call(S.settings,k))m0[k]=clone(S.settings[k]);else delete m0[k]});
       /* 더 새로운 쪽 설정만 남으면 다른 쪽의 글꼴별 대체 설정이 사라지므로, 비어 있는 글꼴 칸은 상대(이나 지금 앱)에서 채운다 */
       try{
         const fo=(m0.fontOpts&&typeof m0.fontOpts==='object')?m0.fontOpts:(m0.fontOpts={});
@@ -3976,7 +3983,8 @@ const GD={
     const c=this.cfg();
     const activeEmail=String(c.email||'').trim().toLowerCase();
     if(activeEmail&&!Prefs.driveAccountEmail){Prefs.driveAccountEmail=activeEmail;savePrefs()}
-    try{const tk=this.at||c.at;if(tk&&window.google&&google.accounts&&google.accounts.oauth2)google.accounts.oauth2.revoke(tk,()=>{})}catch(e){}
+    // 로그아웃은 이 브라우저의 연결 정보만 해제한다.
+    // OAuth revoke는 계정의 앱 권한 자체를 취소해 다른 기기 로그인까지 끊을 수 있으므로 호출하지 않는다.
     this.set({linked:0,at:'',exp:0});this.at='';this.exp=0;this.expired=false;
     this.set({email:''});
     Backup.resetLink();
