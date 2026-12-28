@@ -274,6 +274,15 @@ body.ns-dock #editorScreen>:not(.top){margin-right:380px}
 .selbar{display:flex;align-items:center;flex-wrap:wrap;gap:8px;padding:8px calc(env(safe-area-inset-left) + 12px);border-top:1px solid var(--line);background:var(--surface);font-weight:700;font-size:14px}
 .selbar .btn{padding:0 12px;font-size:14px}
 .selbar .btn:disabled{opacity:.4}
+#selBar{flex-wrap:nowrap;white-space:nowrap;gap:2px;padding:6px calc(env(safe-area-inset-left) + 8px)}
+#selBar .grow{flex:1 1 0;min-width:0}
+#selBar #selEnd,#selBar #selAll{height:34px;min-height:34px;padding:0 10px;font-size:13px}
+#selBar #selEnd{margin-right:6px}
+#selBar #selCount{margin-left:8px;font-size:12.5px;font-weight:700;color:var(--muted)}
+#selBar .ab{display:inline-flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;height:48px;min-height:48px;min-width:40px;padding:0 3px;font-size:11px;font-weight:700;background:transparent;border:0}
+#selBar .ab svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;display:block}
+#selBar #selMove{color:var(--accent-ink)}
+#selBar #selDel{color:var(--danger)}
 .btn[aria-pressed="true"]{background:var(--accent-soft);border-color:var(--accent);color:var(--accent-ink)}
 .note-del{width:48px;border:0;border-left:1px solid var(--line);background:transparent;color:var(--muted);display:flex;align-items:center;justify-content:center}
 .empty-msg{color:var(--muted);text-align:center;padding:48px 24px;line-height:1.6;margin:0}
@@ -648,6 +657,8 @@ mark.vadd{background:rgba(60,170,90,.28);color:inherit;border-radius:3px}
 .fs-paper label{font-size:14px;color:var(--muted);flex:none}
 .fs-paper .fl-sel{flex:1;min-width:0}
 .fs-pmini{flex:none;display:inline-flex}
+#editor.empty[data-eal=center]:not(.vrl):not(.vlr):not(.manu)::before{left:0;right:0;padding-left:inherit;padding-right:inherit;text-align:center}
+#editor.empty[data-eal=right]:not(.vrl):not(.vlr):not(.manu)::before{left:0;right:0;padding-left:inherit;padding-right:inherit;text-align:right}
 .nc-dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--nc);margin-right:6px;vertical-align:-0.5px}
 .crumbs button{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 .menu-btn .fs-pmini .tpl-mini{width:48px;height:32px}
@@ -916,14 +927,13 @@ span.tcy.up{text-combine-upright:none;text-orientation:upright}
     </div>
     <div class="selbar" id="selBar" hidden>
       <button class="btn sm" id="selEnd">완료</button>
+      <button class="btn sm" id="selAll">전체</button>
       <span id="selCount">0개 선택</span>
       <span class="grow"></span>
-      <button class="btn sm" id="selAll">전체</button>
-      <button class="btn sm primary" id="selMove">폴더에</button>
-      <button class="btn sm" id="selDup">복제</button>
-      <button class="btn sm" id="selStyle">스타일</button>
-      <button class="btn sm" id="selOut">폴더에서 빼기</button>
-      <button class="btn sm danger" id="selDel">삭제</button>
+      <button class="btn sm ab" id="selMove"><svg viewBox="0 0 24 24"><path d="M4 6a1.5 1.5 0 0 1 1.5-1.5h4a1.5 1.5 0 0 1 1.1.48L12.2 6.5h6.3A1.5 1.5 0 0 1 20 8v9.5a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 17.5z"/></svg><span>폴더에</span></button>
+      <button class="btn sm ab" id="selDup"><svg viewBox="0 0 24 24"><rect x="8" y="8" width="11" height="11" rx="2"/><path d="M5 15V6a1 1 0 0 1 1-1h9"/></svg><span>복제</span></button>
+      <button class="btn sm ab" id="selStyle"><svg viewBox="0 0 24 24"><path d="M4 18 9 6l5 12M5.8 14h6.4"/><path d="M16 11.5c1.2-1 3.8-.8 3.8 1.2V18M19.8 15.5c-2.4-.6-4.2.2-4.2 1.4 0 1.1 1.6 1.6 4.2.6"/></svg><span>스타일</span></button>
+      <button class="btn sm ab danger" id="selDel"><svg viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg><span>삭제</span></button>
     </div>
     <footer class="foot" id="syncList"></footer>
     <div class="fabs" id="fabs">
@@ -4173,14 +4183,15 @@ const Backup={
 };
 
 function previousAccountBackupCard(){
-  const pn=mk('section','scard');
+  const pn=mk('section','scard');pn.style.display='none';
   pn.append(mk('h3','sec-t','이전 계정 백업'));
   const list=mk('div','');
   pn.append(list);
   const draw=async()=>{
     list.textContent='';
     const items=await Backup.previousBackups();
-    if(!items.length){list.append(mk('p','hint','다른 구글 계정으로 바꾸면 이 기기의 노트를 자동으로 백업해요. 최근 2개까지 보관해요.'));return}
+    pn.style.display=items.length?'':'none';
+    if(!items.length)return;
     items.forEach(rec=>{
       const box=mk('div','');box.style.cssText='padding:10px 0;border-bottom:1px dotted var(--line)';
       const em=mk('div','',rec.email||'이전 계정');em.style.cssText='font-weight:700;word-break:break-all';
@@ -5266,9 +5277,8 @@ function refreshSel(){
   const bar=$('#selBar');bar.hidden=!selecting;{const fb=$('#fabs');if(fb)fb.hidden=selecting}
   if(selecting){
     $('#selCount').textContent=L.sel.size+'개 선택';
-    $('#selOut').hidden=!L.folder;
     const none=L.sel.size===0;
-    ['selMove','selDup','selStyle','selOut','selDel'].forEach(id=>{$('#'+id).disabled=none});
+    ['selMove','selDup','selStyle','selDel'].forEach(id=>{$('#'+id).disabled=none});
   }
 }
 const NSORTS=[['mod','수정한 날짜'],['new','만든 날짜'],['name','이름'],['manual','직접 정렬']];
@@ -5801,6 +5811,8 @@ function showFolderPicker(noteIds){
   const multi=noteIds.length>1;
   const chosen=new Set();
   if(!multi){const n=S.notes.get(noteIds[0]);(n&&n.folderIds||[]).forEach(id=>{if(fById(id))chosen.add(id)})}
+  else{const ns=noteIds.map(id=>S.notes.get(id)).filter(Boolean);if(ns.length)(ns[0].folderIds||[]).forEach(id=>{if(fById(id)&&ns.every(n=>(n.folderIds||[]).includes(id)))chosen.add(id)})}
+  const init0=new Set(chosen);
   openSheet(multi?noteIds.length+'개 노트를 폴더에':'폴더에 넣기',api=>{
     const draw=()=>{
       const b=api.body;b.textContent='';
@@ -5837,19 +5849,21 @@ function showFolderPicker(noteIds){
         });
         acts.append(sv);
       }else{
-        const add=mk('button','btn primary','선택한 폴더에 추가');
+        const add=mk('button','btn primary','저장');
         add.addEventListener('click',()=>{
-          if(!chosen.size){toast('폴더를 먼저 고르세요');return}
-          noteIds.forEach(id=>{const n=S.notes.get(id);if(n)setNoteFolders(n,(n.folderIds||[]).concat(Array.from(chosen)))});
-          api.close();L.sel=null;renderList();toast(noteIds.length+'개 노트를 폴더에 추가했어요');
+          const adds=Array.from(chosen).filter(x=>!init0.has(x)),rems=Array.from(init0).filter(x=>!chosen.has(x));
+          if(!adds.length&&!rems.length){api.close();return}
+          noteIds.forEach(id=>{const n=S.notes.get(id);if(n)setNoteFolders(n,Array.from(new Set((n.folderIds||[]).filter(x=>!rems.includes(x)).concat(adds))))});
+          api.close();L.sel=null;renderList();toast(noteIds.length+'개 노트의 폴더를 저장했어요');
         });
         acts.append(add);
         if(L.folder){
           const mv=mk('button','btn','옮기기');
           mv.setAttribute('aria-label','현재 폴더에서 빼고 선택한 폴더로 옮기기');
           mv.addEventListener('click',()=>{
-            if(!chosen.size){toast('폴더를 먼저 고르세요');return}
-            noteIds.forEach(id=>{const n=S.notes.get(id);if(n)setNoteFolders(n,(n.folderIds||[]).filter(x=>x!==L.folder).concat(Array.from(chosen)))});
+            const tg2=Array.from(chosen).filter(x=>x!==L.folder);
+            if(!tg2.length){toast('폴더를 먼저 고르세요');return}
+            noteIds.forEach(id=>{const n=S.notes.get(id);if(n)setNoteFolders(n,Array.from(new Set((n.folderIds||[]).filter(x=>x!==L.folder).concat(tg2))))});
             api.close();L.sel=null;renderList();toast(noteIds.length+'개 노트를 옮겼어요');
           });
           acts.append(mv);
@@ -6054,7 +6068,9 @@ function isBlankEd(){return !ed.textContent.replace(/[\u200b\u00a0]/g,' ').trim(
 function updateEmpty(){
   if(ed!==MAINED)return;
   const h=ed.innerHTML;
-  ed.classList.toggle('empty',(h===''||h==='<br>'||h==='<div><br></div>'||/^<div style="text-align:\s*(?:center|right);?"><br><\/div>$/.test(h))&&!ed.querySelector('hr'));
+  const am=/^<(div|p)\b[^>]*text-align:\s*(center|right|left|start|justify)[^>]*><br><\/\1>$/.exec(h);
+  ed.classList.toggle('empty',(h===''||h==='<br>'||h==='<div><br></div>'||!!am)&&!ed.querySelector('hr'));
+  ed.dataset.eal=am&&(am[2]==='center'||am[2]==='right')?am[2]:'';
 }
 /* 선택 영역을 덮어쓰며 입력하면 브라우저가 글자 크기를 px로 복사해 넣는다. pt로 바꿔 두지 않으면 다시 열 때 기본 크기로 돌아간다 */
 const pxFixHtml=h=>(h&&h.indexOf('px')>=0)?h.replace(/(<span\b[^>]*?\sstyle="[^"]*?)font-size:\s*([\d.]+)px/gi,(m,a,v)=>a+'font-size: '+(Math.round(Math.min(200,Math.max(4,(+v)*0.75))*2)/2)+'pt'):h;
@@ -13937,12 +13953,6 @@ function showBulkStyle(ids){
   });
 }
 $('#selStyle').addEventListener('click',()=>{if(L.sel&&L.sel.size)showBulkStyle(Array.from(L.sel))});
-$('#selOut').addEventListener('click',()=>{
-  if(!L.sel||!L.sel.size||!L.folder)return;
-  const cnt=L.sel.size;
-  L.sel.forEach(id=>{const n=S.notes.get(id);if(n)setNoteFolders(n,(n.folderIds||[]).filter(x=>x!==L.folder))});
-  L.sel=null;renderList();toast(cnt+'개 노트를 이 폴더에서 뺐어요');
-});
 $('#selDel').addEventListener('click',async()=>{
   if(!L.sel||!L.sel.size)return;
   const cnt=L.sel.size;
