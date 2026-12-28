@@ -648,6 +648,8 @@ mark.vadd{background:rgba(60,170,90,.28);color:inherit;border-radius:3px}
 .fs-paper label{font-size:14px;color:var(--muted);flex:none}
 .fs-paper .fl-sel{flex:1;min-width:0}
 .fs-pmini{flex:none;display:inline-flex}
+.menu-btn .fs-pmini .tpl-mini{width:48px;height:32px}
+.menu-btn .fs-pmini+span{flex:1;text-align:left;margin-left:10px;min-width:0}
 .tr-bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:2px 0 8px;border-bottom:1px solid var(--line)}
 .tr-bar .btn{flex:1 1 auto;min-width:0}
 .tr-bar .btn:disabled{opacity:.45}
@@ -5031,36 +5033,35 @@ function folderForm(o){
       colRow.append(dot,colTxt,ico('chev'));colPaint();
       colRow.addEventListener('click',()=>showColorSheet({title:'폴더 색상',cur:st.color||null,defHex:S.settings.theme||THEME_DEFAULT,defLabel:'테마색',onPick:hex=>{st.color=hex||null;colPaint()}}));
       b.append(colRow);
-      /* 새 노트 스타일 */
+      /* 새 노트 스타일: 글꼴·템플릿을 누르면 노트 안 글꼴·용지 창과 같은 창이 열린다 (위쪽 탭 없이 제목만 '글꼴' / '템플릿') */
       b.append(secT('새 노트 스타일'));
       b.append(mk('p','hint','이 폴더 안에서 새 노트를 만들면 아래 글꼴·용지로 시작해요. 안쪽 폴더에는 적용되지 않아요.'));
       const fRow=mk('button','btn menu-btn');fRow.type='button';
       const fTxt=mk('span','','');
       const fPaint=()=>{fTxt.textContent='글꼴 · '+(st.fontId?fontNameOf(st.fontId):'지정 안 함');if(st.fontId)fTxt.style.fontFamily=fontCSS(st.fontId);else fTxt.style.fontFamily=''};
       fRow.append(fTxt,ico('chev'));fPaint();
-      fRow.addEventListener('click',()=>showFontPickSheet({title:'새 노트 글꼴',cur:st.fontId||null,none:'지정 안 함 (앱 기본 글꼴)',onPick:id=>{st.fontId=id||null;fPaint()}}));
+      fRow.addEventListener('click',()=>showFontSheet('bulk',null,null,{none:'지정 안 함 (앱 기본 글꼴)',cur:()=>st.fontId||null,pick:id=>{st.fontId=id||null;fPaint()}}));
       b.append(fRow);
-      const pRow=mk('div','fs-paper');
-      const pLab=mk('label','','용지 템플릿');pLab.htmlFor='fsPaperSel';
-      const pSel=mk('select','fl-sel');pSel.id='fsPaperSel';pSel.setAttribute('aria-label','용지 템플릿');
+      const pRow=mk('button','btn menu-btn');pRow.type='button';
+      const pTxt=mk('span','','');
       const pm=mk('span','fs-pmini');
-      const optList=[];
-      const addOpt=(val,label,pp)=>{const op=mk('option','',label);op.value=val;pSel.append(op);optList.push({val,pp})};
-      addOpt('none','지정 안 함 (기본 용지)',null);
-      if(st.paper&&!(S.settings.paperTpls||[]).some(t=>stable(normPaper(t.paper))===stable(st.paper)))addOpt('keep','저장된 용지 · '+descPaper(st.paper),st.paper);
-      (S.settings.paperTpls||[]).forEach(t=>addOpt('t:'+t.id,'템플릿 · '+t.name,normPaper(t.paper)));
-      (Prefs.paperRecent||[]).slice(0,8).forEach((rp,i)=>{const n0=normPaper(rp);if(!(S.settings.paperTpls||[]).some(t=>stable(normPaper(t.paper))===stable(n0)))addOpt('r:'+i,'최근 · '+descPaper(n0),n0)});
-      const curVal=()=>{
-        if(!st.paper)return 'none';
-        const k=stable(st.paper);
-        const hit=optList.find(x=>x.pp&&stable(x.pp)===k);
-        return hit?hit.val:'none';
+      const pClr=mk('button','btn ghost sm','해제');pClr.type='button';
+      const pPaint=()=>{
+        pm.textContent='';
+        if(st.paper){pTxt.textContent='템플릿 · '+descPaper(st.paper);try{pm.append(paperMini(st.paper))}catch(e){}}
+        else pTxt.textContent='템플릿 · 지정 안 함';
+        pClr.hidden=!st.paper;
       };
-      pSel.value=curVal();
-      const pvPaint=()=>{pm.textContent='';if(st.paper){try{pm.append(paperMini(st.paper))}catch(e){}}};
-      pSel.addEventListener('change',()=>{const hit=optList.find(x=>x.val===pSel.value);st.paper=hit&&hit.pp?hit.pp:null;pvPaint()});
-      pvPaint();
-      pRow.append(pLab,pSel,pm);b.append(pRow);
+      pClr.addEventListener('click',e=>{e.stopPropagation();st.paper=null;st.pd=null;pPaint()});
+      pRow.append(pm,pTxt,pClr,ico('chev'));pPaint();
+      pRow.addEventListener('click',()=>showPaperSheet({
+        title:'템플릿',
+        hint:'여기서 고른 용지는 폴더 설정 창에서 “'+(isNew?'만들기':'저장')+'”를 눌러야 폴더에 적용돼요. 지정하지 않으려면 닫고 “해제”를 누르세요.',
+        get:()=>st.pd||(st.pd=normPaper(st.paper||S.settings.paperDefault)),
+        set:v=>{st.pd=v;st.paper=v;pPaint()},
+        touched:()=>!!st.paper
+      }));
+      b.append(pRow);
       /* 버튼 */
       const row=mk('div','dlg-btns');
       const cancel=mk('button','btn ghost','취소'),okb=mk('button','btn primary',isNew?'만들기':'저장');
@@ -5069,7 +5070,7 @@ function folderForm(o){
       const submit=()=>{
         const name=inp.value.trim().slice(0,30);
         if(!name){toast('폴더 이름을 입력해 주세요');inp.focus();return}
-        const ns=(st.fontId||st.paper)?{fontId:st.fontId||null,paper:st.paper||null}:null;
+        const ns=(st.fontId||st.paper)?{fontId:st.fontId||null,paper:st.paper?normPaper(st.paper):null}:null;
         const out={name,color:st.color||null,ns,parentId:isNew?(b._pid?b._pid():null):null};
         done=true;api.onClose=null;api.close();res(out);
       };
@@ -12081,7 +12082,7 @@ function showFontSheet(scope,savedRange,startTarget,BX){
       const supOK=()=>true;
       const tops=[];
       if(target==='sel')tops.push({id:null,name:'노트 기본 글꼴로 되돌리기'});
-      else if(target==='note'||target==='bulk')tops.push({id:null,name:'기본 글꼴 따르기'});
+      else if(target==='note'||target==='bulk')tops.push({id:null,name:(target==='bulk'&&BX&&BX.none)||'기본 글꼴 따르기'});
       tops.push({id:'system',name:'시스템 글꼴'});
       BUILTIN.forEach(bf=>{if(supOK(bf.id))tops.push({id:bf.id,name:bf.name})});
       const topList=mk('div','opt-list');tops.forEach(o=>topList.append(row(o)));
@@ -12858,7 +12859,7 @@ function colorWheel(initial,onInput){
 
 /* ---------- 시트: 용지 ---------- */
 function showPaperSheet(PX){
-  openSheet('용지',api=>{
+  openSheet(PX&&PX.title||'용지',api=>{
     const b=api.body;
     const P=()=>PX?PX.get():E.paper;
     const BT={pg:''};
@@ -13122,7 +13123,7 @@ function showPaperSheet(PX){
       const rs=mk('button','btn','용지 초기화');
       rs.addEventListener('click',()=>{if(PX)PX.set(normPaper(null));else E.paper=normPaper(null);upd();draw()});
       acts.append(sv,rs);b.append(acts);
-      b.append(mk('p','hint',PX?'여기서 고른 용지는 앞 창의 “적용”을 눌러야 선택한 노트들에 한꺼번에 적용돼요.':'용지 설정은 이 노트에만 적용돼요.'));
+      b.append(mk('p','hint',PX?(PX.hint||'여기서 고른 용지는 앞 창의 “적용”을 눌러야 선택한 노트들에 한꺼번에 적용돼요.'):'용지 설정은 이 노트에만 적용돼요.'));
       const dg=mk('p','hint');dg.style.opacity='.6';dg.style.fontSize='11px';
       dg.textContent='진단: 배율 '+(DIAG.dpr||'-')+' · 칸 '+(DIAG.gap?DIAG.gap.toFixed(2):'-')+' · 줄높이 '+(DIAG.want?DIAG.want.toFixed(2):'-')+' · 실측 '+(DIAG.real?DIAG.real.toFixed(2):'-')+' · 기준선 '+(DIAG.base?DIAG.base.toFixed(1):'-');
       if(!PX)b.append(dg);
