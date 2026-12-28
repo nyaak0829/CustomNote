@@ -600,6 +600,8 @@ body.dnd-on{-webkit-user-select:none;user-select:none;cursor:grabbing}
 .sheet{width:100%;max-width:560px;max-height:86%;background:var(--surface);border-radius:4px 4px 0 0;display:flex;flex-direction:column;box-shadow:var(--shadow)}
 .sheet-h{display:flex;align-items:center;justify-content:space-between;padding:8px 8px 8px 18px;border-bottom:1px solid var(--line)}
 .sheet-h h2{font-size:17px}
+.fpk-bar{display:flex;flex-wrap:wrap;gap:8px;padding:8px 14px;border-bottom:1px solid var(--line);flex:none;background:var(--surface)}
+.fpk-bar .btn{flex:1 1 auto;min-width:0}
 .sheet-ov.vfs{align-items:stretch}
 .sheet-ov.vfs .sheet{height:100%;max-height:100%;max-width:none;border-radius:0}
 .vfs .sheet-b{overflow:hidden;gap:10px;flex:1;min-height:0}
@@ -712,7 +714,7 @@ mark.vadd{background:rgba(60,170,90,.28);color:inherit;border-radius:3px}
 .pv .mcov{-webkit-text-size-adjust:100%;text-size-adjust:100%;position:absolute;left:0;top:0;margin:0;padding:0;pointer-events:none;white-space:pre;text-indent:0;-webkit-text-fill-color:currentColor}
 #manuOv{-webkit-text-size-adjust:100%;text-size-adjust:100%;writing-mode:horizontal-tb;position:absolute;left:0;top:0;margin:0;padding:0;min-height:0;pointer-events:none;-webkit-user-select:none;user-select:none;white-space:pre;z-index:1;transform-origin:0 0}
 #manuOv[hidden]{display:none}
-.mcov .mc{position:absolute;height:var(--m-cell);text-align:center;white-space:pre;overflow:visible;letter-spacing:0;line-height:var(--m-cell)!important}
+.mcov .mc{position:absolute;height:var(--m-cell);text-align:center;white-space:pre;overflow:visible;letter-spacing:0;line-height:calc(var(--m-cell)/var(--m-klo,1))!important}
 .mcov .mc.ph{color:var(--muted)!important;-webkit-text-fill-color:var(--muted)!important}
 .mcov .mc.pn{text-align:left;padding-left:2px;box-sizing:border-box}
 .mcov .mc.u{text-decoration:underline}
@@ -835,7 +837,7 @@ div[data-fl]{animation:lkflash 1.6s ease-out}
 
 #editor.manu.manu div[data-i],.pv.pvmanu div[data-i]{padding-inline-start:0!important}
 #editor.manu.manu.vrl,#editor.manu.manu.vlr{font-family:'PilsaCellV',system-ui,sans-serif!important}
-#editor.manu.manu{-webkit-text-size-adjust:100%;text-size-adjust:100%;font-family:'PilsaCell',system-ui,sans-serif!important;font-size:var(--m-fs,var(--m-cell))!important;letter-spacing:0!important;line-height:var(--m-pitch)!important;white-space:pre-wrap!important;word-break:break-all!important;line-break:strict!important;overflow-wrap:normal!important;text-indent:var(--m-ind,0);padding:0 0 calc(env(safe-area-inset-bottom) + 40vh)!important;color:transparent!important;-webkit-text-fill-color:transparent;font-feature-settings:'calt' 1}
+#editor.manu.manu{-webkit-text-size-adjust:100%;text-size-adjust:100%;font-family:'PilsaCell',system-ui,sans-serif!important;font-size:var(--m-fs,var(--m-cell))!important;letter-spacing:0!important;line-height:calc(var(--m-pitch)/var(--m-klr,1))!important;white-space:pre-wrap!important;word-break:break-all!important;line-break:strict!important;overflow-wrap:normal!important;text-indent:var(--m-ind,0);padding:0 0 calc(env(safe-area-inset-bottom) + 40vh)!important;color:transparent!important;-webkit-text-fill-color:transparent;font-feature-settings:'calt' 1}
 #editor.manu.manu::selection,#editor.manu.manu *::selection,.pv.pvmanu::selection,.pv.pvmanu *::selection{color:transparent!important;-webkit-text-fill-color:transparent!important;text-shadow:none!important;background:rgba(66,133,244,.28)}
 #editor.manu.manu *{font-family:inherit!important;font-size:inherit!important;font-weight:400!important;font-style:normal!important;letter-spacing:0!important;line-height:inherit!important;color:transparent!important;-webkit-text-fill-color:transparent;vertical-align:baseline!important}
 #writeScroll.vrl{writing-mode:vertical-rl;overflow-x:auto;overflow-y:auto}
@@ -2494,13 +2496,14 @@ const Backup={
     else if(c==='server_unavailable'||c==='upstream_error'||c==='cancelled')t='드라이브가 잠깐 응답하지 않아요. 노트는 이 기기에 남아 있으니 연결을 확인한 뒤 다시 시도해 주세요';
     else if(c==='response_too_large')t='드라이브 응답이 너무 커서 받지 못했어요';
     else if(c==='expired')t='구글 로그인이 만료됐어요. 로그아웃한 뒤 같은 계정으로 다시 로그인해 주세요';
+    else if(c==='quota_full')t='구글 드라이브 저장 공간이 가득 차서 올리지 못했어요. 노트는 이 기기에 그대로 있어요. 드라이브 공간(휴지통 포함)을 비우면 이어서 올려요';
     else if(c==='tool_error')t='드라이브가 요청을 거절했어요';
     else if(c==='too_big')return '글이 너무 많아서 안전 사본을 만들지 못했어요';
     else t='드라이브 동기화에 실패했어요';
     return t+(c?' ['+c+(e&&e.tool?' · '+e.tool:'')+']':'');
   },
   fatal(e){const c=e&&e.code;return c==='needs_reauth'||c==='server_not_connected'||c==='selection_required'||c==='not_in_manifest'||c==='blocked_by_policy'||c==='not_granted'||c==='approval_required'},
-  setMsg(t){if(this.mediaTask&&this.busy){this.mediaMsg=t;this.refresh();return}this.msg=t;this.refresh()},
+  setMsg(t){this.msg=t;this.refresh()},
   setMediaMsg(t){this.mediaMsg=t;this.refresh()},
   syncProgressStart(total){
     this.syncProgressDone=0;
@@ -2528,7 +2531,8 @@ const Backup={
     const sw=(b,on)=>{if(!b)return;if(b.classList.contains('bk-sw')){b.classList.toggle('on',!!on);b.setAttribute('aria-checked',String(!!on))}};
     sw(u.tog,Prefs.driveOn);
     if(u.doc)u.doc.checked=!!Prefs.driveDocsOn;if(u.sdx)u.sdx.checked=!!Prefs.driveSdxOn;if(u.ver)u.ver.checked=!!Prefs.driveVerOn;
-    [u.tog,u.now,u.mediaNow].forEach(b=>{if(b)b.disabled=!ok||this.busy||this.appBusy||this.docBusy});
+    [u.tog,u.now].forEach(b=>{if(b)b.disabled=!ok||this.busy||this.docBusy});
+    if(u.mediaNow)u.mediaNow.disabled=!ok||this.mediaBusy||this.appBusy||this.docBusy;
     if(u.mirror&&u.mirror.isConnected){u.mirror.textContent=u.st.textContent;if(u.dot)u.dot.dataset.on=String(!!(ok&&Prefs.driveOn))}
   },
   async folder(name,parent,pk,tag){
@@ -2659,7 +2663,7 @@ const Backup={
   },
   async appFiles(manual,duringSync,onlyIds){
     /* 전체 동기화가 글꼴 업로드를 직접 실행할 때만 busy 상태를 허용한다. */
-    if((this.busy&&!duringSync)||this.appBusy||!this.mcp)return false;
+    if(this.appBusy||!this.mcp)return false;
     this.lastFontUpload={up:0,fail:0,skip:0,lost:[],error:''};
     this.appBusy=true;this.setMediaMsg('글꼴 파일이 드라이브에 있는지 확인하는 중…');
     let ok=false,up=0,fail=0,skip=0,done=0;const rs={};const lost=[];const bad=(e,what)=>{fail++;const k=what+' '+this.why(e);rs[k]=(rs[k]||0)+1};
@@ -2714,7 +2718,7 @@ const Backup={
     return rec&&rec.blob?rec.blob:null;
   },
   async appPaperImages(manual,duringSync,onlyIds){
-    if((this.busy&&!duringSync)||this.appBusy||!this.mcp)return false;
+    if(this.appBusy||!this.mcp)return false;
     const targets=S.settings.paperImgs.filter(m=>!onlyIds||onlyIds.has(m.id));
     this.lastPaperUpload={up:0,fail:0,skip:0,lost:[],error:''};
     if(!targets.length)return true;
@@ -3038,6 +3042,128 @@ const Backup={
     });
     if(changed)savePrefs();
   },
+  /* 드라이브에서 파일 읽기를 최대 6개까지 동시에 */
+  async lim(fn){
+    if(!this.limQ){this.limQ=[];this.limN=0}
+    if(this.limN>=6)await new Promise(r=>this.limQ.push(r));
+    else this.limN++;
+    try{return await fn()}
+    finally{const q=this.limQ.shift();if(q)q();else this.limN--}
+  },
+  /* 삭제 기록 파일(아직 모르는 것만)을 미리 동시에 받아 둔다 */
+  tombPrefetch(files){
+    const cache=Prefs.syncTombstoneFiles||{};
+    const pre=new Map();this.tpre=pre;
+    for(const [noteId,group] of files.entries())for(const f of group){
+      const old=cache[noteId];
+      if(old&&old.fid===f.fid&&old.mt===(f.mt||'')&&this.validLife(old.life,noteId))continue;
+      pre.set(f.fid,this.lim(()=>this.readRec(f.fid,'tombstone')).then(v=>({v}),e=>({e})));
+    }
+  },
+  /* 바뀐 노트 파일을 최근 것부터 미리 동시에 받아 둔다. 반영(비교·저장)은 삭제 기록을 합친 뒤에 하나씩 하므로 결과는 그대로다 */
+  prefetchNotes(ids,remote){
+    const map=this.map(),pre=new Map();this.pre=pre;
+    const todo=[];
+    for(const id of ids){
+      const r=remote.get(id);if(!r)continue;
+      const m=map[id],L=S.notes.get(id);
+      if(!m||m.fid!==r.fid||m.mt!==r.mt||!L)todo.push(r);
+    }
+    todo.sort((a,b)=>String(b.mt||'').localeCompare(String(a.mt||'')));
+    todo.forEach(r=>{pre.set(r.fid,this.lim(()=>this.pre===pre?this.readRec(r.fid,'note'):null).then(v=>({v}),e=>({e})))});
+  },
+  tombAllName(){return 'tombstones.json'},
+  tombAllState(){const s=Prefs.syncTombAll;return(s&&typeof s==='object')?s:null},
+  /* 삭제·복원 기록을 파일 하나(tombstones.json)에 모은다. 바뀐 것만 읽고, 없는 것만 올린다 */
+  tombAllPrefetch(files){
+    const s=this.tombAllState(),pre=new Map();this.tapre=pre;
+    for(const f of files){
+      if(s&&s.fid===f.fid&&(s.mt||'')===(f.mt||''))continue;
+      pre.set(f.fid,this.lim(()=>this.readRec(f.fid,'tombstones')).then(v=>({v}),e=>({e})));
+    }
+  },
+  async readTombAll(files,st){
+    const out={lives:new Map(),files:files.slice().sort((a,b)=>String(b.mt||'').localeCompare(String(a.mt||''))),changed:false,primaryEv:null};
+    const s=this.tombAllState();
+    for(let i=0;i<out.files.length;i++){
+      const f=out.files[i];
+      if(s&&s.fid===f.fid&&(s.mt||'')===(f.mt||'')&&i===0)continue;
+      out.changed=true;
+      try{
+        const pf=this.tapre&&this.tapre.get(f.fid);
+        const x=pf?await pf:{v:await this.readRec(f.fid,'tombstones')};
+        if(x.e)throw x.e;
+        const lv=x.v&&x.v.lives;
+        if(!lv||typeof lv!=='object'){st.bad++;continue}
+        if(i===0)out.primaryEv={};
+        Object.keys(lv).forEach(id=>{
+          const life=lv[id];if(!this.validLife(life,id))return;
+          if(i===0)out.primaryEv[id]=life.eventId;
+          const p=out.lives.get(id);if(!p||this.lifeCompare(life,p)>0)out.lives.set(id,clone(life));
+        });
+      }catch(e){if(this.fatal(e)||(e&&e.code==='expired'))throw e;st.fail++;st.why=this.why(e);out.failed=true}
+    }
+    return out;
+  },
+  tombPending(tall){
+    const s=this.tombAllState(),map=this.lifeMap();
+    let ev=(s&&s.ev&&typeof s.ev==='object')?s.ev:{};
+    if(tall.changed&&tall.primaryEv)ev=tall.primaryEv;
+    if(!tall.files.length||(tall.changed&&!tall.primaryEv&&!tall.failed))ev={};
+    return Object.keys(map).filter(id=>this.validLife(map[id],id)&&ev[id]!==map[id].eventId);
+  },
+  async syncTombstonesAll(tall,legacy,dir,st){
+    try{
+      this.collectLocalLives();
+      const todo=this.tombPending(tall);
+      const extra=tall.files.slice(1);
+      let primary=tall.files[0]||null;
+      if(!tall.failed&&(todo.length||extra.length)){
+        if(primary){
+          const m=await this.metaOf(primary.fid);
+          if(!m)primary=null;
+          else if(m.mt!==primary.mt){
+            const rec=await this.readRec(primary.fid,'tombstones');
+            const lv=rec&&rec.lives;
+            if(lv&&typeof lv==='object')Object.keys(lv).forEach(id=>{if(this.validLife(lv[id],id))this.rememberLife(id,lv[id],false)});
+            primary={fid:primary.fid,mt:m.mt};
+          }
+        }
+        const map=this.lifeMap(),lives={},ev={};
+        Object.keys(map).forEach(id=>{if(this.validLife(map[id],id)){lives[id]=clone(map[id]);ev[id]=map[id].eventId}});
+        const saved=await this.putRec(this.tombAllName(),{app:'pilsa-note',v:1,kind:'tombstones',at:Date.now(),lives},primary?primary.fid:'',dir,'synctomball');
+        Prefs.syncTombAll={fid:saved.id,mt:saved.modified||'',ev};
+        st.tombUp+=todo.length;
+        for(const f of extra){try{await this.call('trash_file',{fileId:f.fid})}catch(e){if(this.fatal(e))throw e}}
+      }else if(tall.changed&&tall.primaryEv&&!tall.failed&&primary){
+        Prefs.syncTombAll={fid:primary.fid,mt:primary.mt||'',ev:tall.primaryEv};
+      }
+      /* 옛 방식 파일(t-노트id.json): 합친 파일에 같은 기록이 들어 있고 14일이 지난 것만 지운다 */
+      const sv=this.tombAllState();
+      if(sv&&sv.ev&&!tall.failed){
+        const map=this.lifeMap(),cache=Prefs.syncTombstoneFiles||{},AGE=14*864e5,now=Date.now();
+        const jobs=[];
+        for(const [noteId,group] of legacy.entries()){
+          const life=map[noteId];
+          if(!life||sv.ev[noteId]!==life.eventId)continue;
+          for(const f of group){
+            if(jobs.length>=60)break;
+            const c=cache[noteId];
+            if(!c||c.fid!==f.fid||!c.life||this.lifeCompare(life,c.life)<0)continue;
+            const t=Date.parse(f.mt||'');
+            if(!t||now-t<AGE)continue;
+            jobs.push({noteId,f});
+          }
+        }
+        if(jobs.length){
+          await Promise.all(jobs.map(j=>this.lim(async()=>{
+            try{await this.call('trash_file',{fileId:j.f.fid});const c=cache[j.noteId];if(c&&c.fid===j.f.fid)delete cache[j.noteId];st.tombPruned=(st.tombPruned||0)+1}
+            catch(e){if(this.fatal(e)||(e&&e.code==='expired'))throw e}
+          })));
+        }
+      }
+    }finally{this.syncProgressAdvance();savePrefs()}
+  },
   async readRemoteTombstones(files,st){
     const out=new Map(),cache=Prefs.syncTombstoneFiles||(Prefs.syncTombstoneFiles={});
     for(const [noteId,group] of files.entries())for(const f of group){
@@ -3045,7 +3171,8 @@ const Backup={
         const old=cache[noteId];let life=null;
         if(old&&old.fid===f.fid&&old.mt===(f.mt||'')&&this.validLife(old.life,noteId))life=old.life;
         else{
-          const rec=await this.readRec(f.fid,'tombstone');life=rec&&rec.tombstone;
+          let rec;const pf=this.tpre&&this.tpre.get(f.fid);
+          if(pf){const x=await pf;if(x.e)throw x.e;rec=x.v}else rec=await this.readRec(f.fid,'tombstone');life=rec&&rec.tombstone;
           if(!this.validLife(life,noteId)){st.bad++;continue}
         }
         const prev=out.get(noteId);
@@ -3134,6 +3261,7 @@ const Backup={
     Prefs.clockSkew=Math.abs(d)>=10?d:0;
   },
   async putRec(name,obj,fid,dir,tag){
+    if(this.quotaSkip)throw Object.assign(new Error('drive storage full (skipped)'),{code:'quota_full'});
     const text=JSON.stringify(obj);
     let content;
     if(text.length>800000){
@@ -3180,7 +3308,8 @@ const Backup={
     if(rinfo){
       const changed=!m||m.fid!==rinfo.fid||m.mt!==rinfo.mt||!L;
       if(changed){
-        const R=await this.readRec(rinfo.fid,'note');
+        let R;const pf=this.pre&&this.pre.get(rinfo.fid);
+        if(pf){const x=await pf;if(x.e)throw x.e;R=x.v}else R=await this.readRec(rinfo.fid,'note');
         const rec=R&&R.note;
         if(!rec||rec.id!==id||typeof rec!=='object'){
           if(L&&!this.isErased(L)&&!(R&&R.v>2)){await up(rinfo.fid);st.fixed=(st.fixed||0)+1;return 'push'}
@@ -3249,15 +3378,17 @@ const Backup={
     if(!this.mcp){if(manual)toast('먼저 설정에서 구글 계정으로 로그인해 주세요');return false}
     if(this.busy){this.again=true;if(manual)toast('이미 동기화하는 중이에요');return false}
     clearTimeout(this.timer);this.timer=0;
+    this.quotaSkip=false;
     this.busy=true;this.syncingAll=true;this.quiet=false;this.dirty=false;this.dirtyIds.clear();this.progressSince=Date.now();this.syncProgressStart(0);
     let mediaTask=Promise.resolve(false);
     clearInterval(this.progressTimer);this.progressTimer=setInterval(()=>{this.refresh();this.notify()},1000);
     const st=this.newStats();let ok=false,line='';
     try{
       const dir=await this.syncDirId();
-      if(o.why==='boot'||o.why==='login')mediaTask=this.syncMedia({manual:false,reason:o.why,allowParallel:true});
+      if(o.why==='boot'||o.why==='login'||(manual&&!o.noteOnly))mediaTask=this.syncMedia({manual:false,reason:o.why,allowParallel:true});
+      else if(!o.noteOnly&&this.mediaQueue.length&&Prefs.driveOn)mediaTask=this.flushMediaUploadQueue();
       const all=this.files(await this.call('search_files',{query:"trashed = false and parentId = '"+dir+"'",pageSize:100,all:true,excludeContentSnippets:true}));
-      const remote=new Map(),remoteTombFiles=new Map();let setInfo=null;
+      const remote=new Map(),remoteTombFiles=new Map(),tombAllFiles=[];let setInfo=null;
       all.forEach(f=>{
         const info={fid:f.id,mt:f.modified||''};
         const mm=/^n-([A-Za-z0-9_-]+)\.json$/.exec(f.title||'');
@@ -3265,22 +3396,24 @@ const Backup={
         if(mm){const p=remote.get(mm[1]);if(!p||info.mt>p.mt)remote.set(mm[1],info)}
         else if(tm){const list=remoteTombFiles.get(tm[1])||[];list.push({noteId:tm[1],...info});remoteTombFiles.set(tm[1],list)}
         else if(f.title==='settings.json'){if(!setInfo||info.mt>setInfo.mt)setInfo=info}
+        else if(f.title===this.tombAllName()){tombAllFiles.push(info)}
       });
       const ids=Array.from(new Set(Array.from(S.notes.keys()).concat(Array.from(remote.keys()))));
+      ids.sort((a,b)=>{const ra=remote.get(a),rb=remote.get(b);return String(rb&&rb.mt||'').localeCompare(String(ra&&ra.mt||''))});
       this.collectLocalLives();
       const localLives=this.lifeMap();
       const localLifeCount=Object.keys(localLives).filter(id=>this.validLife(localLives[id],id)).length;
       const tombReadCount=Array.from(remoteTombFiles.values()).reduce((n,a)=>n+a.length,0);
       const legacySteps=Prefs.syncV2?0:1;
       this.syncProgressStart(tombReadCount+ids.length+localLifeCount+legacySteps+1);
+      this.tombPrefetch(remoteTombFiles);
+      this.tombAllPrefetch(tombAllFiles);
+      this.prefetchNotes(ids,remote);
       const remoteTombstones=await this.readRemoteTombstones(remoteTombFiles,st);
+      const tall=await this.readTombAll(tombAllFiles,st);
+      tall.lives.forEach((life,id)=>{const p=remoteTombstones.get(id);if(!p||this.lifeCompare(life,p.life)>0)remoteTombstones.set(id,{fid:'',mt:'',life:clone(life)})});
       this.mergeRemoteTombstones(remoteTombstones,st);
-      const currentLives=this.lifeMap();
-      const tombUploadIds=Object.keys(currentLives).filter(id=>{
-        const life=currentLives[id],r=remoteTombstones.get(id);
-        return this.validLife(life,id)&&(!r||this.lifeCompare(r.life,life)<0);
-      });
-      this.syncProgressResize(this.syncProgressDone+ids.length+tombUploadIds.length+legacySteps+1);
+      this.syncProgressResize(this.syncProgressDone+ids.length+1+legacySteps+1);
       if(!o.noteOnly&&!Prefs.syncV2){
         const lg=await this.readLegacy();
         if(lg&&Array.isArray(lg.notes)){
@@ -3296,16 +3429,17 @@ const Backup={
       let i=0,bad=0;
       for(const id of ids){
         i++;
-        try{await this.syncOne(id,dir,remote.get(id)||null,st);bad=0}
+        try{const r0=await this.syncOne(id,dir,remote.get(id)||null,st);bad=0;if(r0==='pull'&&!E.note&&Date.now()-(this.paintAt||0)>1500){this.paintAt=Date.now();try{renderList()}catch(e){}}}
         catch(e){
           if(this.fatal(e)||(e&&e.code==='expired'))throw e;
+          if(e&&e.code==='quota_full'){st.fail++;st.quota=1;st.why=this.why(e);this.quotaSkip=true;continue}
           st.fail++;bad++;st.why=this.why(e);
           if(bad>=5)break;
         }finally{this.syncProgressAdvance()}
         if(i%20===0)savePrefs();
       }
       this.collectLocalLives();
-      await this.syncTombstones(remoteTombstones,dir,st,tombUploadIds);
+      await this.syncTombstonesAll(tall,remoteTombFiles,dir,st);
       const map=this.map();
       Object.keys(map).forEach(k=>{if(!S.notes.has(k)&&!remote.has(k))delete map[k]});
       if(!o.noteOnly){try{await this.syncSettings(setInfo,st,dir)}catch(e){if(this.fatal(e)||(e&&e.code==='expired'))throw e;st.fail++;st.why=this.why(e)}}
@@ -3324,9 +3458,11 @@ const Backup={
       if(st.defer)parts.push('편집 중인 노트 '+st.defer+'개는 닫으면 반영해요');
       if(st.bad)parts.push('읽지 못한 파일 '+st.bad+'개');
       if(st.fixed)parts.push('깨진 파일 '+st.fixed+'개 다시 올림');
-      if(st.fail)parts.push('실패 '+st.fail+'개 ('+st.why+')');
+      if(st.quota)parts.push('드라이브 저장 공간이 가득 차서 올리지 못한 것 '+st.fail+'개 · 받기는 계속했어요 · 공간을 비우면 이어서 올려요');
+      else if(st.fail)parts.push('실패 '+st.fail+'개 ('+st.why+')');
       line=parts.length?(st.fail?'동기화했지만 ':'동기화했어요 · ')+parts.join(' · '):'이미 최신이에요';
       this.msg=(st.fail||st.bad)?line:'';
+      if(st.quota)this.nextTry=Math.max(this.nextTry||0,Date.now()+6*60000);
       this.deferred=st.defer>0;if(!this.deferred)this.deferredId=null;
       if(st.down||st.setDown){try{if(!E.note)renderList()}catch(e){}}
       if(manual)toast(line);
@@ -3336,7 +3472,7 @@ const Backup={
       this.msg=this.errText(e);
       if(manual)toast(this.msg);
     }finally{
-      this.busy=false;this.syncingAll=false;this.progressSince=0;clearInterval(this.progressTimer);this.progressTimer=0;
+      this.busy=false;this.syncingAll=false;this.progressSince=0;clearInterval(this.progressTimer);this.progressTimer=0;this.pre=null;this.tpre=null;
       if(ok)this.doneAt=Date.now();
       this.refresh();this.notify();
       if(this.again){this.again=false;setTimeout(()=>{this.syncAll({why:'again'})},400)}
@@ -3346,8 +3482,8 @@ const Backup={
       if(manual&&st.ids.size){this.restoreVersions(st.ids).catch(e=>{console.error(e)})}
       this.scheduleAux(manual?1500:240000);
     }
-    if(o.why==='boot'||o.why==='login')await mediaTask;
-    else if(!o.noteOnly&&this.mediaQueue.length&&this.mcp&&Prefs.driveOn)await this.flushMediaUploadQueue();
+    try{await mediaTask}catch(e){console.error(e)}
+    if(!o.noteOnly&&this.mediaQueue.length&&this.mcp&&Prefs.driveOn)await this.flushMediaUploadQueue();
     return ok;
   },
   /* 고친 노트만 올린다(드라이브 파일이 이미 있는 노트). 처음 만든 노트나 전체를 한 번도 안 맞췄으면 전체 동기화로 넘긴다 */
@@ -3357,6 +3493,7 @@ const Backup={
     if(!Prefs.syncAt||!Prefs.syncV2){this.syncAll({why:'first'});return}
     const ids=Array.from(this.dirtyIds);this.dirtyIds.clear();this.dirty=false;
     this.inflight=new Set(ids);
+    this.quotaSkip=false;
     this.busy=true;this.quiet=true;this.refresh();
     const st=this.newStats();
     try{
@@ -3375,13 +3512,13 @@ const Backup={
           }
         }catch(e){
           if(this.fatal(e)||(e&&e.code==='expired'))throw e;
-          st.fail++;st.why=this.why(e);this.dirtyIds.add(id);
+          st.fail++;st.why=this.why(e);this.dirtyIds.add(id);if(e&&e.code==='quota_full'){st.quota=1;this.quotaSkip=true}
         }
       }
       if(st.defer>0){this.deferred=true;if(E.note)this.deferredId=E.note.id;}
       savePrefs();
       if(st.down||st.setDown){try{if(!E.note)renderList()}catch(e){}}
-      if(st.fail){this.nextTry=Date.now()+30000;this.msg='일부 노트를 올리지 못했어요 ('+st.why+')'}
+      if(st.fail){this.nextTry=Date.now()+(st.quota?6*60000:30000);this.msg=st.quota?'구글 드라이브 저장 공간이 가득 차서 올리지 못했어요. 노트는 이 기기에 있어요':'일부 노트를 올리지 못했어요 ('+st.why+')'}
       else this.msg='';
       if(st.up)this.scheduleAux(240000);
     }catch(e){
@@ -3435,14 +3572,15 @@ const Backup={
     this.remoteCheckBusy=true;
     try{
       const dir=await this.syncDirId();
-      const q="trashed = false and parentId = '"+dir+"' and (title contains 'n-' or title contains 't-')";
+      const q="trashed = false and parentId = '"+dir+"' and (title contains 'n-' or title contains 't-' or title contains 'tombstones')";
       const files=this.files(await this.call('search_files',{query:q,pageSize:100,all:true,excludeContentSnippets:true}));
-      const newestNotes=new Map(),newestTombs=new Map();
+      const newestNotes=new Map(),newestTombs=new Map();let newestTA=null;
       for(const f of files){
         const nm=/^n-([A-Za-z0-9_-]+)\.json$/.exec(f.title||'');
         const tm=/^t-([A-Za-z0-9_-]+)\.json$/.exec(f.title||'');
         if(nm){const p=newestNotes.get(nm[1]);if(!p||String(f.modified||'')>String(p.modified||''))newestNotes.set(nm[1],f)}
         else if(tm){const p=newestTombs.get(tm[1]);if(!p||String(f.modified||'')>String(p.modified||''))newestTombs.set(tm[1],f)}
+        else if(f.title===this.tombAllName()){if(!newestTA||String(f.modified||'')>String(newestTA.modified||''))newestTA=f}
       }
       const map=this.map(),tcache=Prefs.syncTombstoneFiles||{};
       let changed=false;
@@ -3453,6 +3591,7 @@ const Backup={
       if(!changed){
         for(const [id,f] of newestTombs){const c=tcache[id];if(!c||c.fid!==f.id||(c.mt||'')!==(f.modified||'')){changed=true;break}}
       }
+      if(!changed&&newestTA){const s=this.tombAllState();if(!s||s.fid!==newestTA.id||(s.mt||'')!==(newestTA.modified||''))changed=true}
       if(changed&&!this.busy&&!this.dirtyIds.size){
         this.remoteChangeAt=Date.now();
         await this.syncAll({why:'remote-change',noteOnly:true});
@@ -3527,7 +3666,7 @@ const Backup={
       changed=true;
     }
     const tombAccount=hashStr(next);
-    if(Prefs.syncTombstoneAccount&&Prefs.syncTombstoneAccount!==tombAccount){delete Prefs.syncTombstones;delete Prefs.syncTombstoneFiles}
+    if(Prefs.syncTombstoneAccount&&Prefs.syncTombstoneAccount!==tombAccount){delete Prefs.syncTombstones;delete Prefs.syncTombstoneFiles;delete Prefs.syncTombAll}
     Prefs.syncTombstoneAccount=tombAccount;
     Prefs.driveAccountEmail=next;
     Prefs.driveOn=true;
@@ -3566,7 +3705,7 @@ const Backup={
   /* 로그아웃·계정 바꿀 때: 드라이브에 묶여 있던 기억을 지운다 */
   resetLink(options){
     ['driveFolder','driveAppFolder','driveFontFolder','drivePaperImgFolder','syncDir','syncMap','syncSet','syncV2','syncAt','syncPushAt','driveLast','driveDocRoot','driveSdxRoot','driveDocs','driveSdx','driveVer','driveDocDirs','driveSdxDirs','driveAppAt','fontDrive','syncFileId','syncHash','clockSkew'].forEach(k=>{delete Prefs[k]});
-    if(options&&options.clearTombstones){delete Prefs.syncTombstones;delete Prefs.syncTombstoneFiles;delete Prefs.syncTombstoneAccount;}
+    if(options&&options.clearTombstones){delete Prefs.syncTombstones;delete Prefs.syncTombstoneFiles;delete Prefs.syncTombAll;delete Prefs.syncTombstoneAccount;}
     Prefs.driveOn=false;savePrefs();
     this.dirtyIds.clear();clearTimeout(this.timer);this.timer=0;clearTimeout(this.auxT);this.auxT=0;
   },
@@ -3749,7 +3888,7 @@ const Backup={
   async syncMedia(o){
     o=o||{};const manual=!!o.manual,allowParallel=!!o.allowParallel;
     if(!this.mcp){if(manual)toast('먼저 설정에서 구글 계정으로 로그인해 주세요');return false}
-    if(this.mediaBusy||this.appBusy||this.docBusy||(!allowParallel&&this.busy)){if(manual)toast('다른 미디어 또는 문서 백업이 끝난 뒤 다시 눌러 주세요');return false}
+    if(this.mediaBusy||this.appBusy||this.docBusy){if(manual)toast('다른 미디어 또는 문서 백업이 끝난 뒤 다시 눌러 주세요');return false}
     const queuedAtStart=new Set(this.mediaQueue.map(x=>x.kind+':'+x.id));
     clearTimeout(this.mediaQueueTimer);this.mediaQueueTimer=0;
     this.mediaBusy=true;this.mediaTask=true;this.setMediaMsg('미디어 파일 동기화 준비 중');
@@ -3996,7 +4135,7 @@ const GD={
     if(r.ok)return r;
     if(r.status===401){this.at='';this.exp=0;this.set({at:'',exp:0});this.expired=true;this.arm();throw this.err('expired','로그인이 만료됐어요')}
     let m='';try{m=(await r.text()).slice(0,200)}catch(e){}
-    const code=r.status===403?(/rate|quota|limit/i.test(m)?'upstream_error':'not_granted'):(r.status===429||r.status>=500)?'upstream_error':'tool_error';
+    const code=(r.status===403&&/storageQuotaExceeded|storage\s*quota|quota has been exceeded|insufficient\s*(storage|file)/i.test(m))?'quota_full':r.status===403?(/rate|quota|limit/i.test(m)?'upstream_error':'not_granted'):(r.status===429||r.status>=500)?'upstream_error':'tool_error';
     throw this.err(code,'http '+r.status+' '+m);
   },
   out(o){return {content:[{type:'text',text:JSON.stringify(o)}]}},
@@ -4492,9 +4631,11 @@ function makeDnd(root,cfg){
   function begin(how){
     if(!pend)return;
     const p=pend;clearTimeout(p.timer);pend=null;
+    let rg=null;
+    if(how==='long'&&cfg.range&&p.type!=='mouse'){try{rg=cfg.range.start(p.el)||null}catch(err){console.error(err)}}
     let pl=null;try{pl=cfg.pick(p.el,how)}catch(err){console.error(err)}
     if(!pl||!pl.ids||!pl.ids.length){listen(false);return}
-    act={how:how,id:p.id,type:p.type,x:p.x,y:p.y,sx:p.x,sy:p.y,pl,src:p.el,moved:false,ghost:null,hit:null,gx:0,gy:0,lost:false};
+    act={how:how,id:p.id,type:p.type,x:p.x,y:p.y,sx:p.x,sy:p.y,pl,src:p.el,moved:false,ghost:null,hit:null,gx:0,gy:0,lost:false,range:rg};
     Dnd.busy=true;
     window.addEventListener('touchmove',blockTouch,{passive:false});
     window.addEventListener('touchend',touchEnded,true);window.addEventListener('touchcancel',touchEnded,true);
@@ -4514,8 +4655,8 @@ function makeDnd(root,cfg){
   function moveTo(x,y){
     if(!act)return;
     act.x=x;act.y=y;
-    if(!act.moved&&Math.hypot(act.x-act.sx,act.y-act.sy)>6){if(act.pl.menuOnly)return;act.moved=true;makeGhost()}
-    if(act.moved){moveGhost();update()}
+    if(!act.moved&&Math.hypot(act.x-act.sx,act.y-act.sy)>6){if(act.pl.menuOnly)return;act.moved=true;if(!act.range)makeGhost()}
+    if(act.moved){if(!act.range)moveGhost();update()}
   }
   function makeGhost(){
     const r=act.src.getBoundingClientRect();
@@ -4532,6 +4673,21 @@ function makeDnd(root,cfg){
   function moveGhost(){if(act&&act.ghost)act.ghost.style.transform='translate('+(act.x-act.gx)+'px,'+(act.y-act.gy)+'px) scale(1.03)'}
   function update(){
     if(!act||!act.moved)return;
+    if(act.range){
+      /* 손가락 밑에 아래 막대 같은 덮개가 있어도 그 밑의 노트를 찾는다. 목록 밖이면 가장자리 노트로 */
+      const pick=(x,y)=>{
+        const us=document.elementsFromPoint(x,y);
+        for(const u of us){const c=u.closest&&u.closest(cfg.items);if(c&&root.contains(c))return c}
+        return null;
+      };
+      let el=pick(act.x,act.y);
+      if(!el){
+        const rr=root.getBoundingClientRect();
+        el=pick(Math.min(rr.right-2,Math.max(rr.left+2,act.x)),Math.min(rr.bottom-2,Math.max(rr.top+2,act.y)));
+      }
+      if(el){try{cfg.range.apply(act.range,el)}catch(err){console.error(err)}}
+      return;
+    }
     act.hit=cfg.hit(act.x,act.y,act.pl)||null;
     mark(act.hit);
   }
@@ -4543,7 +4699,7 @@ function makeDnd(root,cfg){
         const r=sc.getBoundingClientRect(),edge=64;
         let v=0;
         if(act.y<r.top+edge)v=-Math.ceil((r.top+edge-act.y)/edge*16);
-        else if(act.y>r.bottom-edge)v=Math.ceil((act.y-(r.bottom-edge))/edge*16);
+        else if(act.y>r.bottom-edge)v=Math.min(40,Math.ceil((act.y-(r.bottom-edge))/edge*16));
         if(v){const b=sc.scrollTop;sc.scrollTop+=v;if(sc.scrollTop!==b)update()}
       }
       raf=requestAnimationFrame(tick);
@@ -4736,7 +4892,6 @@ function folderForm(o){
       pSel.addEventListener('change',()=>{const hit=optList.find(x=>x.val===pSel.value);st.paper=hit&&hit.pp?hit.pp:null;pvPaint()});
       pvPaint();
       pRow.append(pLab,pSel,pm);b.append(pRow);
-      if(!(S.settings.paperTpls||[]).length)b.append(mk('p','hint','용지 템플릿은 노트 안 “용지” 설정에서 “현재 용지 저장”으로 만들 수 있어요.'));
       /* 버튼 */
       const row=mk('div','dlg-btns');
       const cancel=mk('button','btn ghost','취소'),okb=mk('button','btn primary',isNew?'만들기':'저장');
@@ -5219,7 +5374,9 @@ function noteBarColor(n,view,memo){
       if(!best||d<bd){best=f;bd=d;}
     }
   }
-  const chosen=view?(best||base):best;
+  let chosen=view?(best||base):best;
+  /* 전체 보기: 고른 폴더가 하위 폴더면 그 폴더가 속한 가장 바깥(최상위) 폴더의 색을 쓴다 */
+  if(!view&&chosen){try{const pp=pathOf(chosen.id);if(pp&&pp.length&&pp[0])chosen=pp[0]}catch(e){}}
   return chosen?folderBarEffectiveColor(chosen):null;
 }
 function renderList(){
@@ -5451,10 +5608,12 @@ function showFolderPicker(noteIds){
       };
       walk(null,0);
       b.append(tree);
-      const nb=mk('button','btn','＋ 새 폴더');
-      nb.addEventListener('click',async()=>{const nf=await newNoteFolder(null);if(nf)draw()});
-      b.append(nb);
-      const acts=mk('div','acts2');
+    };
+    const nb=mk('button','btn','＋ 새 폴더');
+    nb.addEventListener('click',async()=>{const nf=await newNoteFolder(null);if(nf)draw()});
+    {
+      const acts=mk('div','fpk-bar');
+      acts.append(nb);
       if(!multi){
         const sv=mk('button','btn primary','저장');
         sv.addEventListener('click',()=>{
@@ -5481,8 +5640,8 @@ function showFolderPicker(noteIds){
           acts.append(mv);
         }
       }
-      b.append(acts);
-    };
+      api.body.parentElement.insertBefore(acts,api.body);
+    }
     draw();
   });
 }
@@ -6372,7 +6531,49 @@ function manuSet(m,fs,p){
   manuOv.style.fontFamily=ed.style.fontFamily;
   manuOv.style.fontSize=(fs/manuK())+'px';
   manuOv.style.color=ed.style.color;
+  try{manuKL()}catch(e){}
   manuSched();
+}
+/* 줄 높이 보정: 편집창과 칸 글자 모두, px로 준 줄 높이가 실제로 몇 배로 그려지는지 재서 그만큼 나눠 준다 (보정이 필요 없으면 변수를 지움) */
+function manuKL(){
+  const E0=(typeof MAINED!=='undefined'&&MAINED)||ed;
+  if(!MANU.on||!E0||!E0.isConnected||!manuOv.isConnected)return;
+  const vv=VDIR!=='h',ZZ=zoomApplied||1,pitch=MANU.pitch||0,cell=MANU.cell||0;
+  if(!(pitch>0)||!(cell>0))return;
+  const root=document.documentElement;
+  const mk5=()=>{const pr=document.createElement('div');pr.setAttribute('aria-hidden','true');pr.style.cssText='position:absolute;visibility:hidden;pointer-events:none;left:0;top:0;margin:0;padding:0;border:0;white-space:pre';pr.textContent='가\n가\n가\n가\n가';return pr};
+  const along=r=>(vv?r.width:r.height);
+  const measure=(host,mc)=>{
+    const pr=mk5();
+    if(mc){pr.className='mc';pr.style.height='auto';if(vv)pr.style.width='auto'}
+    let v=0;
+    try{
+      MANU.mo.disconnect();
+      host.append(pr);
+      v=along(pr.getBoundingClientRect())/ZZ/5;
+    }catch(e){}
+    try{pr.remove()}catch(e){}
+    try{MANU.mo.takeRecords();MANU.mo.observe(E0,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:['style','class','color','face','size','data-f']})}catch(e){}
+    return v;
+  };
+  const solve=(host,base,mc,name)=>{
+    root.style.removeProperty(name);
+    let k=1;
+    for(let i=0;i<3;i++){
+      const v=measure(host,mc);
+      if(!(v>0))break;
+      const q=v/base;               /* 실제 줄 높이 ÷ 의도한 줄 높이 */
+      if(Math.abs(q-1)<0.004)break;
+      k=k*q;
+      if(!(k>0.5&&k<2.2)){k=1;break}
+      root.style.setProperty(name,String(k));
+    }
+    if(Math.abs(k-1)<0.004)root.style.removeProperty(name);
+    return k;
+  };
+  const ke=solve(E0,pitch,false,'--m-klr');
+  const ko=solve(manuOv,cell,true,'--m-klo');
+  MK.kl=ke;MK.klo=ko;
 }
 function manuToggle(on){
   if(on===MANU.on)return;
@@ -7579,8 +7780,58 @@ function unwindHistory(){
   try{history.back()}catch(e){E.skipPop=false}
   setTimeout(()=>{E.skipPop=false},400);
 }
+/* ---------- 노트마다 마지막으로 본 스크롤 위치 (이 기기에만 저장, 동기화하지 않음) ---------- */
+const SCP={key:'pilsa.scrollpos.v1',map:null,t:0,gen:0,ready:false};
+function scpLoad(){
+  if(SCP.map)return SCP.map;
+  let m={};
+  try{const j=JSON.parse(localStorage.getItem(SCP.key)||'{}');if(j&&typeof j==='object'&&!Array.isArray(j))m=j}catch(e){}
+  SCP.map=m;return m;
+}
+function scpStore(){try{localStorage.setItem(SCP.key,JSON.stringify(SCP.map||{}))}catch(e){}}
+function scpSave(){
+  clearTimeout(SCP.t);SCP.t=0;
+  if(!E.note||!SCP.ready)return;
+  const w=document.getElementById('writeScroll'),s=document.getElementById('srcScroll'),sp=document.getElementById('srcPane');
+  if(!w)return;
+  const m=scpLoad(),id=E.note.id;
+  const t=Math.round(w.scrollTop),l=Math.round(w.scrollLeft),ss=(s&&sp&&!sp.hidden)?Math.round(s.scrollTop):0;
+  if(!t&&!l&&!ss){if(m[id]){delete m[id];scpStore()}return}
+  m[id]={t,l,s:ss,at:Date.now()};
+  const ks=Object.keys(m);
+  if(ks.length>600){ks.sort((a,b)=>(m[a].at||0)-(m[b].at||0));ks.slice(0,ks.length-500).forEach(k=>{delete m[k]})}
+  scpStore();
+}
+function scpSoon(){if(!E.note||!SCP.ready)return;clearTimeout(SCP.t);SCP.t=setTimeout(scpSave,350)}
+function scpRestore(note){
+  const gen=++SCP.gen;SCP.ready=false;
+  const e=scpLoad()[note.id];
+  if(!e||!(e.t||e.l||e.s)){SCP.ready=true;return}
+  const w=document.getElementById('writeScroll'),s=document.getElementById('srcScroll');
+  let lw=null,ls=null,n=0;
+  const stop=()=>{if(gen===SCP.gen)SCP.ready=true};
+  const step=()=>{
+    if(gen!==SCP.gen||!E.note||E.note.id!==note.id)return;
+    /* 내가 맞춰 둔 자리에서 누가 움직였으면(사용자가 스크롤했거나 다른 이동) 더 건드리지 않는다 */
+    if(lw&&(Math.abs(w.scrollTop-lw.t)>2||Math.abs(w.scrollLeft-lw.l)>2)){stop();return}
+    if(ls&&s&&Math.abs(s.scrollTop-ls)>2){stop();return}
+    try{w.scrollTop=e.t||0;w.scrollLeft=e.l||0}catch(x){}
+    lw={t:w.scrollTop,l:w.scrollLeft};
+    if(e.s&&s&&!document.getElementById('srcPane').hidden){try{s.scrollTop=e.s}catch(x){}ls=s.scrollTop}
+    n++;
+    if(n>=5){stop();return}
+    setTimeout(step,[0,90,250,600][n-1]!==undefined?[0,90,250,600][n-1]:600);
+  };
+  step();
+}
+{
+  const sw=document.getElementById('writeScroll'),ss=document.getElementById('srcScroll');
+  if(sw)sw.addEventListener('scroll',scpSoon,{passive:true});
+  if(ss)ss.addEventListener('scroll',scpSoon,{passive:true});
+}
 function openEditor(note,opts){
   opts=opts||{};
+  try{if(E.note)scpSave()}catch(e){}
   PA_SEL.range=null;
   E.note=note;E.isNew=!!opts.isNew;E.persistedOnce=S.notes.has(note.id);
   E.fontId=note.fontId||null;E.size=note.fontSize||null;E.lh=note.lineHeight||null;E.srcFontId=note.srcFont||null;E.langFonts=note.langFonts&&typeof note.langFonts==='object'?note.langFonts:null;E.srcLangFonts=note.srcLangFonts&&typeof note.srcLangFonts==='object'?note.srcLangFonts:null;E.srcSize=note.srcSize||null;E.srcLh=note.srcLineHeight||null;E.srcBg=({'#dbeafe':'#eaf3ff','#fef3c7':'#fff8de'})[note.srcBg]||note.srcBg||null;E.paper=normPaper(note.paper||(opts.isNew?S.settings.paperDefault:null));E.source=note.source||'';E.srcNid=note.srcNid||null;E.srcLock=!!note.srcLock;E.srcStash=(note.srcStash&&typeof note.srcStash==='object'&&note.srcStash.text)?note.srcStash:null;try{srcSave()}catch(e){}try{SR.nid=null}catch(e){}E.initPaper=styleKey({paper:normPaper(E.paper),fontId:E.fontId,size:E.size,lh:E.lh});E.initKey=opts.isNew?E.initPaper:null;
@@ -7596,10 +7847,12 @@ function openEditor(note,opts){
   setStatus('');renderSync();
   $('#listScreen').hidden=true;$('#editorScreen').hidden=false;
   $('#writeScroll').scrollTop=0;$('#writeScroll').scrollLeft=0;
+  try{scpRestore(note)}catch(e){SCP.ready=true}
   if(!opts.noPush)pushEditorState();
   if(opts.focus)setTimeout(()=>ed.focus(),50);
 }
 function leave(){
+  try{scpSave()}catch(e){}
   const n=E.note;
   clearTimeout(E.timer);
   if(n&&S.notes.has(n.id)&&!n.deleted&&!(n.title||'').trim()&&!n.html&&!n.source&&styleKey({paper:normPaper(n.paper),fontId:n.fontId,size:n.fontSize,lh:n.lineHeight})===emptyKey())deleteNote(n);
@@ -8457,6 +8710,10 @@ function paBlocks(){
     }
   }
   let bare=!ed.firstChild;
+  if(!bare&&r.startContainer===ed&&r.endContainer===ed){
+    const nb=n=>n&&!isBlk(n)&&n.nodeName!=='HR';
+    for(let k=r.startOffset-1;k<=r.endOffset;k++){if(nb(ed.childNodes[k])){bare=true;break}}
+  }
   if(!bare)for(const c of Array.from(ed.childNodes)){
     if(isBlk(c)||c.nodeName==='HR')continue;
     if(r.intersectsNode(c)){bare=true;break}
@@ -10369,6 +10626,45 @@ function tbExtState(ab,sel){
   on('tbLk',el&&linkOf(el));
 }
 
+/* 줄 맨 앞에 "기호+스페이스"를 쓰면 글머리 기호, "숫자+점+스페이스"를 쓰면 번호 목록으로 바꾼다 */
+const AL_B=/^[\-*+\u2010-\u2015\u2022\u2023\u2043\u2219\u00b7\u30fb\u318d\u203b\u2190-\u21ff\u2794-\u27bf\u25a0-\u25ff\u2600-\u26ff\u2700-\u2793\u2b50\u2b55]$/;
+function autoList(){
+  if(!E.note||ed.classList.contains('manu'))return;
+  const sel=getSelection();
+  if(!sel||!sel.rangeCount||!sel.isCollapsed||!ed.contains(sel.anchorNode))return;
+  const an=sel.anchorNode,ao=sel.anchorOffset;
+  if(an.nodeType!==3||ao<2||ao>5)return;
+  if(!/^(\d{1,3}\.|[^\s\d])[ \u00a0]$/.test(an.data.slice(0,ao)))return;
+  const blk=blockOf(an);
+  if(blk&&blk.nodeType===1&&(blk.hasAttribute('data-l')||blk.hasAttribute('data-tb')))return;
+  const back=()=>{try{sel.collapse(an,ao)}catch(x){}};
+  let line='';
+  try{sel.modify('extend','backward','paragraphboundary');line=sel.toString().replace(/\u200b/g,'')}catch(x){back();return}
+  let kind='',num=0;
+  const mm=/^(\d{1,3})\.[ \u00a0]$/.exec(line);
+  if(mm){kind='n';num=parseInt(mm[1],10)}
+  else if(line.length===2&&/[ \u00a0]/.test(line[1])&&AL_B.test(line[0]))kind='b';
+  if(!kind){back();return}
+  try{document.execCommand('delete')}catch(x){back();return}
+  toggleList(kind);
+  if(kind==='n'){
+    const s2=getSelection();
+    const b2=s2&&s2.rangeCount?blockOf(s2.anchorNode):null;
+    if(b2&&b2.nodeType===1){const pv=b2.previousElementSibling;if(pv&&pv.getAttribute('data-l')==='n'){if(num===1)b2.setAttribute('data-nr','1');else b2.removeAttribute('data-nr')}}
+  }
+  persistSoon();updateToolbar();
+}
+{
+  let alT=0;
+  const alRun=()=>{clearTimeout(alT);alT=setTimeout(()=>{alT=0;try{autoList()}catch(x){}},0)};
+  ed.addEventListener('input',e=>{
+    const t=e.inputType||'';
+    if(e.isComposing||(t!=='insertText'&&t!=='insertCompositionText'))return;
+    if(e.data!=null&&!/[ \u00a0]$/.test(e.data))return;
+    queueMicrotask(()=>{try{autoList()}catch(x){}});
+  });
+  ed.addEventListener('compositionend',e=>{if(e.data!=null&&/[ \u00a0]$/.test(e.data))alRun()});
+}
 /* "---" 를 쓰고 엔터를 치면 구분선으로 바꾼다 */
 ed.addEventListener('keydown',e=>{
   if(e.key!=='Enter'||e.defaultPrevented||e.isComposing||e.shiftKey||e.ctrlKey||e.metaKey||e.altKey)return;
@@ -10392,8 +10688,8 @@ ed.addEventListener('keydown',e=>{
 });
 document.addEventListener('selectionchange',()=>{if(E.note)updateToolbar()});
 try{document.execCommand('defaultParagraphSeparator',false,'div')}catch(e){}
-window.addEventListener('pagehide',()=>{if(E.note)flush()});
-document.addEventListener('visibilitychange',()=>{if(document.hidden&&E.note)flush()});
+window.addEventListener('pagehide',()=>{if(E.note){try{scpSave()}catch(e){}flush()}});
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&E.note){try{scpSave()}catch(e){}flush()}});
 
 /* 글자 서식 줄: 키보드 위(또는 화면 맨 아래)에 붙이기 */
 /* 도구줄 */
@@ -10994,6 +11290,65 @@ function sizeKeyDir(e){
   }
   return 0;
 }
+/* 원문 상자(연결한 노트)에서의 글자 크기: Ctrl+[ ] */
+function srcInFocus(){
+  const se=SR.ed;if(!se||!se.isConnected)return false;
+  const a=document.activeElement;
+  if(a===se||se.contains(a))return true;
+  const sl=getSelection();
+  return !!(sl&&sl.rangeCount&&se.contains(sl.getRangeAt(0).startContainer));
+}
+function srcStepSize(dir){
+  const se=SR.ed;if(!se||!se.isConnected||E.srcLock)return false;
+  const sel=getSelection();
+  if(!sel||!sel.rangeCount)return false;
+  const r=sel.getRangeAt(0);
+  if(!se.contains(r.startContainer)||!se.contains(r.endContainer))return false;
+  const ds=devScale(),lim=v=>Math.round(Math.min(SZ_MAX,Math.max(SZ_MIN,v))*2)/2;
+  const ptOf=el=>parseFloat(getComputedStyle(el).fontSize)*0.75/ds;
+  const fire=()=>{try{se.dispatchEvent(new Event('input',{bubbles:true}))}catch(x){}};
+  if(sel.isCollapsed){
+    const c=r.startContainer,el=c.nodeType===1?c:c.parentElement;
+    if(!el)return false;
+    const pt=lim(ptOf(el)+dir*SZ_STEP);
+    let tn;
+    if(c.nodeType===3&&c.nodeValue==='\u200b'&&c.parentElement&&c.parentElement!==se&&c.parentElement.tagName==='SPAN'&&c.parentElement.childNodes.length===1){
+      c.parentElement.style.fontSize=pt+'pt';tn=c;
+    }else{
+      const sp=document.createElement('span');sp.style.fontSize=pt+'pt';
+      tn=document.createTextNode('\u200b');sp.appendChild(tn);r.insertNode(sp);
+    }
+    const nr=document.createRange();nr.setStart(tn,1);nr.collapse(true);
+    sel.removeAllRanges();sel.addRange(nr);
+    fire();return true;
+  }
+  const root=r.commonAncestorContainer.nodeType===3?r.commonAncestorContainer.parentNode:r.commonAncestorContainer;
+  const tw=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);
+  const items=[];
+  for(let n=tw.nextNode();n;n=tw.nextNode()){
+    if(!r.intersectsNode(n))continue;
+    const a=n===r.startContainer?r.startOffset:0,b=n===r.endContainer?r.endOffset:n.nodeValue.length;
+    if(b<=a)continue;
+    items.push({n,a,b});
+  }
+  if(!items.length)return false;
+  items.forEach(it=>{it.par=it.n.parentElement;it.nv=lim(ptOf(it.par)+dir*SZ_STEP)});
+  for(let i=items.length-1;i>=0;i--){
+    const it=items[i];let t=it.n;
+    const whole=it.a===0&&it.b===t.nodeValue.length;
+    if(whole&&it.par!==se&&it.par.tagName==='SPAN'&&it.par.childNodes.length===1){
+      it.par.style.fontSize=it.nv+'pt';it.node=t;continue;
+    }
+    if(it.b<t.nodeValue.length)t.splitText(it.b);
+    if(it.a>0)t=t.splitText(it.a);
+    const sp=document.createElement('span');sp.style.fontSize=it.nv+'pt';
+    t.parentNode.insertBefore(sp,t);sp.appendChild(t);
+    it.node=t;
+  }
+  const f=items[0].node,l=items[items.length-1].node;
+  try{const nr=document.createRange();nr.setStart(f,0);nr.setEnd(l,l.nodeValue.length);sel.removeAllRanges();sel.addRange(nr)}catch(x){}
+  fire();return true;
+}
 let szKeyDown='';
 const inEditorFocus=e=>{const a=document.activeElement;return a===ed||ed.contains(a)||(e.target&&ed.contains(e.target))};
 window.addEventListener('keydown',e=>{
@@ -11005,6 +11360,7 @@ window.addEventListener('keydown',e=>{
   szKeyDown=e.code||e.key||'x';
   const sl=document.getSelection();
   if(inEditorFocus(e)||(sl&&sl.rangeCount&&ed.contains(sl.getRangeAt(0).startContainer)))stepSize(d);
+  else if(srcInFocus())srcStepSize(d);
 },true);
 window.addEventListener('keyup',e=>{
   if(!E.note||Dlg.isOpen||Sheets.length)return;
@@ -11012,7 +11368,7 @@ window.addEventListener('keyup',e=>{
   if(!d)return;
   const id=e.code||e.key||'x';
   if(szKeyDown===id){szKeyDown='';e.preventDefault();e.stopPropagation();return}
-  if(!inEditorFocus(e)){e.preventDefault();return}
+  if(!inEditorFocus(e)){e.preventDefault();if(srcInFocus())srcStepSize(d);return}
   e.preventDefault();stepSize(d);
 },true);
 
@@ -11420,9 +11776,9 @@ function showLangPickSheet(done){
     draw();
   });
 }
-function showFontSheet(scope,savedRange,startTarget){
-  const inNS=scope!=='default'&&!!(typeof NS!=='undefined'&&NS.host);
-  let target=inNS?'note':scope==='default'?(startTarget==='srcdef'?'srcdef':'default'):(startTarget||(savedRange?'sel':'note'));
+function showFontSheet(scope,savedRange,startTarget,BX){
+  const inNS=scope!=='default'&&scope!=='bulk'&&!!(typeof NS!=='undefined'&&NS.host);
+  let target=scope==='bulk'?'bulk':inNS?'note':scope==='default'?(startTarget==='srcdef'?'srcdef':'default'):(startTarget||(savedRange?'sel':'note'));
   let showAllF=false;
   const FS={sel:null};
   BUILTIN.forEach(bf=>ensureBuiltin(bf.id));
@@ -11463,7 +11819,7 @@ function showFontSheet(scope,savedRange,startTarget){
         });
         b.append(sg);
       }
-      if(scope!=='default'&&!inNS&&startTarget!=='src'){
+      if(scope!=='default'&&scope!=='bulk'&&!inNS&&startTarget!=='src'){
         const seg=mk('div','seg');
         [['sel','선택한 글자'],['note','노트 전체'],['src','원문']].forEach(([k,label])=>{
           const sb=mk('button','',label);
@@ -11495,8 +11851,9 @@ function showFontSheet(scope,savedRange,startTarget){
         b.append(mk('p','hint','새 노트와 배경색을 따로 정하지 않은 노트의 원문에 적용돼요. 노트마다 원문 설정에서 따로 바꿀 수도 있어요.'));
       };
       if(target==='srcdef')srcdefBg();
-      const cur=target==='note'?(E.fontId||null):(target==='default'?S.settings.defaultFont:(target==='src'?srcFontEff():(target==='srcdef'?(S.settings.srcDefaultFont||'system'):undefined)));
+      const cur=target==='bulk'?BX.cur():target==='note'?(E.fontId||null):(target==='default'?S.settings.defaultFont:(target==='src'?srcFontEff():(target==='srcdef'?(S.settings.srcDefaultFont||'system'):undefined)));
       const pick=o=>{
+        if(target==='bulk'){BX.pick(o.id);draw();return}
         noteRecentFont(o.id);
         if(inNS){
           const rg=nsValidRange();
@@ -11550,20 +11907,12 @@ function showFontSheet(scope,savedRange,startTarget){
           gs.addEventListener('click',()=>showFontOptSheet(o.id,o.name,draw));
           r.append(gs);
         }
-        if(o.custom){
-          const x=mk('button','opt-x');x.setAttribute('aria-label',o.name+' 글꼴 삭제');x.append(ico('trash'));
-          x.addEventListener('click',async()=>{
-            const r2=await dialog({title:'이 글꼴을 삭제할까요?',body:o.name+' 글꼴을 쓰던 글자는 기본 글꼴로 보여요.',buttons:[{label:'취소',value:'no',kind:'ghost'},{label:'삭제',value:'yes',kind:'danger'}],cancel:'no'});
-            if(r2==='yes'){await deleteFont(o.id);draw()}
-          });
-          r.append(x);
-        }
         return r;
       };
       const supOK=()=>true;
       const tops=[];
       if(target==='sel')tops.push({id:null,name:'노트 기본 글꼴로 되돌리기'});
-      else if(target==='note')tops.push({id:null,name:'기본 글꼴 따르기'});
+      else if(target==='note'||target==='bulk')tops.push({id:null,name:'기본 글꼴 따르기'});
       tops.push({id:'system',name:'시스템 글꼴'});
       BUILTIN.forEach(bf=>{if(supOK(bf.id))tops.push({id:bf.id,name:bf.name})});
       const topList=mk('div','opt-list');tops.forEach(o=>topList.append(row(o)));
@@ -11658,7 +12007,7 @@ function showFontSheet(scope,savedRange,startTarget){
         }
         return row;
       };
-      if(target==='note'){
+      if(target==='note'||target==='bulk'){
       }else if(target==='default'){
         b.append(mk('h3','sec-t','기본 글자 크기와 줄 간격 (이 기기)'));
         b.append(
@@ -12339,12 +12688,12 @@ function colorWheel(initial,onInput){
 }
 
 /* ---------- 시트: 용지 ---------- */
-function showPaperSheet(){
+function showPaperSheet(PX){
   openSheet('용지',api=>{
     const b=api.body;
-    const P=()=>E.paper;
+    const P=()=>PX?PX.get():E.paper;
     const BT={pg:''};
-    const upd=()=>{E.paper=normPaper(E.paper);applyEditorFont();persistSoon()};
+    const upd=()=>{if(PX){PX.set(normPaper(PX.get()));return}E.paper=normPaper(E.paper);applyEditorFont();persistSoon()};
     const seg=(items,cur,on)=>{
       const s=mk('div','seg');
       items.forEach(([k,label])=>{
@@ -12361,7 +12710,7 @@ function showPaperSheet(){
       return row;
     };
     const same=(a,c)=>stable(normPaper(a))===stable(normPaper(c));
-    const apply=pp=>{E.paper=normPaper(pp);upd();pushRecent(E.paper);draw()};
+    const apply=pp=>{if(PX)PX.set(normPaper(pp));else E.paper=normPaper(pp);upd();pushRecent(P());draw()};
     const chipOf=(pp,label,onDel)=>{
       const chip=mk('div','tpl-chip');
       const go=mk('button','tpl-go');go.setAttribute('aria-pressed',String(same(pp,P())));go.setAttribute('aria-label',label);
@@ -12373,7 +12722,7 @@ function showPaperSheet(){
     };
     const sub=()=>draw();
     PImg.subs.add(sub);
-    api.onClose=()=>{PImg.subs.delete(sub);if(E.note)pushRecent(E.paper)};
+    api.onClose=()=>{PImg.subs.delete(sub);if(PX?PX.touched():E.note)pushRecent(P())};
     const draw=()=>{
       b.textContent='';
       const PK=(imgHtml,label,on,fn,cls)=>{
@@ -12600,14 +12949,14 @@ function showPaperSheet(){
       b.append(mk('p','hint','색상환이나 색 코드로 고른 색은 바로 적용돼요. 마음에 들면 ＋ 팔레트로 저장하세요. 어두운 배경에서는 글자가 자동으로 밝아져요.'));
       const acts=mk('div','acts2');
       const sv=mk('button','btn','새 노트 기본으로');
-      sv.addEventListener('click',()=>{S.settings.paperDefault=normPaper(E.paper);touchSettings();toast('새 노트의 기본 용지로 저장했어요')});
+      sv.addEventListener('click',()=>{S.settings.paperDefault=normPaper(P());touchSettings();toast('새 노트의 기본 용지로 저장했어요')});
       const rs=mk('button','btn','용지 초기화');
-      rs.addEventListener('click',()=>{E.paper=normPaper(null);upd();draw()});
+      rs.addEventListener('click',()=>{if(PX)PX.set(normPaper(null));else E.paper=normPaper(null);upd();draw()});
       acts.append(sv,rs);b.append(acts);
-      b.append(mk('p','hint','용지 설정은 이 노트에만 적용돼요.'));
+      b.append(mk('p','hint',PX?'여기서 고른 용지는 앞 창의 “적용”을 눌러야 선택한 노트들에 한꺼번에 적용돼요.':'용지 설정은 이 노트에만 적용돼요.'));
       const dg=mk('p','hint');dg.style.opacity='.6';dg.style.fontSize='11px';
       dg.textContent='진단: 배율 '+(DIAG.dpr||'-')+' · 칸 '+(DIAG.gap?DIAG.gap.toFixed(2):'-')+' · 줄높이 '+(DIAG.want?DIAG.want.toFixed(2):'-')+' · 실측 '+(DIAG.real?DIAG.real.toFixed(2):'-')+' · 기준선 '+(DIAG.base?DIAG.base.toFixed(1):'-');
-      b.append(dg);
+      if(!PX)b.append(dg);
     };
     draw();
   });
@@ -13110,6 +13459,25 @@ makeDnd($('.list-wrap'),{
     return{kind:'note',ids,els};
   },
   hit:noteHit,drop:noteDrop,
+  range:{
+    start(el){
+      if(el.dataset.fid||!el.dataset.id)return null;
+      if(L.sel&&L.sel.has(el.dataset.id))return null;
+      return{anchor:el,base:new Set(L.sel||[])};
+    },
+    apply(rg,el){
+      if(el.dataset.fid)return;
+      const lis=Array.from($('#noteList').children).filter(li=>li.matches('li.note'));
+      const a=lis.indexOf(rg.anchor),c=lis.indexOf(el);
+      if(a<0||c<0)return;
+      const lo=Math.min(a,c),hi=Math.max(a,c);
+      const s=new Set(rg.base);
+      for(let i=lo;i<=hi;i++)s.add(lis[i].dataset.id);
+      if(L.sel&&L.sel.size===s.size&&Array.from(s).every(x=>L.sel.has(x)))return;
+      L.sel=s;refreshSel();
+      try{navigator.vibrate&&navigator.vibrate(6)}catch(_){}
+    }
+  },
   longTap(pl){if(pl.kind==='folder'){const f=fById(pl.ids[0]);if(f)showFolderMenu(f)}}
 });
 $('#selMove').addEventListener('click',()=>{if(L.sel&&L.sel.size)showFolderPicker(Array.from(L.sel))});
@@ -13145,12 +13513,30 @@ function bulkSizeHtml(html,d){
   });
   return box.innerHTML;
 }
+function bulkRunFonts(html){
+  if(!html||html.indexOf('data-f=')<0)return html;
+  const box=document.createElement('div');box.innerHTML=html;
+  let ch=false;
+  box.querySelectorAll('span[data-f]').forEach(el=>{
+    if(el.hasAttribute('data-fl'))return;
+    el.removeAttribute('data-f');
+    el.style.removeProperty('font-family');
+    if(!(el.getAttribute('style')||'').trim())el.removeAttribute('style');
+    if(!el.attributes.length){while(el.firstChild)el.parentNode.insertBefore(el.firstChild,el);el.remove()}
+    ch=true;
+  });
+  return ch?box.innerHTML:html;
+}
 function applyBulkStyle(ids,st){
   let cnt=0;const now=Date.now();
   ids.forEach(id=>{
     const n=S.notes.get(id);if(!n||n.deleted)return;
     let ch=false;
-    if(st.fontId!==undefined){const v=st.fontId||null;if((n.fontId||null)!==v){n.fontId=v;ch=true}}
+    if(st.fontId!==undefined){
+      const v=st.fontId||null;
+      if((n.fontId||null)!==v){n.fontId=v;ch=true}
+      if(st.runs!==false){const nh=bulkRunFonts(n.html||'');if(nh!==n.html){n.html=nh;ch=true}}
+    }
     if(st.paper!==undefined){n.paper=st.paper?normPaper(st.paper):normPaper(S.settings.paperDefault);ch=true}
     if(st.dpt){
       const fid=n.fontId||S.settings.defaultFont||'system';
@@ -13171,41 +13557,48 @@ function applyBulkStyle(ids,st){
 function showBulkStyle(ids){
   openSheet('노트 '+ids.length+'개 스타일 변경',api=>{
     const b=api.body;
-    const st={};
+    const st={runs:true};
     const secT=t=>mk('h3','sec-t',t);
-    /* 글꼴 */
+    /* 글꼴: 노트 안 글꼴 창과 같은 창을 연다 */
     b.append(secT('글꼴'));
     const fRow=mk('button','btn menu-btn');fRow.type='button';
     const fTxt=mk('span','','');
+    const fClr=mk('button','btn ghost sm','해제');fClr.type='button';
+    const rTgl=mk('label','tgl');
+    const rCb=mk('input');rCb.type='checkbox';rCb.checked=true;
+    rCb.addEventListener('change',()=>{st.runs=rCb.checked});
+    rTgl.append(rCb,mk('span','','글자에 따로 정해 둔 글꼴도 함께 바꾸기'));
     const fPaint=()=>{
       if(st.fontId===undefined){fTxt.textContent='변경 안 함';fTxt.style.fontFamily=''}
-      else if(!st.fontId){fTxt.textContent='앱 기본 글꼴로';fTxt.style.fontFamily=''}
+      else if(!st.fontId){fTxt.textContent='기본 글꼴 따르기';fTxt.style.fontFamily=''}
       else{fTxt.textContent=fontNameOf(st.fontId);fTxt.style.fontFamily=fontCSS(st.fontId)}
       fClr.hidden=st.fontId===undefined;
+      rTgl.hidden=st.fontId===undefined;
     };
-    const fClr=mk('button','btn ghost sm','해제');fClr.type='button';
     fClr.addEventListener('click',e=>{e.stopPropagation();delete st.fontId;fPaint()});
     fRow.append(fTxt,fClr,ico('chev'));
-    fRow.addEventListener('click',()=>showFontPickSheet({title:'바꿀 글꼴',cur:st.fontId||null,none:'앱 기본 글꼴로',onPick:id=>{st.fontId=id||null;fPaint()}}));
-    b.append(fRow);
-    /* 용지 템플릿 */
-    b.append(secT('용지 템플릿'));
-    const pRow=mk('div','fs-paper');
-    const pSel=mk('select','fl-sel');pSel.setAttribute('aria-label','용지 템플릿');
+    fRow.addEventListener('click',()=>showFontSheet('bulk',null,null,{cur:()=>st.fontId,pick:id=>{st.fontId=id||null;fPaint()}}));
+    b.append(fRow,rTgl);
+    /* 용지: 노트 안 용지 창과 같은 창을 연다 */
+    b.append(secT('용지'));
+    const pRow=mk('button','btn menu-btn');pRow.type='button';
+    const pTxt=mk('span','','');
     const pm=mk('span','fs-pmini');
-    const optList=[];
-    const addOpt=(val,label,pp)=>{const op=mk('option','',label);op.value=val;pSel.append(op);optList.push({val,pp})};
-    addOpt('keep','변경 안 함',undefined);
-    addOpt('def','기본 용지로',null);
-    (S.settings.paperTpls||[]).forEach(t=>addOpt('t:'+t.id,'템플릿 · '+t.name,normPaper(t.paper)));
-    (Prefs.paperRecent||[]).slice(0,8).forEach((rp,i)=>{const n0=normPaper(rp);if(!(S.settings.paperTpls||[]).some(t=>stable(normPaper(t.paper))===stable(n0)))addOpt('r:'+i,'최근 · '+descPaper(n0),n0)});
-    const pvPaint=()=>{pm.textContent='';const hit=optList.find(x=>x.val===pSel.value);if(hit&&hit.pp){try{pm.append(paperMini(hit.pp))}catch(e){}}};
-    pSel.addEventListener('change',()=>{
-      const hit=optList.find(x=>x.val===pSel.value);
-      if(!hit||hit.val==='keep')delete st.paper;else st.paper=hit.pp;
-      pvPaint();
-    });
-    pRow.append(pSel,pm);b.append(pRow);
+    const pClr=mk('button','btn ghost sm','해제');pClr.type='button';
+    const pPaint=()=>{
+      pm.textContent='';
+      if(st.paper===undefined){pTxt.textContent='변경 안 함'}
+      else{pTxt.textContent=descPaper(st.paper);try{pm.append(paperMini(st.paper))}catch(e){}}
+      pClr.hidden=st.paper===undefined;
+    };
+    pClr.addEventListener('click',e=>{e.stopPropagation();delete st.paper;delete st.pd;pPaint()});
+    pRow.append(pm,pTxt,pClr,ico('chev'));
+    pRow.addEventListener('click',()=>showPaperSheet({
+      get:()=>st.pd||(st.pd=normPaper(S.settings.paperDefault)),
+      set:v=>{st.pd=v;st.paper=v;pPaint()},
+      touched:()=>st.paper!==undefined
+    }));
+    b.append(pRow);
     /* 글자 크기 */
     b.append(secT('글자 크기'));
     const sRow=mk('div','zrow');
@@ -13220,7 +13613,7 @@ function showBulkStyle(ids){
     si.addEventListener('change',()=>setD(parseFloat(si.value)));
     sRow.append(sm,si,sUnit,sp);
     b.append(sRow,sOut);
-    setD(0);fPaint();pvPaint();
+    setD(0);fPaint();pPaint();
     /* 버튼 */
     const row=mk('div','dlg-btns');
     const cancel=mk('button','btn ghost','취소'),okb=mk('button','btn primary','적용');
@@ -13228,12 +13621,13 @@ function showBulkStyle(ids){
     cancel.addEventListener('click',()=>api.close());
     okb.addEventListener('click',()=>{
       const o={};
-      if(st.fontId!==undefined)o.fontId=st.fontId;
+      if(st.fontId!==undefined){o.fontId=st.fontId;o.runs=st.runs}
       if(st.paper!==undefined)o.paper=st.paper;
       if(st.dpt)o.dpt=st.dpt;
       if(!Object.keys(o).length){toast('바꿀 항목을 먼저 골라 주세요');return}
       const cnt=applyBulkStyle(ids,o);
-      api.close();
+      /* 위에 쌓인 글꼴·용지 창이 열려 있으면 함께 닫는다 */
+      while(Sheets.length){const a=Sheets[Sheets.length-1];a.close();if(a===api)break}
       L.sel=null;renderList();
       toast(cnt+'개 노트의 스타일을 바꿨어요');
     });
