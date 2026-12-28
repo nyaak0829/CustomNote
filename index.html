@@ -274,6 +274,8 @@ body.ns-dock #editorScreen>:not(.top){margin-right:380px}
 .selbar{display:flex;align-items:center;flex-wrap:wrap;gap:8px;padding:8px calc(env(safe-area-inset-left) + 12px);border-top:1px solid var(--line);background:var(--surface);font-weight:700;font-size:14px}
 .selbar .btn{padding:0 12px;font-size:14px}
 .selbar .btn:disabled{opacity:.4}
+.cs-bar{position:sticky;bottom:-1px;z-index:2;display:flex;gap:10px;margin:14px -4px -4px;padding:12px 4px calc(env(safe-area-inset-bottom) + 6px);background:var(--surface);border-top:1px solid var(--line)}
+.cs-bar .btn{flex:1}
 #selBar{flex-wrap:nowrap;white-space:nowrap;gap:2px;padding:6px calc(env(safe-area-inset-left) + 8px)}
 #selBar .grow{flex:1 1 0;min-width:0}
 #selBar #selEnd,#selBar #selAll{height:34px;min-height:34px;padding:0 10px;font-size:13px}
@@ -3438,12 +3440,14 @@ const Backup={
   async syncOne(id,dir,rinfo,st){
     const map=this.map(),L=S.notes.get(id),m=map[id];
     const up=async fid=>{
-      const r=await this.putRec(this.noteName(id),{app:'pilsa-note',v:2,kind:'note',at:Date.now(),note:clone(L)},fid,dir,'syncnote');
-      map[id]={fid:r.id,mt:r.modified||'',at:L.updatedAt||0,lifeId:L._syncLife&&L._syncLife.eventId||''};st.up++;
+      const sn=clone(L);
+      const r=await this.putRec(this.noteName(id),{app:'pilsa-note',v:2,kind:'note',at:Date.now(),note:sn},fid,dir,'syncnote');
+      map[id]={fid:r.id,mt:r.modified||'',at:sn.updatedAt||0,lifeId:sn._syncLife&&sn._syncLife.eventId||''};st.up++;
     };
     const upRecord=async(note,fid)=>{
-      const r=await this.putRec(this.noteName(id),{app:'pilsa-note',v:2,kind:'note',at:Date.now(),note:clone(note)},fid,dir,'syncnote');
-      map[id]={fid:r.id,mt:r.modified||'',at:note.updatedAt||0,lifeId:note._syncLife&&note._syncLife.eventId||''};st.up++;
+      const sn=clone(note);
+      const r=await this.putRec(this.noteName(id),{app:'pilsa-note',v:2,kind:'note',at:Date.now(),note:sn},fid,dir,'syncnote');
+      map[id]={fid:r.id,mt:r.modified||'',at:sn.updatedAt||0,lifeId:sn._syncLife&&sn._syncLife.eventId||''};st.up++;
     };
     if(rinfo){
       const changed=!m||m.fid!==rinfo.fid||m.mt!==rinfo.mt||!L;
@@ -5048,7 +5052,7 @@ function folderForm(o){
         colTxt.textContent=st.color?st.color.toUpperCase():'기본 (테마색)';
       };
       colRow.append(dot,colTxt,ico('chev'));colPaint();
-      colRow.addEventListener('click',()=>showColorSheet({title:'폴더 색상',cur:st.color||null,defHex:S.settings.theme||THEME_DEFAULT,defLabel:'테마색',onPick:hex=>{st.color=hex||null;colPaint()}}));
+      colRow.addEventListener('click',()=>showColorSheet({title:'폴더 색상',defer:true,cur:st.color||null,defHex:S.settings.theme||THEME_DEFAULT,defLabel:'테마색',onPick:hex=>{st.color=hex||null;colPaint()}}));
       b.append(colRow);
       /* 새 노트 스타일: 글꼴·템플릿을 누르면 노트 안 글꼴·용지 창과 같은 창이 열린다 (위쪽 탭 없이 제목만 '글꼴' / '템플릿') */
       b.append(secT('새 노트 스타일'));
@@ -5112,17 +5116,19 @@ function folderForm(o){
       const row=mk('div','dlg-btns');
       const cancel=mk('button','btn ghost','취소'),okb=mk('button','btn primary',isNew?'만들기':'저장');
       cancel.type=okb.type='button';
-      cancel.addEventListener('click',()=>api.close());
+      cancel.addEventListener('click',()=>{api.__go=1;api.close()});
       const submit=()=>{
         const name=inp.value.trim().slice(0,30);
         if(!name){toast('폴더 이름을 입력해 주세요');inp.focus();return}
         const ns=(st.fontId||st.paper||st.size||st.align)?{fontId:st.fontId||null,paper:st.paper?normPaper(st.paper):null,size:st.size||null,align:st.align||null}:null;
         const out={name,color:st.color||null,ns,parentId:isNew?(b._pid?b._pid():null):null};
-        done=true;api.onClose=null;api.close();res(out);
+        done=true;api.onClose=null;api.__go=1;api.close();res(out);
       };
       okb.addEventListener('click',submit);
       inp.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();submit()}});
       row.append(cancel,okb);b.append(row);
+      {const snap=()=>JSON.stringify([inp.value.trim(),st.color||null,st.fontId||null,st.paper||null,st.size==null?null:st.size,st.align||null,inside,inside&&b._pid?b._pid():null]);
+       const s0=snap();guardClose(api,()=>snap()!==s0,'변경사항을 적용하시겠습니까?',()=>submit());}
       if(isNew)setTimeout(()=>{try{inp.focus()}catch(e){}},60);
     });
   });
@@ -12573,19 +12579,31 @@ function applyTheme(){
   st.setProperty('--accent-soft',dark?mixHex('#1a2027',t0,.24):mixHex(bei?'#fcf8f0':'#ffffff',t0,.2));
   st.setProperty('--accent-ink',dark?mixHex(t0,'#ffffff',.15):(lum>0.42?mixHex(t0,ink,.55):t0));
 }
+function guardClose(api,isDirty,msg,applyFn){
+  const raw=api.close;
+  api.close=function(){
+    if(api.__go||!isDirty())return raw.call(api);
+    if(api.__ask)return;api.__ask=true;
+    dialog({title:msg,buttons:[{label:'취소',value:'no'},{label:'적용',value:'yes',kind:'primary'}],cancel:'stay'}).then(v=>{
+      api.__ask=false;
+      if(v==='yes')applyFn();else if(v==='no'){api.__go=1;raw.call(api)}
+    });
+  };
+}
 function showColorSheet(o){
   openSheet(o.title,api=>{
     const T={cur:o.cur||null,hex:o.cur||o.defHex};
+    const P={val:o.cur||null};
     const draw=()=>{
       const b=api.body;b.textContent='';
       const hexIn=mk('input');hexIn.type='text';hexIn.value=T.hex;hexIn.placeholder='#RRGGBB';hexIn.setAttribute('aria-label','색 코드');hexIn.autocomplete='off';hexIn.spellcheck=false;
       const prev=mk('span','sw');prev.style.background=T.hex;prev.style.flex='none';
       const markSel=()=>b.querySelectorAll('.chip[data-hex]').forEach(c=>c.classList.toggle('sel',c.dataset.hex===(T.cur||'')));
-      const pick=colorWheel(T.hex,hex=>{hexIn.value=hex;prev.style.background=hex;T.hex=hex});
-      hexIn.addEventListener('input',()=>{const x=normHex(hexIn.value);if(x){pick.set(x);prev.style.background=x;T.hex=x}});
+      const pick=colorWheel(T.hex,hex=>{hexIn.value=hex;prev.style.background=hex;T.hex=hex;P.val=hex});
+      hexIn.addEventListener('input',()=>{const x=normHex(hexIn.value);if(x){pick.set(x);prev.style.background=x;T.hex=x;P.val=x}});
       const choose=hex=>{
         T.cur=hex;if(hex){T.hex=hex;hexIn.value=hex;pick.set(hex);prev.style.background=hex}
-        o.onPick(hex);markSel();
+        if(o.defer)P.val=hex;else o.onPick(hex);markSel();
       };
       const chip=(hex,label,removable)=>{
         const c=mk('div','chip'+(removable?'':' lock'));c.dataset.hex=hex||'';
@@ -12642,9 +12660,17 @@ function showColorSheet(o){
         if(S.settings.themePalette.includes(x)||PASTELS.some(q=>q[0]===x)){toast('이미 있는 색이에요');return}
         S.settings.themePalette.push(x);touchSettings();draw();
       });
-      row2.append(ap,ad);b.append(row2);
+      row2.append(...(o.defer?[ad]:[ap,ad]));b.append(row2);
+      if(o.defer){
+        const bar=mk('div','cs-bar');
+        const cn=mk('button','btn','취소'),ok=mk('button','btn primary','적용');cn.type=ok.type='button';
+        cn.addEventListener('click',()=>{api.__go=1;api.close()});
+        ok.addEventListener('click',()=>{if((P.val||'')!==(o.cur||''))o.onPick(P.val);api.__go=1;api.close()});
+        bar.append(cn,ok);b.append(bar);
+      }
     };
     draw();
+    if(o.defer)guardClose(api,()=>(P.val||'')!==(o.cur||''),'색을 적용하시겠습니까?',()=>{o.onPick(P.val);api.__go=1;api.close()});
   });
 }
 function showUiFontSheet(){
@@ -12678,7 +12704,7 @@ function showThemeSheet(){
     onPick:hex=>{S.settings.theme=hex||null;touchSettings();applyTheme()}});
 }
 function showFolderColor(f){
-  showColorSheet({title:'“'+f.name+'” 폴더 색상',cur:f.color||null,defHex:S.settings.theme||THEME_DEFAULT,defLabel:'테마색',
+  showColorSheet({title:'“'+f.name+'” 폴더 색상',defer:true,cur:f.color||null,defHex:S.settings.theme||THEME_DEFAULT,defLabel:'테마색',
     onPick:hex=>{if(hex)f.color=hex;else delete f.color;touchSettings();refreshFolderUI()}});
 }
 function palBlocks(o){
