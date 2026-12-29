@@ -9406,15 +9406,16 @@ function onCopyCut(e,cut){
   if(cut){document.execCommand('delete');}
 }
 ed.addEventListener('copy',e=>onCopyCut(e,false));
-/* 글자를 전부 지우면 크롬이 서식을 잊는다 → 지우기 직전에 서식 겹(span·b·i 등)을 적어 두었다가, 비게 되면 빈 껍데기로 다시 만들어 캐럿을 그 안에 둔다 */
-const KEEP={chain:null};
+/* 글자를 지워서 줄이 비면 크롬이 서식을 잊는다 → 지우기 직전에 서식 겹(span·b·i 등)을 적어 두었다가, 비게 되면 빈 껍데기로 다시 만들어 캐럿을 그 안에 둔다 */
+const KEEP={chain:null,mode:''};
 const KEEP_TAGS=/^(SPAN|B|STRONG|I|EM|U|S|STRIKE|DEL|INS|FONT|SUB|SUP|MARK)$/;
-const keepText=()=>ed.textContent.replace(/\u200b/g,'');
-const keepMedia=()=>!!ed.querySelector('img,table,hr,video,audio,[data-mx]');
+const KEEP_MEDIA='img,video,audio,table,hr,[data-mx]';
+const keepOk=x=>!(x.parentElement&&x.parentElement.closest('[data-mx]'));/* 사진·오디오 칸 안의 글자(파일 이름 등)는 본문 글자가 아니다 */
+const keepTxt=n=>{let t='';const tw=document.createTreeWalker(n,NodeFilter.SHOW_TEXT);for(let x=tw.nextNode();x;x=tw.nextNode())if(keepOk(x))t+=x.nodeValue;return t.replace(/\u200b/g,'')};
 function keepChainOf(node){
   const ch=[];let n=node&&node.nodeType===3?node.parentNode:node;
   while(n&&n!==ed&&ed.contains(n)){
-    if(n.nodeType===1&&KEEP_TAGS.test(n.tagName)&&!n.hasAttribute('data-mx')&&!n.hasAttribute('data-mk'))ch.unshift(n.cloneNode(false));
+    if(n.nodeType===1&&KEEP_TAGS.test(n.tagName)&&!n.hasAttribute('data-mx')&&!n.hasAttribute('data-mk')&&!n.querySelector(KEEP_MEDIA))ch.unshift(n.cloneNode(false));
     n=n.parentNode;
   }
   return ch;
@@ -9423,34 +9424,50 @@ function keepRealText(from,to){
   const tw=document.createTreeWalker(from||ed,NodeFilter.SHOW_TEXT);
   for(let n=tw.nextNode();n;n=tw.nextNode()){
     if(to&&!to.intersectsNode(n))continue;
-    if(n.nodeValue.replace(/\u200b/g,''))return n;
+    if(keepOk(n)&&n.nodeValue.replace(/\u200b/g,''))return n;
   }
   return null;
 }
+function keepHost(n){while(n&&n!==ed&&!(n.nodeType===1&&/^(DIV|P|TD|TH)$/.test(n.tagName)))n=n.parentNode;return n&&ed.contains(n)||n===ed?n:null}
 ed.addEventListener('beforeinput',e=>{
   KEEP.chain=null;
-  if(!/^delete/.test(e.inputType||'')||ed.classList.contains('manu')||keepMedia())return;
+  if(!/^delete/.test(e.inputType||''))return;
   const s=getSelection();if(!s||!s.rangeCount||!ed.contains(s.anchorNode))return;
-  const r=s.getRangeAt(0),all=keepText().length;
-  let node=null;
-  if(!r.collapsed){if(r.toString().replace(/\u200b/g,'').length>=all&&all>0)node=keepRealText(ed,r)}
-  else if(all<=1){node=keepRealText(ed,null);if(!node){const tw=document.createTreeWalker(ed,NodeFilter.SHOW_TEXT);for(let n=tw.nextNode();n;n=tw.nextNode()){if(n.nodeValue.indexOf('\u200b')>=0&&n.parentElement!==ed&&n.parentElement.closest('span,b,i,u,s,font')){node=n;break}}}}
+  const r=s.getRangeAt(0);
+  let node=null,mode='';
+  const all=keepTxt(ed).length;
+  if(!r.collapsed&&all>0&&r.toString().replace(/\u200b/g,'').length>=all){node=keepRealText(ed,r);mode='all'}
+  if(!node){
+    /* 한 줄의 글자가 모두 없어지는 경우(마지막 글자 지우기·줄 전체 선택 삭제·빈 줄 합치기) */
+    const h0=keepHost(s.anchorNode);if(!h0)return;
+    const hl=keepTxt(h0).length;
+    if(r.collapsed){if(hl<=1)node=keepRealText(h0,null)||s.anchorNode}
+    else if(h0.contains(r.startContainer)&&h0.contains(r.endContainer)&&r.toString().replace(/\u200b/g,'').length>=hl)node=keepRealText(h0,r)||s.anchorNode;
+    mode='line';
+  }
   if(!node)return;
   const ch=keepChainOf(node);
-  if(ch.length)KEEP.chain=ch;
+  if(ch.length){KEEP.chain=ch;KEEP.mode=mode}
 });
 ed.addEventListener('input',e=>{
-  const ch=KEEP.chain;KEEP.chain=null;
-  if(!ch||!/^delete/.test(e.inputType||'')||keepText().length||keepMedia())return;
+  const ch=KEEP.chain,mode=KEEP.mode;KEEP.chain=null;
+  if(!ch||!/^delete/.test(e.inputType||''))return;
   try{
     const s=getSelection();if(!s.rangeCount||!ed.contains(s.anchorNode))return;
-    let host=s.anchorNode;while(host&&host!==ed&&!(host.nodeType===1&&(host.tagName==='DIV'||host.tagName==='P')))host=host.parentNode;
-    if(!host)return;
-    if(host!==ed&&host.parentNode!==ed)return;
-    while(host.firstChild)host.removeChild(host.firstChild);
+    const host=keepHost(s.anchorNode);if(!host)return;
+    if(mode==='all'?keepTxt(ed).length:keepTxt(host).length)return;
+    /* 이미 서식 껍데기 안에 캐럿이 있으면 그대로 둔다 */
+    for(let n=s.anchorNode;n&&n!==host&&n!==ed;n=n.parentNode)if(n.nodeType===1&&KEEP_TAGS.test(n.tagName)&&!n.querySelector(KEEP_MEDIA))return;
     let top=null,cur=null;
     ch.forEach(c=>{if(cur)cur.appendChild(c);else top=c;cur=c});
-    const tn=document.createTextNode('\u200b');cur.appendChild(tn);host.appendChild(top);
+    const tn=document.createTextNode('\u200b');cur.appendChild(tn);
+    if(host.querySelector(KEEP_MEDIA)||host===ed&&Array.from(ed.children).some(c=>/^(DIV|P|TABLE)$/.test(c.tagName))){
+      /* 사진·표가 든 줄은 비우지 않고 캐럿 자리에만 껍데기를 넣는다 */
+      const r=s.getRangeAt(0);r.insertNode(top);
+    }else{
+      while(host.firstChild)host.removeChild(host.firstChild);
+      host.appendChild(top);
+    }
     const nr=document.createRange();nr.setStart(tn,1);nr.collapse(true);s.removeAllRanges();s.addRange(nr);
     updateEmpty();
   }catch(err){}
