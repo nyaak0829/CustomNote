@@ -469,6 +469,7 @@ body.dnd-on{-webkit-user-select:none;user-select:none;cursor:grabbing}
 .sz-chip{min-width:44px;height:34px;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:3px;font-size:14px;padding:0 6px;font-variant-numeric:tabular-nums}
 .sz-chip[aria-pressed="true"]{background:var(--accent-soft);color:var(--accent-ink);border-color:var(--accent)}
 .sep{width:1px;height:22px;background:var(--line);margin:0 4px;flex:none}
+.cpv{margin:8px 0 10px;padding:10px 12px;border:1px solid var(--line,rgba(127,127,127,.35));border-radius:6px;font-size:18px;font-weight:600;text-align:center}
 .colA{font-weight:800;font-size:17px;line-height:1;padding-bottom:2px;border-bottom:4px solid var(--ink)}
 #syncState,#srcPane[hidden]+#writePane>.pane-h{display:none}
 ::highlight(frAll){background-color:rgba(255,214,90,.7);color:inherit}
@@ -552,6 +553,10 @@ body.dnd-on{-webkit-user-select:none;user-select:none;cursor:grabbing}
 .pop{position:absolute;z-index:20;background:var(--surface);border:1px solid var(--line);border-radius:4px;box-shadow:var(--shadow);padding:10px;display:flex;flex-wrap:wrap;gap:8px;max-width:min(320px,calc(100% - 16px))}
 .sw{width:34px;height:34px;border-radius:3px;border:2px solid var(--surface);box-shadow:0 0 0 1px var(--line);padding:0}
 .pop .btn{min-height:34px;padding:0 10px;font-size:13px}
+#colorPop[data-mode=fg],#colorPop[data-mode=bg]{flex-direction:column;flex-wrap:nowrap;gap:0;overflow:hidden}
+#colorPop .pbody{display:flex;flex-wrap:wrap;gap:8px;overflow-y:auto;min-height:0;flex:1 1 auto;padding-bottom:8px;overscroll-behavior:contain}
+#colorPop .pfoot{display:flex;gap:8px;flex:none;padding-top:8px;border-top:1px solid var(--line)}
+#colorPop .pfoot .btn{flex:1 1 0}
 #alignPop{flex-wrap:nowrap;gap:6px}
 .sheet-ov.drawer{justify-content:flex-start;align-items:stretch}
 .drawer .sheet{width:min(330px,88vw);max-width:none;height:100%;max-height:100%;border-radius:0 4px 4px 0}
@@ -9161,16 +9166,25 @@ function openColorPop(mode){
   const popHead=name=>{const hd=mk('div','pgh');hd.append(mk('span','pgname',name),mk('span','pgrule'));pop.append(hd)};
   const tg=S.settings.palGroups.filter(g=>g.kind==='text');
   if(mode==='bg'){popHead('배경색');swatches(BG_PRESETS)}
-  if(!tg.length)swatches(S.settings.palette);
+  const _cc=caretHex(mode),own=_cc?[_cc].concat(S.settings.palette.filter(x=>x!==_cc)):S.settings.palette;
+  if(!tg.length)swatches(own);
   else{
-    if(S.settings.palette.length){popHead('내 색');swatches(S.settings.palette)}
+    if(own.length){popHead('기본');swatches(own)}
     tg.forEach(g=>{if(g.colors.length){popHead(g.name);swatches(g.colors)}});
   }
   const def=mk('button','btn',mode==='bg'?'배경 없음':'기본색');def.addEventListener('click',()=>{mode==='bg'?applyBg(null):applyColor(null);closePop()});
-  const man=mk('button','btn','색 관리');man.addEventListener('click',()=>{closePop();showPaletteSheet()});
-  pop.append(def,man);
+  const man=mk('button','btn','색 관리');man.addEventListener('click',()=>{closePop();showPaletteSheet(mode)});
+  const pbody=mk('div','pbody');while(pop.firstChild)pbody.append(pop.firstChild);
+  const pfoot=mk('div','pfoot');pfoot.append(def,man);
+  pop.append(pbody,pfoot);
   pop.hidden=false;
+  pop.style.maxHeight='';
   popPlace(pop,mode==='bg'?$('#tbBg'):$('#tbColor'));
+  try{
+    const vv=window.visualViewport,bottom=vv?(vv.offsetTop+vv.height):window.innerHeight;
+    const top=pop.getBoundingClientRect().top;
+    pop.style.maxHeight=Math.max(150,Math.floor(bottom-top-8))+'px';
+  }catch(e){}
 }
 
 /* 입력 이벤트 */
@@ -13545,7 +13559,7 @@ async function newPalGroup(kind){
 async function showGroupMenu(g,done){
   const r=await promptText({title:'팔레트 이름',value:g.name,ok:'저장',extra:'팔레트 삭제'});
   if(r==='\u0000extra'){
-    const q=await dialog({title:'“'+g.name+'” 팔레트를 삭제할까요?',body:g.colors.length?'안에 있는 색 '+g.colors.length+'개는 지워지지 않고 “내 색”으로 옮겨져요.':'비어 있는 팔레트예요.',buttons:[{label:'취소',value:'no',kind:'ghost'},{label:'삭제',value:'yes',kind:'danger'}],cancel:'no'});
+    const q=await dialog({title:'“'+g.name+'” 팔레트를 삭제할까요?',body:g.colors.length?'안에 있는 색 '+g.colors.length+'개는 지워지지 않고 “기본”으로 옮겨져요.':'비어 있는 팔레트예요.',buttons:[{label:'취소',value:'no',kind:'ghost'},{label:'삭제',value:'yes',kind:'danger'}],cancel:'no'});
     if(q!=='yes')return;
     const mine=palArr(g.kind,'');
     g.colors.forEach(c=>{if(!mine.includes(c)&&!(g.kind==='bg'&&NEW_BG.includes(c)))mine.push(c)});
@@ -13562,7 +13576,7 @@ function targetSelect(kind,T){
   if(T.pg&&!groups.some(g=>g.id===T.pg))T.pg='';
   const wrap=mk('label','tsel');
   const sel=document.createElement('select');
-  [{id:'',name:'내 색'}].concat(groups).forEach(g=>{const o=document.createElement('option');o.value=g.id;o.textContent=g.name;sel.append(o)});
+  [{id:'',name:'기본'}].concat(groups).forEach(g=>{const o=document.createElement('option');o.value=g.id;o.textContent=g.name;sel.append(o)});
   sel.value=T.pg;
   sel.addEventListener('change',()=>{T.pg=sel.value});
   wrap.append(mk('span','','넣을 팔레트'),sel);
@@ -13733,7 +13747,7 @@ function palBlocks(o){
   const heads=groups.length>0;
   const secs=[];
   if(kind==='bg'&&heads)secs.push({id:'lock',name:'기본 팔레트',colors:NEW_BG,locked:true});
-  secs.push({id:'',name:'내 색',colors:kind==='bg'?S.settings.bgPalette:S.settings.palette,lead:(kind==='bg'&&!heads)?NEW_BG:[]});
+  secs.push({id:'',name:'기본',colors:kind==='bg'?S.settings.bgPalette:S.settings.palette,lead:(o.cur?[o.cur]:[]).concat((kind==='bg'&&!heads)?NEW_BG:[]),curHex:o.cur||null});
   groups.forEach(g=>secs.push({id:g.id,name:g.name,colors:g.colors,group:g}));
   secs.forEach(sec=>{
     const box=mk('div','psec');box.dataset.pg=sec.id;
@@ -13748,8 +13762,8 @@ function palBlocks(o){
       box.append(hd);
     }
     const grid=mk('div','swgrid pgrid');grid.dataset.pg=sec.id;
-    const chip=(hex,locked)=>{
-      const c=mk('div','chip'+(locked?' lock':'')+(o.isSel&&o.isSel(hex)?' sel':''));c.dataset.hex=hex;
+    const chip=(hex,locked,isCur)=>{
+      const c=mk('div','chip'+(locked?' lock':'')+(isCur?' curc':'')+(o.isSel&&o.isSel(hex)?' sel':''));c.dataset.hex=hex;if(isCur)c.title='지금 커서 자리의 색';
       const sw=mk('button','sw');sw.style.background=hex;sw.setAttribute('aria-label',(kind==='bg'?'배경색 ':'글씨색 ')+hex);
       sw.addEventListener('click',()=>o.onPick(hex));
       c.append(sw);
@@ -13764,7 +13778,7 @@ function palBlocks(o){
       }
       return c;
     };
-    (sec.lead||[]).forEach(hex=>grid.append(chip(hex,true)));
+    (sec.lead||[]).forEach((hex,i)=>grid.append(chip(hex,true,!!sec.curHex&&i===0)));
     sec.colors.forEach(hex=>grid.append(chip(hex,!!sec.locked)));
     if(!sec.colors.length&&!(sec.lead||[]).length){
       grid.append(mk('p','hint pgempty',heads?'비어 있어요. 색을 길게 눌러 여기로 끌어다 놓을 수 있어요.':'저장된 색이 없어요. 아래에서 추가하세요.'));
@@ -13823,33 +13837,68 @@ function curTextHex(){
   }catch(e){}
   return null;
 }
-function showPaletteSheet(){
-  const _ch=curTextHex();
-  openSheet('글씨색 팔레트',api=>{
-    const T={pg:'',cur:null,hex:_ch||'#2c6fb7'};
+/* 커서(선택) 자리의 글자색 또는 배경색을 #rrggbb 로. 배경이 없으면 null */
+function caretHex(mode){
+  try{
+    if(!E.note||E.read)return null;
+    const sl=getSelection();
+    if(!sl||!sl.rangeCount||!ed.contains(sl.anchorNode))return null;
+    let el=sl.anchorNode.nodeType===3?sl.anchorNode.parentElement:sl.anchorNode;
+    if(!el)return null;
+    if(!sl.isCollapsed){
+      const r=sl.getRangeAt(0),root=r.commonAncestorContainer.nodeType===3?r.commonAncestorContainer.parentNode:r.commonAncestorContainer;
+      const tw=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);
+      for(let t=tw.nextNode();t;t=tw.nextNode()){if(r.intersectsNode(t)&&t.nodeValue.replace(/\u200b/g,'')){el=t.parentElement;break}}
+    }
+    const hx=a=>a?'#'+a.map(v=>v.toString(16).padStart(2,'0')).join(''):null;
+    if(mode==='bg'){
+      for(let x=el;x&&x!==ed;x=x.parentElement){
+        if(x.hasAttribute&&(x.hasAttribute('data-mk')||x.hasAttribute('data-an')))continue;
+        const b=x.style&&x.style.backgroundColor;
+        if(b){const r=rgbOf(b);if(r)return hx(r)}
+      }
+      return null;
+    }
+    return hx(rgbOf(getComputedStyle(el).color));
+  }catch(e){return null}
+}
+function showPaletteSheet(mode){
+  mode=mode==='bg'?'bg':'fg';
+  const _ch=caretHex(mode);
+  openSheet(mode==='bg'?'배경색 팔레트':'글씨색 팔레트',api=>{
+    const T={pg:'',cur:null,hex:_ch||(mode==='bg'?'#ffe66d':'#2c6fb7')};
     const draw=()=>{
       const b=api.body;b.textContent='';
       const hexIn=mk('input');hexIn.type='text';hexIn.value=T.hex;hexIn.placeholder='#RRGGBB';hexIn.setAttribute('aria-label','색 코드');hexIn.autocomplete='off';hexIn.spellcheck=false;
       const prev=mk('span','sw');prev.style.background=T.hex;prev.style.flex='none';
-      const pick=colorWheel(T.hex,hex=>{hexIn.value=hex;prev.style.background=hex;T.hex=hex;T.cur=null;markSel()});
+      /* 미리보기: 글씨색이면 글자에, 배경색이면 글자 뒤에 이 색이 칠해진 모습 */
+      const sam=mk('div','cpv');sam.textContent='미리보기 가나다 ABC 123';
+      const paintSam=x=>{prev.style.background=x;if(mode==='bg'){sam.style.background=x;sam.style.color=''}else{sam.style.color=x;sam.style.background=''}};
+      paintSam(T.hex);
+      const pick=colorWheel(T.hex,hex=>{hexIn.value=hex;paintSam(hex);T.hex=hex;T.cur=null;markSel()});
       const markSel=()=>b.querySelectorAll('.chip[data-hex]').forEach(c=>c.classList.toggle('sel',!!T.cur&&c.dataset.hex===T.cur));
-      hexIn.addEventListener('input',()=>{const x=normHex(hexIn.value);if(x){pick.set(x);prev.style.background=x;T.hex=x;T.cur=null;markSel()}});
+      hexIn.addEventListener('input',()=>{const x=normHex(hexIn.value);if(x){pick.set(x);paintSam(x);T.hex=x;T.cur=null;markSel()}});
       const apply=hex=>{
-        hexIn.value=hex;pick.set(hex);prev.style.background=hex;T.hex=hex;T.cur=hex;markSel();
+        hexIn.value=hex;pick.set(hex);paintSam(hex);T.hex=hex;T.cur=hex;markSel();
         try{pick.el.scrollIntoView({block:'nearest',behavior:'smooth'})}catch(e){}
       };
-      b.append(palBlocks({kind:'text',withCode:true,onPick:apply,redraw:draw,isSel:x=>x===T.cur}));
+      b.append(palBlocks({kind:'text',withCode:true,onPick:apply,redraw:draw,isSel:x=>x===T.cur,cur:_ch}));
       const ng=mk('button','btn sm','＋ 새 팔레트');
       ng.addEventListener('click',async()=>{if(await newPalGroup('text'))draw()});
       b.append(ng);
       b.append(mk('h3','sec-t','색 추가'));
-      b.append(pick.el);
+      b.append(sam,pick.el);
       const ts=targetSelect('text',T);if(ts)b.append(ts);
       const row=mk('div','addrow');
-      const add=mk('button','btn primary','추가');
+      const use=mk('button','btn primary','적용');
+      use.addEventListener('click',()=>{
+        const x=normHex(hexIn.value);if(!x){toast('색 코드를 확인해 주세요');return}
+        mode==='bg'?applyBg(x):applyColor(x);api.close();
+      });
+      const add=mk('button','btn','추가');
       add.addEventListener('click',()=>{if(addColorTo('text',normHex(hexIn.value),T))draw()});
-      row.append(prev,hexIn,add);b.append(row);
-      b.append(mk('p','hint','저장한 색을 누르면 색상환과 색 코드에 바로 나타나요. 색을 길게 눌러 끌면 순서를 바꾸거나 다른 팔레트로 옮길 수 있어요.'));
+      row.append(prev,hexIn,use,add);b.append(row);
+      b.append(mk('p','hint','처음에는 커서가 있는 곳의 색이 색상환에 나타나요. 고른 색은 ＂적용＂으로 팔레트에 저장하지 않고 바로 쓸 수 있고, ＂추가＂로 저장해 둘 수도 있어요. 저장한 색을 누르면 색상환과 색 코드에 바로 나타나요. 색을 길게 눌러 끌면 순서를 바꾸거나 다른 팔레트로 옮길 수 있어요.'));
     };
     draw();
   });
