@@ -9406,6 +9406,55 @@ function onCopyCut(e,cut){
   if(cut){document.execCommand('delete');}
 }
 ed.addEventListener('copy',e=>onCopyCut(e,false));
+/* 글자를 전부 지우면 크롬이 서식을 잊는다 → 지우기 직전에 서식 겹(span·b·i 등)을 적어 두었다가, 비게 되면 빈 껍데기로 다시 만들어 캐럿을 그 안에 둔다 */
+const KEEP={chain:null};
+const KEEP_TAGS=/^(SPAN|B|STRONG|I|EM|U|S|STRIKE|DEL|INS|FONT|SUB|SUP|MARK)$/;
+const keepText=()=>ed.textContent.replace(/\u200b/g,'');
+const keepMedia=()=>!!ed.querySelector('img,table,hr,video,audio,[data-mx]');
+function keepChainOf(node){
+  const ch=[];let n=node&&node.nodeType===3?node.parentNode:node;
+  while(n&&n!==ed&&ed.contains(n)){
+    if(n.nodeType===1&&KEEP_TAGS.test(n.tagName)&&!n.hasAttribute('data-mx')&&!n.hasAttribute('data-mk'))ch.unshift(n.cloneNode(false));
+    n=n.parentNode;
+  }
+  return ch;
+}
+function keepRealText(from,to){
+  const tw=document.createTreeWalker(from||ed,NodeFilter.SHOW_TEXT);
+  for(let n=tw.nextNode();n;n=tw.nextNode()){
+    if(to&&!to.intersectsNode(n))continue;
+    if(n.nodeValue.replace(/\u200b/g,''))return n;
+  }
+  return null;
+}
+ed.addEventListener('beforeinput',e=>{
+  KEEP.chain=null;
+  if(!/^delete/.test(e.inputType||'')||ed.classList.contains('manu')||keepMedia())return;
+  const s=getSelection();if(!s||!s.rangeCount||!ed.contains(s.anchorNode))return;
+  const r=s.getRangeAt(0),all=keepText().length;
+  let node=null;
+  if(!r.collapsed){if(r.toString().replace(/\u200b/g,'').length>=all&&all>0)node=keepRealText(ed,r)}
+  else if(all<=1){node=keepRealText(ed,null);if(!node){const tw=document.createTreeWalker(ed,NodeFilter.SHOW_TEXT);for(let n=tw.nextNode();n;n=tw.nextNode()){if(n.nodeValue.indexOf('\u200b')>=0&&n.parentElement!==ed&&n.parentElement.closest('span,b,i,u,s,font')){node=n;break}}}}
+  if(!node)return;
+  const ch=keepChainOf(node);
+  if(ch.length)KEEP.chain=ch;
+});
+ed.addEventListener('input',e=>{
+  const ch=KEEP.chain;KEEP.chain=null;
+  if(!ch||!/^delete/.test(e.inputType||'')||keepText().length||keepMedia())return;
+  try{
+    const s=getSelection();if(!s.rangeCount||!ed.contains(s.anchorNode))return;
+    let host=s.anchorNode;while(host&&host!==ed&&!(host.nodeType===1&&(host.tagName==='DIV'||host.tagName==='P')))host=host.parentNode;
+    if(!host)return;
+    if(host!==ed&&host.parentNode!==ed)return;
+    while(host.firstChild)host.removeChild(host.firstChild);
+    let top=null,cur=null;
+    ch.forEach(c=>{if(cur)cur.appendChild(c);else top=c;cur=c});
+    const tn=document.createTextNode('\u200b');cur.appendChild(tn);host.appendChild(top);
+    const nr=document.createRange();nr.setStart(tn,1);nr.collapse(true);s.removeAllRanges();s.addRange(nr);
+    updateEmpty();
+  }catch(err){}
+});
 ed.addEventListener('cut',e=>onCopyCut(e,true));
 /* ---------- 문단 서식: 번호·글머리·체크리스트·들여쓰기 (삼성 노트의 문단 서식과 같은 종류) ---------- */
 const PA_MAX=8;
