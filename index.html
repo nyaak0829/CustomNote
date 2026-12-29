@@ -687,6 +687,8 @@ mark.vadd{background:rgba(60,170,90,.28);color:inherit;border-radius:3px}
 .dialog h2{font-size:17px;margin-bottom:8px}
 .dialog p{margin:0 0 16px;color:var(--muted);font-size:14px;line-height:1.55}
 .dlg-btns{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
+.sheet-b:has(>.dlg-btns.fsticky){padding-bottom:0}
+.sheet-b>.dlg-btns.fsticky{position:sticky;bottom:0;z-index:5;margin:0 -16px;padding:10px 16px calc(env(safe-area-inset-bottom) + 12px);background:var(--surface);border-top:1px solid var(--line)}
 .sec-t{font-size:12px;font-weight:700;color:var(--muted);margin:0}
 .opt-list{display:flex;flex-direction:column;gap:8px}
 .opt{display:flex;align-items:stretch;border:1px solid var(--line);border-radius:3px;overflow:hidden;background:var(--surface)}
@@ -5251,7 +5253,7 @@ function folderForm(o){
       const aPaint=()=>aBtns.forEach(([k,x])=>{const on=(st.align||'left')===k;x.setAttribute('aria-checked',String(on));x.dataset.on=on?'true':'false'});
       aPaint();b.append(aSeg);
       /* 버튼 */
-      const row=mk('div','dlg-btns');
+      const row=mk('div','dlg-btns fsticky');
       const cancel=mk('button','btn ghost','취소'),okb=mk('button','btn primary',isNew?'만들기':'저장');
       cancel.type=okb.type='button';
       cancel.addEventListener('click',()=>{api.__go=1;api.close()});
@@ -11887,7 +11889,7 @@ window.addEventListener('popstate',ev=>{
 });
 
 /* ---------- 시트: 글꼴 ---------- */
-function promptText({title,value,placeholder,ok}){
+function promptText({title,value,placeholder,ok,extra}){
   return new Promise(res=>{
     Dlg.isOpen=true;
     const ov=mk('div','overlay');
@@ -11903,6 +11905,7 @@ function promptText({title,value,placeholder,ok}){
     cancel.addEventListener('click',()=>fin(null));
     okb.addEventListener('click',()=>fin(inp.value.trim()||null));
     inp.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();fin(inp.value.trim()||null)}});
+    if(extra){const xb=mk('button','btn danger',extra);xb.style.marginRight='auto';xb.addEventListener('click',()=>fin('\u0000extra'));row.append(xb)}
     row.append(cancel,okb);box.append(inp,row);ov.append(box);
     ov.addEventListener('pointerdown',e=>{if(e.target===ov)fin(null)});
     document.body.append(ov);
@@ -12744,26 +12747,19 @@ async function newPalGroup(kind){
   S.settings.palGroups.push(g);touchSettings();
   return g;
 }
-function showGroupMenu(g,done){
-  openSheet(g.name,api=>{
-    const b=api.body;
-    const rn=mk('button','btn menu-btn');rn.append(mk('span','','이름 바꾸기'),ico('chev'));
-    rn.addEventListener('click',async()=>{
-      const name=await promptText({title:'팔레트 이름',value:g.name,ok:'저장'});
-      if(name){g.name=name.slice(0,20);touchSettings();api.close();if(done)done()}
-    });
-    const del=mk('button','btn danger','팔레트 삭제');
-    del.addEventListener('click',async()=>{
-      const r=await dialog({title:'“'+g.name+'” 팔레트를 삭제할까요?',body:g.colors.length?'안에 있는 색 '+g.colors.length+'개는 지워지지 않고 “내 색”으로 옮겨져요.':'비어 있는 팔레트예요.',buttons:[{label:'취소',value:'no',kind:'ghost'},{label:'삭제',value:'yes',kind:'danger'}],cancel:'no'});
-      if(r!=='yes')return;
-      const mine=palArr(g.kind,'');
-      g.colors.forEach(c=>{if(!mine.includes(c)&&!(g.kind==='bg'&&NEW_BG.includes(c)))mine.push(c)});
-      S.settings.gone.push(g.id);
-      S.settings.palGroups=S.settings.palGroups.filter(x=>x.id!==g.id);
-      touchSettings();api.close();if(done)done();
-    });
-    b.append(rn,del);
-  });
+async function showGroupMenu(g,done){
+  const r=await promptText({title:'팔레트 이름',value:g.name,ok:'저장',extra:'팔레트 삭제'});
+  if(r==='\u0000extra'){
+    const q=await dialog({title:'“'+g.name+'” 팔레트를 삭제할까요?',body:g.colors.length?'안에 있는 색 '+g.colors.length+'개는 지워지지 않고 “내 색”으로 옮겨져요.':'비어 있는 팔레트예요.',buttons:[{label:'취소',value:'no',kind:'ghost'},{label:'삭제',value:'yes',kind:'danger'}],cancel:'no'});
+    if(q!=='yes')return;
+    const mine=palArr(g.kind,'');
+    g.colors.forEach(c=>{if(!mine.includes(c)&&!(g.kind==='bg'&&NEW_BG.includes(c)))mine.push(c)});
+    S.settings.gone.push(g.id);
+    S.settings.palGroups=S.settings.palGroups.filter(x=>x.id!==g.id);
+    touchSettings();if(done)done();
+    return;
+  }
+  if(r){g.name=r.slice(0,20);touchSettings();if(done)done()}
 }
 function targetSelect(kind,T){
   const groups=S.settings.palGroups.filter(g=>g.kind===kind);
@@ -13008,9 +13004,34 @@ function palBlocks(o){
   });
   return root;
 }
+/* 지금 커서·선택 글자의 색(색이 입혀진 글자일 때만). 색 관리 창의 색상환 시작 색으로 쓴다 */
+function curTextHex(){
+  try{
+    if(!E.note||E.read)return null;
+    const sl=getSelection();
+    if(!sl||!sl.rangeCount||!ed.contains(sl.anchorNode))return null;
+    let nd=sl.getRangeAt(0).collapsed?sl.anchorNode:sl.getRangeAt(0).startContainer;
+    if(nd&&nd.nodeType===3&&!sl.isCollapsed){
+      /* 선택이 줄 끝 빈 곳에서 시작하면 첫 글자가 있는 쪽 노드를 쓴다 */
+      const r0=sl.getRangeAt(0);
+      if(r0.startOffset>=(nd.nodeValue||'').length){const tw=document.createTreeWalker(ed,NodeFilter.SHOW_TEXT);tw.currentNode=nd;const nx=tw.nextNode();if(nx&&r0.intersectsNode(nx))nd=nx}
+    }
+    for(let el=nd&&nd.nodeType===3?nd.parentElement:nd;el&&el!==ed;el=el.parentElement){
+      let c=(el.style&&el.style.color)||'';
+      if(!c&&el.tagName==='FONT')c=el.getAttribute('color')||'';
+      if(!c)continue;
+      const rgb=rgbOf(c);
+      if(!rgb)continue;
+      if(rgb[0]===1&&rgb[1]===2&&rgb[2]===3)return null;
+      return '#'+rgb.map(v=>v.toString(16).padStart(2,'0')).join('');
+    }
+  }catch(e){}
+  return null;
+}
 function showPaletteSheet(){
+  const _ch=curTextHex();
   openSheet('글씨색 팔레트',api=>{
-    const T={pg:'',cur:null,hex:'#2c6fb7'};
+    const T={pg:'',cur:null,hex:_ch||'#2c6fb7'};
     const draw=()=>{
       const b=api.body;b.textContent='';
       const hexIn=mk('input');hexIn.type='text';hexIn.value=T.hex;hexIn.placeholder='#RRGGBB';hexIn.setAttribute('aria-label','색 코드');hexIn.autocomplete='off';hexIn.spellcheck=false;
@@ -13682,7 +13703,6 @@ function showSettingsSheet(){
       Backup.ui={st,mediaStatus,tog,boot,now,chk,mirror:stx,dot};
       colB.append(pn);
     }
-    colB.append(previousAccountBackupCard());
     /* 가져오기 */
     {
       const pn=card('가져오기');
@@ -13699,6 +13719,7 @@ function showSettingsSheet(){
       pn.append(mk('p','hint','그림·손글씨는 가져올 수 없어요'));
       colB.append(pn);
     }
+    colB.append(previousAccountBackupCard());
     body.append(grid);
     try{if(typeof GD!=='undefined'&&GD.render)GD.render()}catch(e){}
     try{if(typeof LocalBak!=='undefined'&&LocalBak.refresh)LocalBak.refresh()}catch(e){}
