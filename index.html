@@ -950,6 +950,7 @@ span.tcy.up{text-combine-upright:none;text-orientation:upright}
       <nav id="crumbs" class="crumbs" aria-label="폴더 위치" hidden></nav>
       <ul id="folderList" class="notes folders"></ul>
       <ul id="noteList" class="notes"></ul>
+      <div id="listPad" aria-hidden="true" style="height:0;overflow-anchor:none"></div>
       <p id="emptyMsg" class="empty-msg" hidden>아직 노트가 없어요.<br>아래에서 새 노트나 새 필사를 시작해 보세요.</p>
     </div>
     <div class="selbar" id="selBar" hidden>
@@ -1101,13 +1102,15 @@ const IC={
   folderLine:'<svg viewBox="0 0 24 24"><path d="M3.5 7a1.5 1.5 0 0 1 1.5-1.5h4l2 2.2h8A1.5 1.5 0 0 1 20.5 9.2V18a1.5 1.5 0 0 1-1.5 1.5H5A1.5 1.5 0 0 1 3.5 18z"/></svg>',
   grid:'<svg viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/></svg>'
 };
-function ico(n){const s=document.createElement('span');s.className='ico';s.innerHTML=IC[n]||'';return s}
+const ICO_C={};
+function ico(n){let p=ICO_C[n];if(!p){p=document.createElement('span');p.className='ico';p.innerHTML=IC[n]||'';ICO_C[n]=p}return p.cloneNode(true)}
 $$('[data-ico]').forEach(b=>b.prepend(ico(b.dataset.ico)));
 
 let toastTimer=0;
 function toast(msg){const t=$('#toast');t.textContent=msg;t.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove('show'),1900)}
-const fmtTime=d=>new Date(d).toLocaleTimeString('ko-KR',{hour:'numeric',minute:'2-digit'});
-const fmtDate=d=>new Date(d).toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'numeric',minute:'2-digit'});
+const _fmT=new Intl.DateTimeFormat('ko-KR',{hour:'numeric',minute:'2-digit'}),_fmD=new Intl.DateTimeFormat('ko-KR',{month:'numeric',day:'numeric',hour:'numeric',minute:'2-digit'});
+const fmtTime=d=>_fmT.format(new Date(d));
+const fmtDate=d=>_fmD.format(new Date(d));
 
 /* ---------- 기기 설정(이 기기에만) ---------- */
 const Prefs={paperRecent:[],driveOn:false,driveMediaOn:true,driveBootOn:true,nowMediaOn:true,driveLast:0,driveFolder:'',driveAppFolder:'',driveFontFolder:'',drivePaperImgFolder:'',driveNoteMediaFolder:'',driveAppHash:'',driveAppAt:0,driveMediaAt:0,size:16,sizeMig:0,zoom:100,zoomDef:100,szKeys:{dec:null,inc:null},lh:1.8,layout:'row',collapsed:[],nSort:'mod',nDir:'desc',nView:'list',fSort:'new',fDir:'desc'};
@@ -2792,10 +2795,19 @@ const Backup={
     let c=0xFFFFFFFF;for(let i=0;i<u8.length;i++)c=this.crcT[(c^u8[i])&255]^(c>>>8);
     return (c^0xFFFFFFFF)>>>0;
   },
+  async crcBlob(blob){
+    this.crcOf(new Uint8Array(0));
+    const T=this.crcT,CH=4194304;let c=0xFFFFFFFF;
+    for(let o=0;o<blob.size;o+=CH){
+      const u=new Uint8Array(await blob.slice(o,o+CH).arrayBuffer());
+      for(let i=0;i<u.length;i++)c=T[(c^u[i])&255]^(c>>>8);
+    }
+    return (c^0xFFFFFFFF)>>>0;
+  },
   zipEntries(list){
     const enc=new TextEncoder(),parts=[],cds=[];let off=0,cdSize=0;
     for(const e of list){
-      const nm=enc.encode(e.name),crc=this.crcOf(e.data),n=e.data.length;
+      const nm=enc.encode(e.name),crc=e.crc!=null?e.crc:this.crcOf(e.data),n=e.len!=null?e.len:e.data.length;
       const lh=new DataView(new ArrayBuffer(30));
       lh.setUint32(0,0x04034b50,true);lh.setUint16(4,20,true);lh.setUint16(6,0x0800,true);lh.setUint16(12,33,true);
       lh.setUint32(14,crc,true);lh.setUint32(18,n,true);lh.setUint32(22,n,true);lh.setUint16(26,nm.length,true);
@@ -2814,12 +2826,12 @@ const Backup={
     const enc=new TextEncoder(),T=x=>enc.encode(x);
     const H='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
     const xe=x=>String(x).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
-    const u8=new Uint8Array(await blob.arrayBuffer());
+    const crcB=await this.crcBlob(blob);
     const list=[
       {name:'[Content_Types].xml',data:T(H+'<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="'+ext+'" ContentType="application/octet-stream"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>')},
       {name:'_rels/.rels',data:T(H+'<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>')},
       {name:'word/document.xml',data:T(H+'<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body><w:p><w:r><w:t>'+xe(title)+'</w:t></w:r></w:p><w:p><w:r><w:t>필사 노트 글꼴 백업 파일이에요. 파일 이름 끝의 .docx를 .zip으로 바꿔 풀면 word/embeddings 폴더에 글꼴 파일이 있어요.</w:t></w:r></w:p></w:body></w:document>')},
-      {name:'word/embeddings/font.'+ext,data:u8}
+      {name:'word/embeddings/font.'+ext,data:blob,len:blob.size,crc:crcB}
     ];
     return this.zipEntries(list);
   },
@@ -4117,6 +4129,33 @@ const Backup={
   },
   /* 드라이브 '앱 파일/fonts' 폴더에서 이 기기에 없는 글꼴 파일을 내려받는다(원본·.docx 껍데기·조각 모두) */
   async unzipFont(blob){
+    try{
+      const sz=blob.size,tn=Math.min(sz,70000);
+      const tail=new Uint8Array(await blob.slice(sz-tn).arrayBuffer()),tv=new DataView(tail.buffer);
+      let e=tail.length-22;
+      while(e>=0&&tv.getUint32(e,true)!==0x06054b50)e--;
+      if(e>=0){
+        const n=tv.getUint16(e+10,true),cdSize=tv.getUint32(e+12,true),cdOff=tv.getUint32(e+16,true);
+        const cd=new Uint8Array(await blob.slice(cdOff,cdOff+cdSize).arrayBuffer()),cv=new DataView(cd.buffer);
+        let p=0;
+        for(let i=0;i<n;i++){
+          if(p+46>cd.length||cv.getUint32(p,true)!==0x02014b50)break;
+          const method=cv.getUint16(p+10,true),cs=cv.getUint32(p+20,true),nl=cv.getUint16(p+28,true),xl=cv.getUint16(p+30,true),cl=cv.getUint16(p+32,true),lo=cv.getUint32(p+42,true);
+          const name=new TextDecoder().decode(cd.subarray(p+46,p+46+nl));
+          p+=46+nl+xl+cl;
+          if(name.indexOf('word/embeddings/')!==0)continue;
+          const lh=new DataView(await blob.slice(lo,lo+30).arrayBuffer());
+          const st=lo+30+lh.getUint16(26,true)+lh.getUint16(28,true);
+          if(method===0)return blob.slice(st,st+cs);
+          if(method===8&&typeof DecompressionStream!=='undefined'){
+            const ds=blob.slice(st,st+cs).stream().pipeThrough(new DecompressionStream('deflate-raw'));
+            return await new Response(ds).blob();
+          }
+          return null;
+        }
+        return null;
+      }
+    }catch(x){}
     const u=new Uint8Array(await blob.arrayBuffer()),dv=new DataView(u.buffer);
     let e=u.length-22;
     while(e>=0&&dv.getUint32(e,true)!==0x06054b50)e--;
@@ -4826,11 +4865,40 @@ function htmlToText(html){
   })(doc.body);
   return out.replace(/\u200b/g,'').replace(/\u00a0/g,' ').replace(/\n{3,}/g,'\n\n').trim();
 }
-const previewOf=(n,len)=>htmlToText(n.html||'').replace(/\s+/g,' ').slice(0,len||100);
+const PVO=new Map();
+const previewOf=(n,len)=>{
+  len=len||100;const html=String(n.html||'');
+  const k=n.id?n.id+'|'+(n.updatedAt||0)+'|'+html.length+'|'+len:'';
+  if(k){const c=PVO.get(k);if(c!=null)return c}
+  const cap=len>2000?html.length:Math.min(html.length,Math.max(40000,len*20));
+  let cut=len>2000?cap:Math.min(cap,Math.max(2400,len*14)),r='';
+  for(;;){
+    r=htmlToText(html.slice(0,cut)).replace(/\s+/g,' ');
+    if(cut>=cap||r.length>=len+40)break;
+    cut=Math.min(cap,cut*4);
+  }
+  r=r.slice(0,len);
+  if(k){if(PVO.size>6000)PVO.clear();PVO.set(k,r)}
+  return r;
+};
+/* 앞에서 글자가 need자 쯤 나올 때까지만 잘라 온다 (태그는 글자로 세지 않음, 최대 cap자) */
+function pvHead(html,need,cap){
+  const lim=Math.min(html.length,cap);
+  if(lim<=need)return html.slice(0,lim);
+  const s=lim<html.length?html.slice(0,lim):html,re=/<[^>]*>|[^<]+/g;
+  let m,t=0,end=0;
+  while((m=re.exec(s))){
+    end=re.lastIndex;
+    if(m[0].charCodeAt(0)!==60){t+=m[0].replace(/\s+/g,' ').length;if(t>=need)break}
+  }
+  return end<lim&&t>=need?s.slice(0,end):s;
+}
 /* 목록 미리보기: 글꼴이 부분 적용된 노트는 글꼴별로 나눠서 채운다 */
 function richPrevFill(el,n,len){
   len=len||100;
-  const src=sanitize((n.html||'').slice(0,6000));
+  const raw0=pvHead(n.html||'',len*2+60,6000);
+  if(raw0.indexOf('data-f=')<0){el.textContent=previewOf(n,len)||' ';return false}
+  const src=sanitize(raw0);
   if(src.indexOf('data-f=')<0){el.textContent=previewOf(n,len)||' ';return false}
   const box=document.createElement('div');box.innerHTML=src;
   const BLK=/^(DIV|P|LI|UL|OL|H[1-6]|BLOCKQUOTE|TABLE|TR|PRE)$/;
@@ -5354,6 +5422,7 @@ const noteName=n=>{
   if(!NC.map||Date.now()-NC.t>40){NC.map=untitledMap();NC.t=Date.now()}
   return NC.map.get(n.id)||date8(n.createdAt||n.updatedAt);
 };
+const NCOL=new Intl.Collator('ko',{numeric:true});
 function sortedNotes(list){
   NC.map=null;
   const k=Prefs.nSort,d=Prefs.nDir==='asc'?1:-1,a=list.slice();
@@ -5365,7 +5434,7 @@ function sortedNotes(list){
       return ox-oy||(y.createdAt||0)-(x.createdAt||0);
     });
   }
-  if(k==='name')a.sort((x,y)=>d*noteName(x).localeCompare(noteName(y),'ko',{numeric:true})||(editedOf(y)-editedOf(x)));
+  if(k==='name')a.sort((x,y)=>d*NCOL.compare(noteName(x),noteName(y))||(editedOf(y)-editedOf(x)));
   else if(k==='new')a.sort((x,y)=>d*((x.createdAt||0)-(y.createdAt||0))||(editedOf(y)-editedOf(x)));
   else a.sort((x,y)=>d*(editedOf(x)-editedOf(y))||((y.createdAt||0)-(x.createdAt||0)));
   return a;
@@ -5606,12 +5675,16 @@ function styleNotePv(el,n){
 const isUnfiled=n=>!(n.folderIds||[]).some(fById);
 /* 검색: 제목·내용·폴더 이름에서 찾는다. 검색 중에는 폴더와 상관없이 모든 노트에서 찾는다 */
 const SQ={cache:new Map()};
+function htmlToTextFast(h){
+  if(h.indexOf('data-mx')>=0||h.indexOf('<hr')>=0||h.indexOf('<t')>=0||h.indexOf('<img')>=0||h.indexOf('<li')>=0)return htmlToText(h);
+  return h.replace(/<br\s*\/?>/gi,'\n').replace(/<\/(div|p|h[1-6]|blockquote|pre)>/gi,'\n').replace(/<[^>]*>/g,'').replace(/&nbsp;/g,' ').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/&#39;/g,"'").replace(/&amp;/g,'&');
+}
 function srchText(n){
   const k=n.id+'|'+(n.updatedAt||0)+'|'+(n.title||'').length;
   let t=SQ.cache.get(k);
   if(t==null){
-    if(SQ.cache.size>3000)SQ.cache.clear();
-    let body='';try{body=htmlToText(n.html||'')}catch(e){}
+    if(SQ.cache.size>Math.max(4000,S.notes.size*1.5))SQ.cache.clear();
+    let body='';try{body=htmlToTextFast(n.html||'')}catch(e){}
     t=((n.title||'')+'\n'+body).toLowerCase();SQ.cache.set(k,t);
   }
   return t;
@@ -5798,13 +5871,62 @@ function noteBarColor(n,view,memo){
 }
 let RLK=null;
 /* 동기화 등으로 목록이 다시 그려져도 보던 위치는 그대로 둔다 (같은 폴더·검색·정렬·보기일 때) */
+let LR={items:[],pos:0,build:null,cards:false,t:0};
+const listOrder=()=>new Map(LR.items.map((n,i)=>[n.id,i]));
+function listPad(){
+  const pad=document.getElementById('listPad'),ul=document.getElementById('noteList');if(!pad||!ul)return;
+  const rem=LR.items.length-LR.pos,shown=ul.children.length;
+  if(rem<=0||!shown){pad.style.height='0px';return}
+  const avg=ul.offsetHeight/shown;
+  pad.style.height=Math.round(rem*avg)+'px';
+}
+function listMore(k){
+  const ul=document.getElementById('noteList');if(!ul||!LR.build)return 0;
+  let c=0;const fresh=[];
+  while(LR.pos<LR.items.length&&c<k){
+    let li=null;try{li=LR.build(LR.items[LR.pos])}catch(e){console.error(e)}
+    LR.pos++;if(!li)continue;
+    ul.append(li);fresh.push(li);c++;
+  }
+  if(c){
+    try{fresh.forEach(li=>{const p=li.querySelector('.note-prev.pv');if(p)markSizeSync(p)})}catch(e){}
+    if(L.sel)fresh.forEach(li=>{const on=L.sel.has(li.dataset.id);li.dataset.sel=String(on);const ch=li.querySelector('.chk');if(ch)ch.textContent=on?'✓':''});
+    if(LR.cards)requestAnimationFrame(()=>{try{pvFlowAll(fresh)}catch(e){}});
+  }
+  listPad();
+  return c;
+}
+function listBottom(sc){
+  const pad=document.getElementById('listPad');if(!pad)return 1e9;
+  return pad.getBoundingClientRect().top-sc.getBoundingClientRect().top+sc.scrollTop;
+}
+function listFillTo(sc,y){
+  if(!sc.clientHeight)return;
+  let guard=0;
+  while(LR.pos<LR.items.length&&listBottom(sc)<y&&guard++<200)listMore(30);
+}
+function listAll(){while(LR.pos<LR.items.length)listMore(300)}
+function listCheck(){
+  if(!LR.build||LR.pos>=LR.items.length)return;
+  const sc=document.querySelector('.list-wrap');if(!sc||!sc.clientHeight)return;
+  if(listBottom(sc)<sc.scrollTop+sc.clientHeight+1400){listMore(LR.cards?6:20);listKick()}
+}
+function listKick(){
+  if(LR.t)return;
+  LR.t=requestAnimationFrame(()=>{LR.t=0;try{listCheck()}catch(e){console.error(e)}});
+}
+function listIdle(g){
+  if(LR!==g||LR.pos>=LR.items.length)return;
+  listMore(40);setTimeout(()=>listIdle(g),40);
+}
+{const sc=document.querySelector('.list-wrap');if(sc){sc.addEventListener('scroll',listKick,{passive:true});try{new ResizeObserver(()=>listKick()).observe(sc)}catch(e){}}}
 function renderList(){
   const sc=document.querySelector('.list-wrap');
   const kf=()=>[L.folder||'',L.unf?1:0,(L.q||'').trim(),Prefs.nView,Prefs.nSort,Prefs.nDir].join('|');
   const t=sc?sc.scrollTop:0,same=RLK===kf();
   try{renderList0()}finally{
     RLK=kf();
-    if(sc&&same&&t>2&&sc.scrollTop<t-2){sc.scrollTop=t}
+    if(sc&&same&&t>2){try{listFillTo(sc,t+sc.clientHeight+400)}catch(e){}if(sc.scrollTop<t-2)sc.scrollTop=t}
   }
 }
 function renderList0(){
@@ -5864,7 +5986,7 @@ function renderList0(){
   em.hidden=items.length>0||subs.length>0;
   em.innerHTML=(L.q&&L.q.trim())?'“'+escH(L.q.trim())+'”에 맞는 노트가 없어요.':L.unf?'미분류 노트가 없어요.<br>폴더에 넣지 않은 노트가 여기에 모여요.':L.folder?'이 폴더는 비어 있어요.<br>노트를 길게 눌러(마우스는 우클릭) 선택한 뒤 폴더로 끌어다 놓거나, 노트의 폴더 버튼으로 넣을 수 있어요.':'아직 노트가 없어요.<br>아래에서 새 노트나 새 필사를 시작해 보세요.';
   const barView=L.folder?descIds(L.folder):null,barMemo=new Map();
-  for(const n of items){
+  const buildRow=n=>{
     const li=mk('li','note'+(cards?' card':''));li.dataset.id=n.id;
     {
       const bc=noteBarColor(n,barView,barMemo);
@@ -5886,7 +6008,7 @@ function renderList0(){
     let pv;
     if(cards){
       pv=mk('div','note-prev pv');
-      pv.innerHTML=sanitize(pxFixHtml((n.html||'').slice(0,2500)))||' ';
+      pv.innerHTML=sanitize(pxFixHtml(pvHead(n.html||'',900,2500)))||' ';
       try{styleNotePv(pv,n)}catch(e){}
       try{mxPvFill(pv,3)}catch(e){}
     }else{
@@ -5911,16 +6033,19 @@ function renderList0(){
       if(r==='yes'){deleteNote(n);renderList();toast('휴지통으로 옮겼어요')}
     });
     li.append(fb,del);
-    ul.append(li);
-  }
-  try{$$('.note-prev.pv').forEach(p=>markSizeSync(p))}catch(e){}
+    return li;
+  };
+  if(LR.t){cancelAnimationFrame(LR.t)}
+  LR={items,pos:0,build:buildRow,cards,t:0};
+  listMore(cards?8:28);
+  {const sc0=document.querySelector('.list-wrap');if(sc0&&sc0.clientHeight){const ah=cards?500:1400,st=cards?4:20;let g=0;while(LR.pos<LR.items.length&&listBottom(sc0)<sc0.scrollTop+sc0.clientHeight+ah&&g++<50)listMore(st);if(cards)listKick()}}
   updateViewBar();
   refreshSel();
-  if(cards)requestAnimationFrame(()=>{try{pvFlowAll()}catch(e){}});
+  if(Prefs.nSort==='manual'){const g0=LR;setTimeout(()=>listIdle(g0),400)}
 }
 /* 카드 미리보기에서도 표·구분선 뒤의 글줄이 줄 무늬에 맞도록 높이를 칸 간격의 배수로 */
-function pvFlowAll(){
-  document.querySelectorAll('#noteList .note-prev.pv[data-pvgap]').forEach(el=>{
+function pvFlowAll(only){
+  (only?only.map(li=>li.querySelector('.note-prev.pv[data-pvgap]')).filter(Boolean):Array.from(document.querySelectorAll('#noteList .note-prev.pv[data-pvgap]'))).forEach(el=>{
     const step=parseFloat(el.dataset.pvgap)||0;if(!(step>0))return;
     el.style.setProperty('--pvstep',step+'px');
     const r0=el.getBoundingClientRect();const sc=el.offsetWidth?r0.width/el.offsetWidth:1;
@@ -6457,13 +6582,19 @@ function probePitch(id,sz,lineCss){
   d.remove();
   return t;
 }
+var PB_C=new Map();
+try{document.fonts.addEventListener('loadingdone',()=>PB_C.clear())}catch(e){}
 function probeBaseline(id,sz,linePx){
+  const ck=id+'|'+sz+'|'+linePx;
+  if(PB_C.has(ck))return PB_C.get(ck);
   const d=document.createElement('div');
   d.style.cssText='position:absolute;left:-9999px;top:0;width:400px;visibility:hidden;white-space:pre;font-family:'+fontCSS(id)+';font-size:'+sz+'px;line-height:'+linePx+'px';
   d.innerHTML='가Hg<span style="display:inline-block;width:0;height:0"></span>';
   document.body.append(d);
   const y=d.lastChild.getBoundingClientRect().bottom-d.getBoundingClientRect().top;
   d.remove();
+  if(PB_C.size>400)PB_C.clear();
+  PB_C.set(ck,y);
   return y;
 }
 const PImg={
@@ -6794,9 +6925,13 @@ function manuOverlay(src,ov,cell,vv,ZZ,pvPitch){
     if(colRl){const k=Math.round((colW-padPr-cx)/colP-.5);return colW-padPr-(k+1)*colP+colH}
     const k=Math.round((cx-padPl)/colP-.5);return padPl+k*colP+colH;
   };
+  const pvH=isPv?(ed.clientHeight||160):0;
+  let pvLeft=isPv?Math.ceil((vv?((colW/colP)+2)*((pvH/cell)+2):((pvH/colP)+2)*((colW/cell)+2))*1.25)+60:1e9;
   const tw=document.createTreeWalker(ed,NodeFilter.SHOW_TEXT);
   while(tw.nextNode()){
     const tn=tw.currentNode,txt=tn.nodeValue,arr=[];
+    if(pvLeft<=0){pos.set(tn,arr);continue}
+    pvLeft-=txt.length;
     if(vv&&tn.parentElement&&tn.parentElement.classList.contains('tcy')){
       rg.selectNodeContents(tn);const r0=rg.getBoundingClientRect();
       pos.set(tn,r0&&r0.height>0?{tcy:true,x:snapX(((r0.left+r0.right)/2-er.left)/ZZ),y:((r0.top+r0.bottom)/2-er.top)/ZZ-cell/2,w:cell}:[]);
@@ -8622,7 +8757,10 @@ const SZ_MIN=4,SZ_MAX=200,SZ_STEP=1;
 const fmtPt=v=>{const r=Math.round(v*10)/10;return String(r%1===0?r:r.toFixed(1))};
 /* 기기(글자 크기 설정 등)가 글자를 일정 비율로 줄이거나 키우면 계산된 크기가 지정한 값과 달라진다. 100px짜리 기준 글자로 그 비율을 재서 pt 표시와 복사에 반영한다 */
 /* 기기 글꼴 배율이 px 줄 높이도 같이 바꾸는 경우의 배율(보통 글자 배율과 같다) */
+var DS_V=0,DS_T=0,LK_V=0,LK_T=0;
+try{addEventListener('resize',()=>{DS_V=0;LK_V=0})}catch(e){}
 function lhK(){
+  if(LK_V&&performance.now()-LK_T<1500)return LK_V;
   let p=document.getElementById('lhProbe');
   if(!p){
     p=document.createElement('div');p.id='lhProbe';p.setAttribute('aria-hidden','true');
@@ -8630,9 +8768,11 @@ function lhK(){
     p.textContent='x';document.body.appendChild(p);
   }
   const f=p.getBoundingClientRect().height/100;
-  return f>0.5&&f<2?f:1;
+  LK_V=f>0.5&&f<2?f:1;LK_T=performance.now();
+  return LK_V;
 }
 function devScale(){
+  if(DS_V&&performance.now()-DS_T<1500)return DS_V;
   let p=document.getElementById('szProbe');
   if(!p){
     p=document.createElement('span');p.id='szProbe';p.setAttribute('aria-hidden','true');
@@ -8640,7 +8780,8 @@ function devScale(){
     p.textContent='x';document.body.appendChild(p);
   }
   const f=parseFloat(getComputedStyle(p).fontSize)/100;
-  return f>0.5&&f<2?f:1;
+  DS_V=f>0.5&&f<2?f:1;DS_T=performance.now();
+  return DS_V;
 }
 /* 원고지에서는 편집 글자 크기가 칸 크기(정수 px)로 고정돼서 계산된 값이 고른 크기와 달라진다. 고른 크기(글자에 준 pt, 없으면 노트·글꼴 기본 크기)를 그대로 돌려준다 */
 function logicalSizePt(el){
@@ -13759,7 +13900,7 @@ function showSourceSheet(){
       const b=api.body;b.textContent='';
       const back=mk('button','btn ghost','‹ 뒤로');back.addEventListener('click',home);
       b.append(back);
-      const items=Array.from(S.notes.values()).filter(n=>!n.deleted&&(!E.note||n.id!==E.note.id)&&htmlToText(n.html||'')).sort((a,c)=>(c.updatedAt||0)-(a.updatedAt||0));
+      const items=Array.from(S.notes.values()).filter(n=>!n.deleted&&(!E.note||n.id!==E.note.id)&&htmlToTextFast(n.html||'')).sort((a,c)=>(c.updatedAt||0)-(a.updatedAt||0));
       if(!items.length){b.append(mk('p','hint','가져올 수 있는 노트가 없어요.'));return}
       const qi=mk('input','pick-q');qi.type='search';qi.placeholder='제목·내용으로 노트 찾기';qi.setAttribute('aria-label','노트 검색');qi.autocomplete='off';qi.spellcheck=false;
       b.append(qi);
@@ -13773,7 +13914,7 @@ function showSourceSheet(){
       });
       items.forEach(n=>{
         const row=mk('div','opt');const m=mk('button','opt-main');
-        rows.push({row,t:((noteName(n)||'')+'\n'+(htmlToText(n.html||'')||'')).toLowerCase()});
+        rows.push({row,t:((noteName(n)||'')+'\n'+srchText(n)).toLowerCase()});
         m.append(mk('span','opt-name',noteName(n)),mk('span','note-prev',previewOf(n)));
         m.addEventListener('click',()=>{
           if(copy){if(setSource(htmlToText(n.html||'')))api.close();return}
@@ -15016,6 +15157,44 @@ function mxThumb(id){
 const mxPlayBadge=()=>{const b=mk('span','mxpvp');b.innerHTML=MXI.play;return b};
 function mxPvPhoto(img,id){MX.url(id).then(u=>{if(u&&img.isConnected!==false)img.src=u})}
 /* 카드 미리보기 안의 미디어 표식을 작은 모양으로 바꾼다 */
+/* 목록·카드 미리보기용 작은 사진 (메모리에만 두고 필요할 때 한 번 만든다) */
+const MXTH={mem:new Map(),run:0,wait:[],MAX:300,PX:360};
+function mxThumbUrl(id){
+  const hit=MXTH.mem.get(id);
+  if(hit){MXTH.mem.delete(id);MXTH.mem.set(id,hit);return Promise.resolve(hit)}
+  return new Promise(res=>{MXTH.wait.push({id,res});mxThumbPump()});
+}
+function mxThumbPump(){
+  while(MXTH.run<2&&MXTH.wait.length){
+    const it=MXTH.wait.shift();MXTH.run++;
+    mxThumbMake(it.id).catch(()=>null).then(u=>{MXTH.run--;it.res(u);mxThumbPump()});
+  }
+}
+async function mxThumbMake(id){
+  const hit=MXTH.mem.get(id);if(hit)return hit;
+  const b=await MX.blob(id);if(!b||!b.size)return null;
+  const m=MX.reg(id),ty=String(b.type||(m&&m.type)||'');
+  if(b.size<150000||/gif|svg/i.test(ty)||typeof createImageBitmap!=='function')return await MX.url(id);
+  let bm=null,u=null;
+  try{
+    if(m&&m.w>0&&m.h>0){
+      const k=Math.min(1,MXTH.PX/Math.max(m.w,m.h));
+      bm=await createImageBitmap(b,{imageOrientation:'from-image',resizeWidth:Math.max(1,Math.round(m.w*k)),resizeHeight:Math.max(1,Math.round(m.h*k)),resizeQuality:'medium'});
+    }else bm=await createImageBitmap(b,{imageOrientation:'from-image'});
+    const k2=Math.min(1,MXTH.PX*1.05/Math.max(bm.width,bm.height));
+    const cw=Math.max(1,Math.round(bm.width*k2)),ch=Math.max(1,Math.round(bm.height*k2));
+    const cv=document.createElement('canvas');cv.width=cw;cv.height=ch;cv.getContext('2d').drawImage(bm,0,0,cw,ch);
+    try{bm.close()}catch(e){}bm=null;
+    const png=/png/i.test(ty);
+    const tb=await new Promise(r=>cv.toBlob(r,png?'image/png':'image/jpeg',.82));
+    cv.width=cv.height=1;
+    if(!tb||!tb.size)return await MX.url(id);
+    u=URL.createObjectURL(tb);
+  }catch(e){try{if(bm)bm.close()}catch(x){}return await MX.url(id)}
+  MXTH.mem.set(id,u);
+  if(MXTH.mem.size>MXTH.MAX){const k=MXTH.mem.keys().next().value;const old=MXTH.mem.get(k);MXTH.mem.delete(k);setTimeout(()=>{try{URL.revokeObjectURL(old)}catch(e){}},4000)}
+  return u;
+}
 function mxPvFill(root,max){
   max=max||3;
   const row=mk('div','mxpvrow'),rest=[];
@@ -15029,7 +15208,7 @@ function mxPvFill(root,max){
       const ph=()=>{const x=mk('span','mxpvph');x.innerHTML=k==='i'?MXI.img:MXI.vid;return x};
       if(k==='i'){
         const im=new Image();im.alt='';im.decoding='async';sp.append(im);
-        MX.url(id).then(u=>{if(u)im.src=u;else{im.replaceWith(ph())}});
+        mxThumbUrl(id).then(u=>{if(u)im.src=u;else{im.replaceWith(ph())}});
       }else{
         const holder=ph();sp.append(holder,mxPlayBadge());
         mxThumb(id).then(t=>{if(!t||!holder.isConnected)return;const im=new Image();im.alt='';im.src=t;holder.replaceWith(im)});
@@ -15068,7 +15247,7 @@ function mxPvStrip(n,pv){
     if(it.k==='i'||it.k==='v'){
       const b=mk('span','mxsi');
       if(it.k==='v'){const ph=mk('span','mxvph');b.append(ph,mxPlayBadge());mxThumb(it.id).then(t=>{if(!t||!ph.isConnected)return;const im=new Image();im.alt='';im.src=t;ph.replaceWith(im)})}
-      else{const im=new Image();im.alt='';im.decoding='async';b.append(im);MX.url(it.id).then(u=>{if(u)im.src=u;else{im.remove();b.innerHTML=MXI.img;b.lastChild.style.cssText='width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.7'}})}
+      else{const im=new Image();im.alt='';im.decoding='async';b.append(im);mxThumbUrl(it.id).then(u=>{if(u)im.src=u;else{im.remove();b.innerHTML=MXI.img;b.lastChild.style.cssText='width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.7'}})}
       row.append(b);
     }else{
       const c=mk('span','mxsc'+(it.k==='f'?' mxscf':'')),ic=mk('span','mxsl');
@@ -15212,9 +15391,10 @@ Object.assign(Backup,{
       }catch(e){if(this.fatal(e)||(e&&e.code==='expired'))throw e;console.error(e);blob=null}
       if(!blob||!blob.size){out.miss++;continue}
       try{
-        const nb=new Blob([await blob.arrayBuffer()],{type:m.type||blob.type||'application/octet-stream'});
+        const nb=blob.slice(0,blob.size,m.type||blob.type||'application/octet-stream');
         await Local.put('fonts',{id:MX.key(m.id),name:m.name,blob:nb});
         const u=MX.urls.get(m.id);if(u){try{URL.revokeObjectURL(u)}catch(e){}MX.urls.delete(m.id)}
+        MXTH.mem.delete(m.id);
         out.got++;
       }catch(e){out.miss++}
     }
@@ -15488,7 +15668,8 @@ makeDnd($('.list-wrap'),{
     const id=el.dataset.id;
     if(how==='long'){if(!L.sel)L.sel=new Set();L.sel.add(id);refreshSel()}
     const ids=(L.sel&&L.sel.has(id))?Array.from(L.sel):[id];
-    const order=new Map(Array.from($('#noteList').children).map((li,i)=>[li.dataset.id,i]));
+    if(Prefs.nSort==='manual')listAll();
+    const order=listOrder();
     ids.sort((a,b)=>(order.has(a)?order.get(a):1e9)-(order.has(b)?order.get(b):1e9));
     const els=ids.map(i=>$('#noteList>li.note[data-id="'+i+'"]')).filter(Boolean);
     return{kind:'note',ids,els};
@@ -15518,7 +15699,7 @@ makeDnd($('.list-wrap'),{
 $('#selMove').addEventListener('click',()=>{if(L.sel&&L.sel.size)showFolderPicker(Array.from(L.sel))});
 $('#selDup').addEventListener('click',()=>{
   if(!L.sel||!L.sel.size)return;
-  const ids=Array.from(L.sel),order=new Map(Array.from($('#noteList').children).map((li,i)=>[li.dataset.id,i]));
+  const ids=Array.from(L.sel),order=listOrder();
   ids.sort((a,b)=>(order.has(a)?order.get(a):1e9)-(order.has(b)?order.get(b):1e9));
   let cnt=0,t=Date.now();
   ids.forEach(id=>{
