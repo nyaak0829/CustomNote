@@ -5493,11 +5493,11 @@ function styleNotePv(el,n){
   let linePx=sz*lhf;
   if(snap){let k=Math.max(1,Math.round(linePx/gap));while(k*gap<sz*1.15)k++;linePx=k*gap}
   const s=pvv?Math.max(PVS,13/sz):PVS,szS=sz*s,gapS=gap*s,lpS=linePx*s;
-  el.style.setProperty('--pvs',String(s));
+  el.style.setProperty('--pvs',String(s/devScale()));
   el.style.fontFamily=fontCSS(id,lmN(n));
   el.style.writingMode=pvv?(p.dir==='rl'?'vertical-rl':'vertical-lr'):'';
   el.style.textOrientation=pvv?'upright':'';
-  el.style.fontSize=szS+'px';
+  el.style.fontSize=(szS/devScale())+'px';
   el.style.setProperty('--note-size',sz+'px');
   el.style.lineHeight=snap?lpS+'px':String(lhf);
   if(snap){el.classList.add('snap');el.style.setProperty('--pvlh',lpS+'px')}
@@ -5506,7 +5506,7 @@ function styleNotePv(el,n){
   const imgs=[],sizes=[],poss=[],reps=[];
   if(p.tpl!=='none'){
     const pad=6;
-    let base=probeBaseline(id,szS,lpS);
+    let base=probeBaseline(id,szS/devScale(),lpS);
     if(!(base>0)){const m=fontMetrics(id,szS);base=(lpS-(m.a+m.d))/2+m.a}
     const off=(((pad+base+5*s)%gapS)+gapS)%gapS;
     const hx=p.lc||(dark?'#ffffff':'#283755');
@@ -6815,7 +6815,7 @@ function pvManu(el,n,p,sz,id,tries){
     const gap=Math.round(cell*p.mgap/100/2)*2,pitch=cell+gap;
     const edCell=Math.max(8,Math.floor((refW-1)/colsO)),r=cell/edCell;
     el.style.setProperty('--m-cell',cell+'px');el.style.setProperty('--m-fs',mfs(cell));el.style.setProperty('--m-pitch',pitch+'px');
-    el.style.setProperty('--m-ind',(p.mind?cell:0)+'px');el.style.setProperty('--pvs',String(r));
+    el.style.setProperty('--m-ind',(p.mind?cell:0)+'px');el.style.setProperty('--pvs',String(r/devScale()));
     el.style.paddingRight=Math.max(0,W-padL-cols*cell-1)+'px';
     el.classList.add('pvmanu');
     if(!el.dataset.mbg){
@@ -6834,7 +6834,7 @@ function pvManu(el,n,p,sz,id,tries){
     let ov=el.querySelector(':scope>.mcov');
     if(!ov){ov=document.createElement('div');ov.className='mcov';ov.setAttribute('aria-hidden','true')}
     ov.style.setProperty('--m-cell',cell+'px');
-    ov.style.fontFamily=fontCSS(id,lmN(n));ov.style.fontSize=(cell*.72)+'px';ov.style.color=ink;
+    ov.style.fontFamily=fontCSS(id,lmN(n));ov.style.fontSize=(cell*.72/devScale())+'px';ov.style.color=ink;
     ov.style.webkitTextFillColor=ink;
     manuOverlay(el,ov,cell,false,1,pitch);
   };
@@ -6863,7 +6863,7 @@ function pvManuV(el,n,p,sz,id,tries){
     const edCell=Math.max(8,Math.floor((refH-1)/colsO)),r=cell/edCell;
     el.style.padding='0 '+padS+'px '+Math.max(0,H-(cols*cell+1))+'px '+padS+'px';
     el.style.setProperty('--m-cell',cell+'px');el.style.setProperty('--m-fs',mfs(cell));el.style.setProperty('--m-pitch',pitch+'px');
-    el.style.setProperty('--m-ind',(p.mind?cell:0)+'px');el.style.setProperty('--pvs',String(r));
+    el.style.setProperty('--m-ind',(p.mind?cell:0)+'px');el.style.setProperty('--pvs',String(r/devScale()));
     el.classList.add('pvmanu','pvv');
     if(!el.dataset.mbg){
       const dark=bgIsDark(p.bg);
@@ -6883,7 +6883,7 @@ function pvManuV(el,n,p,sz,id,tries){
     if(!ov){ov=document.createElement('div');ov.className='mcov v';ov.setAttribute('aria-hidden','true')}
     ov.classList.add('v');
     ov.style.setProperty('--m-cell',cell+'px');
-    ov.style.fontSize=(cell*.72)+'px';ov.style.color=ink;
+    ov.style.fontSize=(cell*.72/devScale())+'px';ov.style.color=ink;
     ov.style.webkitTextFillColor=ink;
     const sv=VDIR;VDIR=p.dir;
     try{ov.style.fontFamily=fontCSSV(id,lmN(n));manuOverlay(el,ov,cell,true,1,pitch)}finally{VDIR=sv}
