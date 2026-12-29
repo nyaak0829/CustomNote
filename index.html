@@ -6725,6 +6725,7 @@ function manuOverlay(src,ov,cell,vv,ZZ,pvPitch){
   const rg=document.createRange(),pos=new Map();
   /* 세로쓰기: 브라우저(WebKit 등)마다 글자 상자의 가로 위치가 달라서, 가장 가까운 줄(칸 열)에 맞춰 x를 정한다 */
   const isPv=pvPitch>0,colW=ed.offsetWidth,colP=isPv?pvPitch:(MANU.pitch||cell),colH=(colP-cell)/2,colRl=VDIR==='rl';
+  const pvCs=isPv?getComputedStyle(ed):null,padPr=pvCs?(parseFloat(pvCs.paddingRight)||0):0,padPl=pvCs?(parseFloat(pvCs.paddingLeft)||0):0;   /* 카드 미리보기는 좌우에 여백이 있어서, 칸 열은 그 안쪽 가장자리에서 센다 */
   const snapX=cx=>{
     if(!(colP>0))return cx-cell/2;
     if(!isPv&&PG.on&&PG.v){
@@ -6735,8 +6736,8 @@ function manuOverlay(src,ov,cell,vv,ZZ,pvPitch){
       const j=Math.max(0,Math.min(rows-1,Math.floor((d-o-pk*per)/colP)));
       return colRl?(colW-o-pk*per-j*colP-colP+colH):(o+pk*per+j*colP+colH);
     }
-    if(colRl){const k=Math.round((colW-cx)/colP-.5);return colW-(k+1)*colP+colH}
-    const k=Math.round(cx/colP-.5);return k*colP+colH;
+    if(colRl){const k=Math.round((colW-padPr-cx)/colP-.5);return colW-padPr-(k+1)*colP+colH}
+    const k=Math.round((cx-padPl)/colP-.5);return padPl+k*colP+colH;
   };
   const tw=document.createTreeWalker(ed,NodeFilter.SHOW_TEXT);
   while(tw.nextNode()){
