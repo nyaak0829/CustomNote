@@ -1171,6 +1171,7 @@ const fixSettings=s=>{
   s.themePalette=Array.from(new Set((Array.isArray(s.themePalette)?s.themePalette:[]).filter(c=>/^#[0-9a-f]{6}$/i.test(c||'')).map(c=>c.toLowerCase()))).slice(0,40);
   s.palGroups=(Array.isArray(s.palGroups)?s.palGroups:[]).filter(g=>g&&typeof g.id==='string'&&typeof g.name==='string'&&(g.kind==='text'||g.kind==='bg')).slice(0,40).map(g=>({id:g.id,kind:g.kind,name:g.name.slice(0,20),off:!!g.off,colors:(Array.isArray(g.colors)?g.colors:[]).filter(c=>/^#[0-9a-f]{6}$/i.test(c||'')).map(c=>c.toLowerCase()).slice(0,30)}));
   s.gone=(Array.isArray(s.gone)?s.gone:[]).filter(x=>typeof x==='string').slice(-400);
+  {const pd=(s.palDel&&typeof s.palDel==='object'&&!Array.isArray(s.palDel))?s.palDel:{},o={};Object.keys(pd).filter(k=>/^(palette|bgPalette|linePalette|g:[^:]+):#[0-9a-f]{6}$/i.test(k)&&typeof pd[k]==='number'&&isFinite(pd[k])).sort((x,y)=>pd[x]-pd[y]).slice(-400).forEach(k=>{o[k]=pd[k]});s.palDel=o}
   {
     const src=(s.langFonts&&typeof s.langFonts==='object')?s.langFonts:{},lf={};
     Object.keys(src).forEach(k=>{if(/^[a-z]{2,4}$/.test(k)&&typeof src[k]==='string'&&src[k]&&src[k].length<80)lf[k]=src[k]});
@@ -1665,15 +1666,20 @@ function ensureAllFonts(){
 /* 색 팔레트에서 빠진 색은 '지웠다'고 적어 두고(pc:종류:색), 다시 넣으면 그 기록을 지운다 */
 let PAL_BASE=null;
 const PAL_KEYS=['palette','bgPalette','linePalette'];
-function palSnap(){PAL_BASE={};PAL_KEYS.forEach(k=>{PAL_BASE[k]=(S.settings[k]||[]).slice()})}
+function palSnap(){PAL_BASE={};PAL_KEYS.forEach(k=>{PAL_BASE[k]=(S.settings[k]||[]).slice()});PAL_BASE.g={};(S.settings.palGroups||[]).forEach(G=>{if(G&&G.id)PAL_BASE.g[G.id]=(G.colors||[]).slice()})}
 function palDiff(){
   if(!PAL_BASE){palSnap();return}
   const g=Array.isArray(S.settings.gone)?S.settings.gone:(S.settings.gone=[]);
+  const pd=(S.settings.palDel&&typeof S.settings.palDel==='object'&&!Array.isArray(S.settings.palDel))?S.settings.palDel:(S.settings.palDel={});
+  const now=Date.now();
   PAL_KEYS.forEach(k=>{
     const cur=S.settings[k]||[],old=PAL_BASE[k]||[];
-    old.forEach(c=>{if(!cur.includes(c)){const t='pc:'+k+':'+c;if(!g.includes(t))g.push(t)}});
+    old.forEach(c=>{if(!cur.includes(c)){const t='pc:'+k+':'+c;if(!g.includes(t))g.push(t);pd[k+':'+c]=now}});
     cur.forEach(c=>{if(!old.includes(c)){const i=g.indexOf('pc:'+k+':'+c);if(i>=0)g.splice(i,1)}});
   });
+  const bg0=PAL_BASE.g||{};
+  (S.settings.palGroups||[]).forEach(G=>{const ob=bg0[G.id];if(!ob)return;ob.forEach(c=>{if(!(G.colors||[]).includes(c))pd['g:'+G.id+':'+c]=now})});
+  {const ks=Object.keys(pd);if(ks.length>400)ks.sort((a,b)=>pd[a]-pd[b]).slice(0,ks.length-400).forEach(k=>{delete pd[k]})}
   if(g.length>400)g.splice(0,g.length-400);
   palSnap();
 }
@@ -1712,16 +1718,24 @@ function mergeSettings(a,b){
   union('fonts',(x,p)=>Object.assign({},p,{assetId:p.assetId||x.assetId}));
   union('folders',(x,p)=>p);
   union('noteFolders',(x,p)=>p);
-  union('palGroups',(x,p)=>p);
+  /* 색을 지운 시각(palDel): 오래된 쪽이 그 뒤에 한 번이라도 저장됐다면(=지운 뒤에 다시 넣었거나 그대로 둔 것) 그 쪽 색은 지키고, 지우기 전 상태 그대로면 지운다 */
+  const PD={};
+  [a.palDel,b.palDel].forEach(m=>{if(m&&typeof m==='object')Object.keys(m).forEach(k=>{if(typeof m[k]==='number'&&!(PD[k]>=m[k]))PD[k]=m[k]})});
+  union('palGroups',(x,p)=>{
+    const cols=(p.colors||[]).slice();
+    (x.colors||[]).forEach(c=>{if(cols.includes(c))return;const ts=PD['g:'+p.id+':'+c];if(!ts||(older.updatedAt||0)>ts)cols.push(c)});
+    return Object.assign({},p,{colors:cols.slice(0,30)});
+  });
   union('paperTpls',(x,p)=>p);
   union('paperImgs',(x,p)=>Object.assign({},p,{assetId:p.assetId||x.assetId}));
   union('nmedia',(x,p)=>p);
   /* 색 팔레트: 더 새로운 쪽에 있는 색은 두고, 오래된 쪽에만 있는 색은 '지웠다'는 기록(pc:)이 없을 때만 가져온다 */
   ['palette','bgPalette','linePalette','themePalette'].forEach(k=>{
     const nw=newer[k]||[],od=older[k]||[];
-    out[k]=Array.from(new Set(nw.concat(od.filter(c=>k==='themePalette'||!gone.has('pc:'+k+':'+c)))));
+    out[k]=Array.from(new Set(nw.concat(od.filter(c=>{if(k==='themePalette')return true;const ts=PD[k+':'+c];return ts?(older.updatedAt||0)>ts:!gone.has('pc:'+k+':'+c)}))));
   });
   out.gone=out.gone.filter(t=>{const m=/^pc:(\w+):(.+)$/.exec(t);return !(m&&(out[m[1]]||[]).includes(m[2]))});
+  {const ks=Object.keys(PD);if(ks.length>400)ks.sort((x,y)=>PD[x]-PD[y]).slice(0,ks.length-400).forEach(k=>{delete PD[k]});out.palDel=PD}
   out.updatedAt=Math.max(a.updatedAt||0,b.updatedAt||0);
   return out;
 }
