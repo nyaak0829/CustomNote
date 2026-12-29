@@ -6239,7 +6239,7 @@ function updateEmpty(){
 }
 /* 선택 영역을 덮어쓰며 입력하면 브라우저가 글자 크기를 px로 복사해 넣는다. pt로 바꿔 두지 않으면 다시 열 때 기본 크기로 돌아간다 */
 const pxFixHtml=h=>(h&&h.indexOf('px')>=0)?h.replace(/(<span\b[^>]*?\sstyle="[^"]*?)font-size:\s*([\d.]+)px/gi,(m,a,v)=>a+'font-size: '+(Math.round(Math.min(200,Math.max(4,(+v)*0.75))*2)/2)+'pt'):h;
-const cleanHtml=h=>pxFixHtml(h).replace(/\s*--ms:\s*[\d.]+px;?/g,'').replace(/ style="\s*"/g,'').replace(/ data-(?:th|fl|ts)="1"/g,'').replace(/ data-bd="[rlbt]"/g,'').replace(/ data-eg="[ltrb]+"/g,'').replace(/ class=""/g,'').replace(/<span class="tcy">([^<]*)<\/span>/g,'$1').replace(/<span data-mk="[a-z]+"[^>]*>(?:<span data-mi="">)?\u200b(?:<\/span>)?<\/span>/g,'').replace(/<span[^>]*>\u200b<\/span>/g,'').replace(/\u200b/g,'');
+const cleanHtml=h=>pxFixHtml(h).replace(/\s*--ms:\s*[\d.]+px;?/g,'').replace(/\s*--mkw:\s*[\d.]+;?/g,'').replace(/ style="\s*"/g,'').replace(/ data-(?:th|fl|ts)="1"/g,'').replace(/ data-bd="[rlbt]"/g,'').replace(/ data-eg="[ltrb]+"/g,'').replace(/ class=""/g,'').replace(/<span class="tcy">([^<]*)<\/span>/g,'$1').replace(/<span data-mk="[a-z]+"[^>]*>(?:<span data-mi="">)?\u200b(?:<\/span>)?<\/span>/g,'').replace(/<span[^>]*>\u200b<\/span>/g,'').replace(/\u200b/g,'');
 const edHtml=()=>{
   if(!ed.querySelector('span[data-mx]'))return cleanHtml(ed.innerHTML);
   const c=ed.cloneNode(true);
@@ -6701,6 +6701,7 @@ function manuBuild(){
     const cell=MANU.cell,pitch=MANU.pitch,hh=(pitch-cell)/2,cols=Math.max(1,MANU.cols||20);
     const vv=VDIR!=='h',rl=VDIR==='rl';
     const W=ed.offsetWidth;
+    const phCs=getComputedStyle(ed),pL=parseFloat(phCs.paddingLeft)||0,pR=parseFloat(phCs.paddingRight)||0,pT=parseFloat(phCs.paddingTop)||0;   /* 한 장씩 나누기에서는 종이 가장자리 여백 안쪽에서 칸이 시작한다 */
     const chs=Array.from(ed.dataset.ph);
     const frag=document.createDocumentFragment();
     let k=ed.style.getPropertyValue('--m-ind')&&parseFloat(ed.style.getPropertyValue('--m-ind'))>0?1:0;
@@ -6710,8 +6711,8 @@ function manuBuild(){
       const sp=document.createElement('span');
       sp.className='mc ph';
       let x,y;
-      if(vv){x=rl?W-(row+1)*pitch+hh:row*pitch+hh;y=col*cell;sp.dataset.k=isSideCh(ch)?'s':'u';if(ch==='…'||ch==='⋯')sp.dataset.e='1'}
-      else{x=col*cell;y=row*pitch+hh}
+      if(vv){x=rl?W-pR-(row+1)*pitch+hh:pL+row*pitch+hh;y=pT+col*cell;sp.dataset.k=isSideCh(ch)?'s':'u';if(ch==='…'||ch==='⋯')sp.dataset.e='1'}
+      else{x=pL+col*cell;y=pT+row*pitch+hh}
       sp.style.cssText='left:'+x+'px;top:'+y+'px;width:'+cell+'px';
       sp.textContent=ch;frag.append(sp);
     });
@@ -6721,6 +6722,7 @@ function manuBuild(){
 function manuOverlay(src,ov,cell,vv,ZZ,pvPitch){
   const ed=src,manuOv=ov;
   if(ov.parentNode===src)ov.remove();
+  if(!vv){try{mxManuPad(ed)}catch(x){}}
   const er=ed.getBoundingClientRect();
   const rg=document.createRange(),pos=new Map();
   /* 세로쓰기: 브라우저(WebKit 등)마다 글자 상자의 가로 위치가 달라서, 가장 가까운 줄(칸 열)에 맞춰 x를 정한다 */
@@ -6800,7 +6802,7 @@ function manuOverlay(src,ov,cell,vv,ZZ,pvPitch){
         e.removeAttribute('id');e.removeAttribute('contenteditable');
         dst.append(e);
         if(n.tagName!=='BR'&&n.tagName!=='HR')clone(n,e);
-        try{mxManuMark(n,e,{vv,er,ZZ,cell})}catch(x){}
+        try{mxManuMark(n,e,{vv,er,ZZ,cell,pitch:pvPitch})}catch(x){}
       }
     }
   };
@@ -6818,7 +6820,7 @@ function pvManu(el,n,p,sz,id,tries){
     const W=el.clientWidth,cs0=getComputedStyle(el);
     const ink=el.classList.contains('pvmanu')?(el.dataset.ink||'#1b2430'):cs0.color;
     el.dataset.ink=ink;
-    const padL=parseFloat(cs0.paddingLeft)||10,padT=0;
+    const padL0=el.dataset.pvpl?+el.dataset.pvpl:(parseFloat(cs0.paddingLeft)||10);el.dataset.pvpl=String(padL0);let padL=padL0;const padT=0;
     el.style.paddingTop='0px';
     const refW=Math.max(280,Math.min(window.innerWidth||400,900))-1;
     const colsO=p.mauto?Math.min(40,Math.max(8,Math.round(refW/Math.max(14,sz*(p.mcell||150)/100)))):p.mcols;
@@ -6828,7 +6830,7 @@ function pvManu(el,n,p,sz,id,tries){
     const edCell=Math.max(8,Math.floor((refW-1)/colsO)),r=cell/edCell;
     el.style.setProperty('--m-cell',cell+'px');el.style.setProperty('--m-fs',mfs(cell));el.style.setProperty('--m-pitch',pitch+'px');el.style.setProperty('--m-klp',String(lhK()));
     el.style.setProperty('--m-ind',(p.mind?cell:0)+'px');el.style.setProperty('--pvs',String(r/devScale()));
-    el.style.paddingRight=Math.max(0,W-padL-cols*cell-1)+'px';
+    padL=padL0+Math.floor(Math.max(0,W-padL0*2-cols*cell-1)/2);el.style.paddingLeft=padL+'px';el.style.paddingRight=Math.max(0,W-padL-cols*cell-1)+'px';
     el.classList.add('pvmanu');
     if(!el.dataset.mbg){
       const dark=bgIsDark(p.bg);
@@ -6836,6 +6838,7 @@ function pvManu(el,n,p,sz,id,tries){
       const c=cell,Wm=cols*c+1,hh=gap/2;
       let rc='<rect x="0" y="'+hh+'" width="'+Wm+'" height="'+LWm()+'"/><rect x="0" y="'+(hh+c)+'" width="'+Wm+'" height="'+LWm()+'"/>';
       for(let k=0;k<=cols;k++)rc+='<rect x="'+(k*c)+'" y="'+hh+'" width="'+LWm()+'" height="'+(c+1)+'"/>';
+      rc+='<rect x="0" y="0" width="'+LWm()+'" height="'+pitch+'"/><rect x="'+(Wm-1)+'" y="0" width="'+LWm()+'" height="'+pitch+'"/>';   /* 줄과 줄 사이를 잇는 가장자리 선 (편집 화면과 같게) */
       const svg='<svg xmlns="http://www.w3.org/2000/svg" width="'+Wm+'" height="'+pitch+'" shape-rendering="crispEdges"><g fill="'+hx+'" opacity="'+(p.la/100)+'">'+rc+'</g></svg>';
       el.style.backgroundImage='url("data:image/svg+xml,'+encodeURIComponent(svg)+'")'+(el.style.backgroundImage?','+el.style.backgroundImage:'');
       el.style.backgroundSize=Wm+'px '+pitch+'px'+(el.style.backgroundSize?','+el.style.backgroundSize:'');
@@ -6873,7 +6876,8 @@ function pvManuV(el,n,p,sz,id,tries){
     {cell=14;cols=Math.max(4,Math.floor((H-1)/14))}
     const gap=Math.round(cell*p.mgap/100/2)*2,pitch=cell+gap;
     const edCell=Math.max(8,Math.floor((refH-1)/colsO)),r=cell/edCell;
-    el.style.padding='0 '+padS+'px '+Math.max(0,H-(cols*cell+1))+'px '+padS+'px';
+    const vRem=Math.max(0,H-(cols*cell+1)),vTop=Math.floor(vRem/2);
+    el.style.padding=vTop+'px '+padS+'px '+(vRem-vTop)+'px '+padS+'px';
     el.style.setProperty('--m-cell',cell+'px');el.style.setProperty('--m-fs',mfs(cell));el.style.setProperty('--m-pitch',pitch+'px');el.style.setProperty('--m-klp',String(lhK()));
     el.style.setProperty('--m-ind',(p.mind?cell:0)+'px');el.style.setProperty('--pvs',String(r/devScale()));
     el.classList.add('pvmanu','pvv');
@@ -6887,7 +6891,7 @@ function pvManuV(el,n,p,sz,id,tries){
       const svg='<svg xmlns="http://www.w3.org/2000/svg" width="'+pitch+'" height="'+Wm+'" shape-rendering="crispEdges"><g fill="'+hx+'" opacity="'+(p.la/100)+'">'+rc+'</g></svg>';
       el.style.backgroundImage='url("data:image/svg+xml,'+encodeURIComponent(svg)+'")'+(el.style.backgroundImage?','+el.style.backgroundImage:'');
       el.style.backgroundSize=pitch+'px '+Wm+'px'+(el.style.backgroundSize?','+el.style.backgroundSize:'');
-      el.style.backgroundPosition=(rl?'calc(100% - '+padS+'px) 0':padS+'px 0')+(el.style.backgroundPosition?','+el.style.backgroundPosition:'');
+      el.style.backgroundPosition=(rl?'calc(100% - '+padS+'px) '+vTop+'px':padS+'px '+vTop+'px')+(el.style.backgroundPosition?','+el.style.backgroundPosition:'');
       el.style.backgroundRepeat='repeat-x'+(el.style.backgroundRepeat?','+el.style.backgroundRepeat:'');
       el.dataset.mbg='1';
     }
@@ -14616,10 +14620,15 @@ span[data-mx].mxpv{display:block;position:static;width:100%;max-width:100%;heigh
 #editor.manu.manu *{background-color:transparent!important}
 /* 원고지: 목록 표시는 칸에 그리고, 글은 그 칸 뒤에서 시작한다 (가로쓰기) */
 #editor.manu.manu:not(.vrl):not(.vlr) div[data-l],#editor.manu.manu:not(.vrl):not(.vlr) div[data-tg]{padding-inline-start:calc(var(--m-cell)*2)!important;text-indent:0!important}
-#editor.manu.manu:not(.vrl):not(.vlr) div[data-l="n"]{padding-inline-start:calc(var(--m-cell)*3)!important}
-#editor.manu.manu:not(.vrl):not(.vlr) div[data-l="n"][data-ns="p"]{padding-inline-start:calc(var(--m-cell)*4)!important}
-#editor.manu.manu:not(.vrl):not(.vlr) div[data-l="n"][data-ns="c"]{padding-inline-start:calc(var(--m-cell)*2)!important}
-#editor.manu.manu:not(.vrl):not(.vlr) div[data-tc]{margin-inline-start:calc(var(--m-cell)*2)!important}
+#editor.manu.manu:not(.vrl):not(.vlr) div[data-l="n"]{padding-inline-start:calc(var(--m-cell)*var(--mkw,3))!important}
+#editor.manu.manu:not(.vrl):not(.vlr) div[data-l="n"][data-ns="p"]{padding-inline-start:calc(var(--m-cell)*var(--mkw,4))!important}
+#editor.manu.manu:not(.vrl):not(.vlr) div[data-l="n"][data-ns="c"]{padding-inline-start:calc(var(--m-cell)*var(--mkw,2))!important}
+#editor.manu.manu:not(.vrl):not(.vlr) div[data-tc]{margin-inline-start:calc(var(--m-cell)*2)!important;text-indent:0!important}
+.pv.pvmanu:not(.pvv) div[data-l],.pv.pvmanu:not(.pvv) div[data-tg]{padding-inline-start:calc(var(--m-cell)*2)!important;text-indent:0!important}
+.pv.pvmanu:not(.pvv) div[data-l="n"]{padding-inline-start:calc(var(--m-cell)*var(--mkw,3))!important}
+.pv.pvmanu:not(.pvv) div[data-l="n"][data-ns="p"]{padding-inline-start:calc(var(--m-cell)*var(--mkw,4))!important}
+.pv.pvmanu:not(.pvv) div[data-l="n"][data-ns="c"]{padding-inline-start:calc(var(--m-cell)*var(--mkw,2))!important}
+.pv.pvmanu:not(.pvv) div[data-tc]{margin-inline-start:calc(var(--m-cell)*2)!important;text-indent:0!important}
 #editor.manu.manu div[data-th]{display:none!important}
 .mcov div[data-l]::before{content:none!important}
 /* 원고지: 구분선은 선 대신 빈 한 줄 */
@@ -14737,15 +14746,32 @@ function mxMarkText(n){
   }
   return '';
 }
+/* 표시 글자를 칸 단위로 나눈다: 숫자는 두 자리까지 한 칸에 함께, 세 자리부터는 한 자리씩 */
+function mxMarkUnits(txt){
+  const out=[];
+  (txt.match(/\d+|[^\d]/gu)||[]).forEach(t=>{if(/^\d+$/.test(t)&&t.length>2)Array.from(t).forEach(c=>out.push(c));else out.push(t)});
+  return out;
+}
+/* 번호가 칸을 더 차지하면(세 자리 이상) 글 시작 칸을 그만큼 뒤로 민다. 화면에만 쓰는 임시 값(--mkw)이라 저장할 때는 지운다 */
+function mxManuPad(root){
+  if(!root||!root.querySelectorAll)return;
+  root.querySelectorAll('div[data-l="n"]').forEach(n=>{
+    const ns=n.getAttribute('data-ns')||'',def=ns==='p'?4:ns==='c'?2:3;
+    const len=mxMarkUnits(mxMarkText(n)).length,K=Math.max(def,len);
+    const cur=n.style.getPropertyValue('--mkw');
+    if(K>def){if(cur!==String(K))n.style.setProperty('--mkw',String(K))}
+    else if(cur)n.style.removeProperty('--mkw');
+  });
+}
 function mxManuMark(n,e,c){
   if(c.vv||n.tagName!=='DIV')return;
   if(!n.hasAttribute('data-l')&&!n.hasAttribute('data-tg'))return;
   const r=n.getBoundingClientRect();if(!(r.height>0))return;
   const txt=mxMarkText(n);if(!txt)return;
-  const cell=c.cell,pitch=(MANU&&MANU.pitch)||cell,pt=parseFloat(getComputedStyle(n).paddingTop)||0;
+  const cell=c.cell,pitch=c.pitch>0?c.pitch:((MANU&&MANU.pitch)||cell),pt=parseFloat(getComputedStyle(n).paddingTop)||0;
   const x0=(r.left-c.er.left)/c.ZZ,y=(r.top-c.er.top)/c.ZZ+pt/c.ZZ+(pitch-cell)/2;
   /* 표시는 글이 시작하는 칸 바로 앞에 붙여 쓴다(띄어쓰기 없음). 그 앞은 한 칸 이상 비워 둔다 */
-  const K=Math.round((parseFloat(getComputedStyle(n).paddingInlineStart)||0)/cell)||2,chs=Array.from(txt),st=Math.max(0,K-chs.length);
+  const K=Math.round((parseFloat(getComputedStyle(n).paddingInlineStart)||0)/cell)||2,chs=mxMarkUnits(txt),st=Math.max(0,K-chs.length);
   chs.forEach((ch,k0)=>{const k=k0+st;
     const sp=document.createElement('span');sp.className='mc'+(ch==='.'?' pn':'');
     sp.style.cssText='left:'+(x0+k*cell)+'px;top:'+y+'px;width:'+cell+'px';sp.textContent=ch;e.append(sp);
