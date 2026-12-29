@@ -6443,8 +6443,10 @@ function updateEmpty(){
 const pxFixHtml=h=>(h&&h.indexOf('px')>=0)?h.replace(/(<span\b[^>]*?\sstyle="[^"]*?)font-size:\s*([\d.]+)px/gi,(m,a,v)=>a+'font-size: '+(Math.round(Math.min(200,Math.max(4,(+v)*0.75))*2)/2)+'pt'):h;
 const cleanHtml=h=>pxFixHtml(h).replace(/\s*--ms:\s*[\d.]+px;?/g,'').replace(/\s*--mkw:\s*[\d.]+;?/g,'').replace(/ style="\s*"/g,'').replace(/ data-(?:th|fl|ts)="1"/g,'').replace(/ data-bd="[rlbt]"/g,'').replace(/ data-eg="[ltrb]+"/g,'').replace(/ class=""/g,'').replace(/<span class="tcy">([^<]*)<\/span>/g,'$1').replace(/<span data-mk="[a-z]+"[^>]*>(?:<span data-mi="">)?\u200b(?:<\/span>)?<\/span>/g,'').replace(/<span[^>]*>\u200b<\/span>/g,'').replace(/\u200b/g,'');
 const edHtml=()=>{
-  if(!ed.querySelector('span[data-mx]'))return cleanHtml(ed.innerHTML);
+  const kp=!!ed.querySelector('[data-kp]');
+  if(!kp&&!ed.querySelector('span[data-mx]'))return cleanHtml(ed.innerHTML);
   const c=ed.cloneNode(true);
+  if(kp)c.querySelectorAll('[data-kp]').forEach(x=>{try{keepNormHost(x)}catch(e){}});
   c.querySelectorAll('span[data-mx]').forEach(sp=>{sp.textContent='';['style','class','contenteditable'].forEach(a=>sp.removeAttribute(a))});
   return cleanHtml(c.innerHTML);
 };
@@ -9406,20 +9408,12 @@ function onCopyCut(e,cut){
   if(cut){document.execCommand('delete');}
 }
 ed.addEventListener('copy',e=>onCopyCut(e,false));
-/* 글자를 지워서 줄이 비면 크롬이 서식을 잊는다 → 지우기 직전에 서식 겹(span·b·i 등)을 적어 두었다가, 비게 되면 빈 껍데기로 다시 만들어 캐럿을 그 안에 둔다 */
-const KEEP={chain:null,mode:'',pend:null};
+const KEEP={snap:null,comp:false,tm:0};
 const KEEP_TAGS=/^(SPAN|B|STRONG|I|EM|U|S|STRIKE|DEL|INS|FONT|SUB|SUP|MARK)$/;
 const KEEP_MEDIA='img,video,audio,table,hr,[data-mx]';
+const KEEP_BLOCK=/^(DIV|P|TABLE|UL|OL|LI|HR|BLOCKQUOTE|PRE|H[1-6])$/;
 const keepOk=x=>!(x.parentElement&&x.parentElement.closest('[data-mx]'));/* 사진·오디오 칸 안의 글자(파일 이름 등)는 본문 글자가 아니다 */
 const keepTxt=n=>{let t='';const tw=document.createTreeWalker(n,NodeFilter.SHOW_TEXT);for(let x=tw.nextNode();x;x=tw.nextNode())if(keepOk(x))t+=x.nodeValue;return t.replace(/\u200b/g,'')};
-function keepChainOf(node){
-  const ch=[];let n=node&&node.nodeType===3?node.parentNode:node;
-  while(n&&n!==ed&&ed.contains(n)){
-    if(n.nodeType===1&&KEEP_TAGS.test(n.tagName)&&!n.hasAttribute('data-mx')&&!n.hasAttribute('data-mk')&&!n.querySelector(KEEP_MEDIA))ch.unshift(n.cloneNode(false));
-    n=n.parentNode;
-  }
-  return ch;
-}
 function keepRealText(from,to){
   const tw=document.createTreeWalker(from||ed,NodeFilter.SHOW_TEXT);
   for(let n=tw.nextNode();n;n=tw.nextNode()){
@@ -9428,65 +9422,124 @@ function keepRealText(from,to){
   }
   return null;
 }
-function keepHost(n){while(n&&n!==ed&&!(n.nodeType===1&&/^(DIV|P|TD|TH)$/.test(n.tagName)))n=n.parentNode;return n&&ed.contains(n)||n===ed?n:null}
-/* 지우는 동안에는 글 구조를 건드리지 않는다(한글 자판의 조합 중 글자를 건드리면 백스페이스가 먹통이 될 수 있어서). 서식만 적어 두었다가, 다음 글자를 쓰기 직전에 입힌다 */
-function keepApply(){
-  const pd=KEEP.pend;if(!pd)return;KEEP.pend=null;
-  try{
-    const s=getSelection();if(!s.rangeCount||!ed.contains(s.anchorNode)||!pd.host.isConnected)return;
-    const host=keepHost(s.anchorNode);if(host!==pd.host)return;
-    if(keepTxt(host).length)return;
-    for(let n=s.anchorNode;n&&n!==host&&n!==ed;n=n.parentNode)if(n.nodeType===1&&KEEP_TAGS.test(n.tagName)&&!n.querySelector(KEEP_MEDIA))return;
-    let top=null,cur=null;
-    pd.chain.forEach(c=>{const x=c.cloneNode(false);if(cur)cur.appendChild(x);else top=x;cur=x});
-    const tn=document.createTextNode('\u200b');cur.appendChild(tn);
-    if(host.querySelector(KEEP_MEDIA)||host===ed&&Array.from(ed.children).some(c=>/^(DIV|P|TABLE)$/.test(c.tagName))){
-      s.getRangeAt(0).insertNode(top);/* 사진·표가 든 줄은 비우지 않고 캐럿 자리에만 껍데기를 넣는다 */
-    }else{
-      while(host.firstChild)host.removeChild(host.firstChild);
-      host.appendChild(top);
-    }
-    const nr=document.createRange();nr.setStart(tn,1);nr.collapse(true);s.removeAllRanges();s.addRange(nr);
-    updateEmpty();
-  }catch(err){}
+function keepHost(n){while(n&&n!==ed&&!(n.nodeType===1&&/^(DIV|P|TD|TH)$/.test(n.tagName)))n=n.parentNode;return n&&ed.contains(n)?n:null}
+/* 지우기 직전, 글자가 놓인 곳의 서식을 적어 둔다: 감싼 태그 겹(나중에 span으로 되돌릴 때 쓴다)과 화면에 보이는 모양 */
+function keepSnapOf(node){
+  const el=node&&node.nodeType===3?node.parentElement:node;if(!el||!ed.contains(el))return null;
+  const ch=[];
+  for(let n=el;n&&n!==ed;n=n.parentNode){
+    if(n.nodeType===1&&KEEP_TAGS.test(n.tagName)&&!n.hasAttribute('data-mx')&&!n.hasAttribute('data-mk')&&!n.querySelector(KEEP_MEDIA))ch.unshift(n.cloneNode(false));
+  }
+  if(!ch.length)return null;
+  const c=getComputedStyle(el);
+  return{ch,fs:c.fontSize,fw:c.fontWeight,fi:c.fontStyle,col:c.color,td:c.textDecorationLine||'',ff:c.fontFamily};
 }
-ed.addEventListener('compositionstart',keepApply);
+function keepShell(ch){
+  let top=null,cur=null;
+  ch.forEach(c=>{const x=c.cloneNode(false);if(cur)cur.appendChild(x);else top=x;cur=x});
+  return{top,cur};
+}
+/* 줄(div)에 서식을 입힌다. 글 구조는 그대로 두고 속성만 바꾼다 */
+function keepStyleHost(host,sn){
+  const hs=getComputedStyle(host),st=host.style;
+  if(sn.fs&&sn.fs!==hs.fontSize){const pt=Math.round(parseFloat(sn.fs)*75/devScale())/100;if(pt>=4&&pt<=200)st.fontSize=pt+'pt'}
+  if((parseInt(sn.fw)||400)>=600&&(parseInt(hs.fontWeight)||400)<600)st.fontWeight='bold';
+  if(/italic|oblique/.test(sn.fi)&&!/italic|oblique/.test(hs.fontStyle))st.fontStyle='italic';
+  if(sn.col&&sn.col!==hs.color)st.color=sn.col;
+  if(sn.td&&sn.td!=='none'&&!/underline|line-through/.test(hs.textDecorationLine||''))st.textDecorationLine=sn.td;
+  if(sn.ff&&sn.ff!==hs.fontFamily)st.fontFamily=sn.ff;
+  const sh=keepShell(sn.ch);sh.cur.appendChild(document.createTextNode('\u0001'));
+  host.setAttribute('data-kp',sh.top.outerHTML);
+}
+/* 줄에 붙여 둔 서식을 평소 모양(span 겹)으로 바꾼다. 살아 있는 화면에도, 저장용 복사본에도 쓴다 */
+function keepNormHost(h){
+  const raw=h.getAttribute('data-kp');h.removeAttribute('data-kp');
+  ['fontSize','fontWeight','fontStyle','color','textDecorationLine','fontFamily'].forEach(p=>{h.style[p]=''});
+  if(!h.getAttribute('style'))h.removeAttribute('style');
+  if(!raw)return;
+  if(Array.from(h.children).some(c=>KEEP_BLOCK.test(c.tagName)))return;
+  const t=document.createElement('template');t.innerHTML=raw;
+  const top=t.content.firstElementChild;if(!top)return;
+  let cur=top;while(cur.firstElementChild)cur=cur.firstElementChild;
+  cur.textContent='';
+  while(h.firstChild)cur.appendChild(h.firstChild);
+  if(!cur.firstChild)cur.appendChild(document.createTextNode('\u200b'));
+  h.appendChild(top);
+}
+function keepNormAll(root){root.querySelectorAll('[data-kp]').forEach(keepNormHost)}
+/* 쉬는 동안(조합 중이 아닐 때)에는 화면에서도 span으로 바꿔 둔다. 글자 크기 되돌리기 같은 기능이 평소처럼 동작하게 */
+function keepIdle(){
+  clearTimeout(KEEP.tm);KEEP.tm=0;
+  if(KEEP.comp||!ed.querySelector('[data-kp]'))return;
+  const s=getSelection();let sn=null,so=0,hostSel=null;
+  if(s&&s.rangeCount&&ed.contains(s.anchorNode)){sn=s.anchorNode;so=s.anchorOffset;hostSel=keepHost(sn)}
+  ed.querySelectorAll('[data-kp]').forEach(hh=>{
+    const own=hh===hostSel;
+    let n0=null,o0=0;
+    if(own){n0=sn;o0=so;if(sn===hh){n0=hh.childNodes[so]||null;o0=-1}}
+    keepNormHost(hh);
+    if(own){
+      try{
+        const r=document.createRange();
+        if(n0&&o0>=0){r.setStart(n0,o0)}
+        else if(n0){r.setStartBefore(n0)}
+        else{let z=hh;while(z.lastChild&&z.lastChild.nodeType===1&&z.lastChild.tagName!=='BR')z=z.lastChild;r.setStart(z,z.childNodes.length)}
+        r.collapse(true);s.removeAllRanges();s.addRange(r);
+      }catch(e){}
+    }
+  });
+}
+const keepSoon=()=>{clearTimeout(KEEP.tm);KEEP.tm=setTimeout(keepIdle,1800)};
+ed.addEventListener('compositionstart',()=>{KEEP.comp=true});
+ed.addEventListener('compositionend',()=>{KEEP.comp=false;if(ed.querySelector('[data-kp]'))keepSoon()});
+ed.addEventListener('blur',()=>{KEEP.comp=false;keepIdle()});
 ed.addEventListener('beforeinput',e=>{
   try{
     const ty=e.inputType||'';
-    if(/^(insertText|insertCompositionText|insertParagraph|insertLineBreak)$/.test(ty)){if(KEEP.pend&&!e.isComposing)keepApply();return}
-    KEEP.chain=null;
+    KEEP.snap=null;
     if(!/^delete/.test(ty))return;
     const s=getSelection();if(!s||!s.rangeCount||!ed.contains(s.anchorNode))return;
     const r=s.getRangeAt(0);
-    let node=null,mode='';
+    let node=null,whole=false;
     if(!r.collapsed){
       const rs=r.toString().replace(/\u200b/g,'').length;
-      if(rs+600>=ed.textContent.length){const all=keepTxt(ed).length;if(all>0&&rs>=all){node=keepRealText(ed,r);mode='all'}}
+      if(rs+600>=ed.textContent.length){const all=keepTxt(ed).length;if(all>0&&rs>=all){node=keepRealText(ed,r);whole=true}}
     }
     if(!node){
       /* 한 줄의 글자가 모두 없어지는 경우(마지막 글자 지우기·줄 전체 선택 삭제·빈 줄 합치기) */
-      const h0=keepHost(s.anchorNode);if(!h0)return;
-      if(h0.textContent.length>600&&r.collapsed)return;
-      const hl=keepTxt(h0).length;
-      if(r.collapsed){if(hl<=1)node=keepRealText(h0,null)||s.anchorNode}
-      else if(h0.contains(r.startContainer)&&h0.contains(r.endContainer)&&r.toString().replace(/\u200b/g,'').length>=hl)node=keepRealText(h0,r)||s.anchorNode;
-      mode='line';
+      const h0=keepHost(s.anchorNode);
+      if(!h0){if(!(s.anchorNode===ed||ed.contains(s.anchorNode)))return}
+      const base=h0||ed;
+      if(base.textContent.length>600&&r.collapsed)return;
+      const hl=keepTxt(base).length;
+      if(r.collapsed){if(hl<=1)node=keepRealText(base,null)||s.anchorNode}
+      else if(base.contains(r.startContainer)&&base.contains(r.endContainer)&&r.toString().replace(/\u200b/g,'').length>=hl)node=keepRealText(base,r)||s.anchorNode;
     }
     if(!node)return;
-    const ch=keepChainOf(node);
-    if(ch.length){KEEP.chain=ch;KEEP.mode=mode}
+    const sn=keepSnapOf(node);if(sn){sn.whole=whole;sn.comp=!!e.isComposing||/Composition/.test(ty);KEEP.snap=sn}
   }catch(err){}
 });
 ed.addEventListener('input',e=>{
-  if(!/^delete/.test(e.inputType||''))return;
-  const ch=KEEP.chain,mode=KEEP.mode;KEEP.chain=null;KEEP.pend=null;
-  if(!ch)return;
+  if(!/^delete/.test(e.inputType||'')){if(ed.querySelector('[data-kp]'))keepSoon();return}
+  const sn=KEEP.snap;KEEP.snap=null;
+  if(!sn)return;
   try{
     const s=getSelection();if(!s.rangeCount||!ed.contains(s.anchorNode))return;
-    const host=keepHost(s.anchorNode);if(!host)return;
-    if(mode==='all'?keepTxt(ed).length:keepTxt(host).length)return;
-    KEEP.pend={host,chain:ch};
+    let host=keepHost(s.anchorNode);
+    if(!host||host===ed){
+      /* 줄 없이 맨 바닥에 글이 있던 노트를 통째로 지운 경우만: 빈 줄 하나를 만들어 거기에 서식을 둔다(조합 중이 아닐 때만) */
+      if(sn.comp||!sn.whole||keepTxt(ed).length||ed.querySelector(KEEP_MEDIA))return;
+      if(Array.from(ed.children).some(c=>c.tagName!=='BR'))return;
+      const d=document.createElement('div');d.appendChild(document.createElement('br'));
+      while(ed.firstChild)ed.removeChild(ed.firstChild);
+      ed.appendChild(d);host=d;
+      const nr=document.createRange();nr.setStart(d,0);nr.collapse(true);s.removeAllRanges();s.addRange(nr);
+    }else if(sn.whole?keepTxt(ed).length:keepTxt(host).length)return;
+    /* 이미 서식 껍데기 안에 캐럿이 있으면 그대로 둔다 */
+    for(let n=s.anchorNode;n&&n!==host&&n!==ed;n=n.parentNode)if(n.nodeType===1&&KEEP_TAGS.test(n.tagName)&&!n.querySelector(KEEP_MEDIA))return;
+    if(host.hasAttribute('data-kp'))return;
+    keepStyleHost(host,sn);
+    updateSizeBtn&&updateSizeBtn();
   }catch(err){}
 });
 ed.addEventListener('cut',e=>onCopyCut(e,true));
