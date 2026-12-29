@@ -1024,7 +1024,7 @@ span.tcy.up{text-combine-upright:none;text-orientation:upright}
       <button class="tb" id="tbHr" aria-label="구분선 넣기" data-ico="hr"></button>
       <button class="tb txt" id="tbSize" aria-label="글자 크기"><span id="sizeVal">14</span><span class="pt">pt</span></button>
       <button class="tb" id="tbColor" aria-label="글씨색"><span class="colA" id="colA">A</span></button>
-      <button class="tb" id="tbBg" aria-label="글자 배경색" data-ico="hl"></button>
+      <button class="tb" id="tbBg" aria-label="글자 배경색" data-ico="bgBox"></button>
       <span class="sep"></span>
       <button class="tb" id="tbAlign" data-pa="1" aria-label="정렬" aria-haspopup="true" data-ico="alL"></button>
       <button class="tb" id="tbOl" data-pa="1" aria-label="번호 목록" aria-pressed="false" data-ico="ol"></button>
@@ -1076,6 +1076,7 @@ const IC={
   mkSq:'<svg viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="17" height="17" rx="0"/><path d="M9.5 16l2.5-8 2.5 8M10.4 13.4h3.2"/></svg>',
   mkTr:'<svg viewBox="0 0 24 24"><path d="M12 3.5L21.5 20.5h-19z"/><path d="M10.2 18l1.8-5.2 1.8 5.2M10.8 16.4h2.4"/></svg>',
   togC:'<svg viewBox="0 0 24 24"><path d="M6 5l5 5-5 5"/><path d="M14 8h6M14 12h6M5 19h15"/></svg>',
+  bgBox:'<svg viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="17" height="17" rx="0" style="fill:var(--hlbar,transparent)"/><path d="M9.5 16l2.5-8 2.5 8M10.4 13.4h3.2"/></svg>',
   hlR:'<svg viewBox="0 0 24 24"><path d="M14 4l6 6-8 8H6v-6z"/><rect x="4" y="19" width="16" height="3.4" rx="1.7" fill="currentColor" stroke="none"/></svg>',
   hlM:'<svg viewBox="0 0 24 24"><path d="M14 4l6 6-8 8H6v-6z"/><path d="M4.5 20.8h15" stroke-width="4" stroke-linecap="round" opacity=".5"/></svg>',
   hlU:'<svg viewBox="0 0 24 24"><path d="M14 4l6 6-8 8H6v-6z"/><path d="M4.5 21h15" stroke-width="2.6" stroke-linecap="round"/></svg>',
@@ -1651,7 +1652,23 @@ function ensureAllFonts(){
   pumpFonts();
 }
 
+/* 색 팔레트에서 빠진 색은 '지웠다'고 적어 두고(pc:종류:색), 다시 넣으면 그 기록을 지운다 */
+let PAL_BASE=null;
+const PAL_KEYS=['palette','bgPalette','linePalette'];
+function palSnap(){PAL_BASE={};PAL_KEYS.forEach(k=>{PAL_BASE[k]=(S.settings[k]||[]).slice()})}
+function palDiff(){
+  if(!PAL_BASE){palSnap();return}
+  const g=Array.isArray(S.settings.gone)?S.settings.gone:(S.settings.gone=[]);
+  PAL_KEYS.forEach(k=>{
+    const cur=S.settings[k]||[],old=PAL_BASE[k]||[];
+    old.forEach(c=>{if(!cur.includes(c)){const t='pc:'+k+':'+c;if(!g.includes(t))g.push(t)}});
+    cur.forEach(c=>{if(!old.includes(c)){const i=g.indexOf('pc:'+k+':'+c);if(i>=0)g.splice(i,1)}});
+  });
+  if(g.length>400)g.splice(0,g.length-400);
+  palSnap();
+}
 function touchSettings(){
+  try{palDiff()}catch(e){}
   S.settings.updatedAt=Date.now();
   Local.put('meta',clone(S.settings));
   Cloud.putSettings();
@@ -1689,7 +1706,12 @@ function mergeSettings(a,b){
   union('paperTpls',(x,p)=>p);
   union('paperImgs',(x,p)=>Object.assign({},p,{assetId:p.assetId||x.assetId}));
   union('nmedia',(x,p)=>p);
-  ['palette','bgPalette','linePalette','themePalette'].forEach(k=>{out[k]=Array.from(new Set((newer[k]||[]).concat(older[k]||[])))});
+  /* 색 팔레트: 더 새로운 쪽에 있는 색은 두고, 오래된 쪽에만 있는 색은 '지웠다'는 기록(pc:)이 없을 때만 가져온다 */
+  ['palette','bgPalette','linePalette','themePalette'].forEach(k=>{
+    const nw=newer[k]||[],od=older[k]||[];
+    out[k]=Array.from(new Set(nw.concat(od.filter(c=>k==='themePalette'||!gone.has('pc:'+k+':'+c)))));
+  });
+  out.gone=out.gone.filter(t=>{const m=/^pc:(\w+):(.+)$/.exec(t);return !(m&&(out[m[1]]||[]).includes(m[2]))});
   out.updatedAt=Math.max(a.updatedAt||0,b.updatedAt||0);
   return out;
 }
@@ -1758,7 +1780,7 @@ const Cloud={
       DEVICE_ONLY_SETTING_KEYS.forEach(k=>{if(Object.prototype.hasOwnProperty.call(l,k))m0[k]=clone(l[k]);else delete m0[k]});
       const m=fixSettings(m0);
       if(stable(withoutTime(m))!==stable(withoutTime(l))){
-        S.settings=m;
+        S.settings=m;palSnap();
         Local.put('meta',clone(S.settings));
         ensureAllFonts();applyEditorFont();renderList();
       }
@@ -4401,7 +4423,7 @@ const Backup={
       }catch(e){}
       const m=fixSettings(m0);
       if(stable(withoutTime(m))!==stable(withoutTime(S.settings))){
-        S.settings=m;Local.put('meta',clone(S.settings));Cloud.putSettings();
+        S.settings=m;palSnap();Local.put('meta',clone(S.settings));Cloud.putSettings();
         ensureAllFonts();applyEditorFont();
         return true;
       }
@@ -8735,6 +8757,22 @@ function updateToolbar(){
    $('#tbCl').setAttribute('aria-pressed',String(lv[0]==='c'));tbExtState(ab,sel)}
   try{mkState()}catch(e){}
   updateSizeBtn();
+  try{colorInd(sel)}catch(e){}
+}
+/* 글자색·배경색 버튼 밑줄에 지금 커서(선택) 자리의 색을 보여 준다 */
+function colorInd(sel){
+  let n=sel.anchorNode;if(!n||!ed.contains(n))return;
+  let el=n.nodeType===3?n.parentElement:n;if(!el)return;
+  if(sel.rangeCount&&!sel.getRangeAt(0).collapsed){const r=sel.getRangeAt(0);const tw=document.createTreeWalker(r.commonAncestorContainer.nodeType===3?r.commonAncestorContainer.parentNode:r.commonAncestorContainer,NodeFilter.SHOW_TEXT);for(let t=tw.nextNode();t;t=tw.nextNode()){if(r.intersectsNode(t)&&t.nodeValue.replace(/\u200b/g,'')){el=t.parentElement;break}}}
+  const fg=getComputedStyle(el).color,def=getComputedStyle(ed).color;
+  const colA=$('#colA');if(colA)colA.style.borderBottomColor=(fg&&fg!==def)?fg:'var(--ink)';
+  let bg='';
+  for(let x=el;x&&x!==ed;x=x.parentElement){
+    if(x.hasAttribute('data-mk')||x.hasAttribute('data-an'))continue;
+    const b=x.style&&x.style.backgroundColor;
+    if(b&&!/^(transparent|rgba\(0,\s*0,\s*0,\s*0\))$/i.test(b.trim())){bg=b;break}
+  }
+  const tb=$('#tbBg');if(tb){if(bg)tb.style.setProperty('--hlbar',bg);else tb.style.removeProperty('--hlbar')}
 }
 /* ---------- 화면 확대/축소 (이 기기) ---------- */
 let zoomApplied=1;
@@ -9891,7 +9929,7 @@ function syncStyleIcons(){
     i.innerHTML=IC[name]||'';b.dataset.icn=name;
   };
   set('#tbMk',Prefs.mkKind==='sq'?'mkSq':Prefs.mkKind==='tr'?'mkTr':'mk');
-  set('#tbBg',({r:'hlR',m:'hlM',u:'hlU'})[Prefs.hlStyle]||'hl');
+  set('#tbBg','bgBox');
   set('#tbTg',Prefs.tgStyle==='c'?'togC':'tog');
 }
 function mkState(){
@@ -16259,7 +16297,7 @@ async function boot(data){
   const [notes,metas]=await Promise.all([Local.all('notes'),Local.all('meta')]);
   notes.forEach(n=>{S.notes.set(n.id,n);Local.mem.notes.set(n.id,n)});
   const m=metas.find(x=>x.id==='settings');
-  if(m){S.settings=fixSettings(Object.assign(defaultSettings(),m));Local.mem.meta.set('settings',m)}
+  if(m){S.settings=fixSettings(Object.assign(defaultSettings(),m));palSnap();Local.mem.meta.set('settings',m)}
   /* 예전 기본 글꼴(이롭게바탕체)로 보이던 노트는 그 글꼴을 노트에 고정하고, 새 기본값은 시스템 글꼴로 바꿔요 */
   if(m&&!S.settings.fontMig){
     const dfl=S.settings.defaultFont;
