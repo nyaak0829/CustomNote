@@ -3995,11 +3995,21 @@ const Backup={
   },
   async checkRemoteNotes(){
     if(!Prefs.driveOn||!this.mcp||this.busy||this.remoteCheckBusy||this.dirtyIds.size||Date.now()<(this.holdUntil||0))return false;
+    if(typeof GD!=='undefined'&&GD.typedAt&&Date.now()-GD.typedAt<3000)return false;
     this.remoteCheckBusy=true;
     try{
       const dir=await this.syncDirId();
-      const q="trashed = false and parentId = '"+dir+"' and (title contains 'n-' or title contains 't-' or title contains 'tombstones')";
-      const files=this.files(await this.call('search_files',{query:q,pageSize:100,all:true,excludeContentSnippets:true}));
+      let q="trashed = false and parentId = '"+dir+"' and (title contains 'n-' or title contains 't-' or title contains 'tombstones')";
+      {
+        let mx='';
+        const mp0=this.map();for(const k in mp0){const t=mp0[k]&&mp0[k].mt;if(t&&t>mx)mx=t}
+        const tc0=Prefs.syncTombstoneFiles||{};for(const k in tc0){const t=tc0[k]&&tc0[k].mt;if(t&&t>mx)mx=t}
+        const ts0=this.tombAllState();if(ts0&&ts0.mt&&ts0.mt>mx)mx=ts0.mt;
+        const t0=Date.parse(mx||'');
+        /* 아는 가장 최근 시각보다 2분 전부터 바뀐 파일만 본다(전체 확인은 2분마다 도는 전체 동기화가 한다) */
+        if(t0)q+=" and modifiedTime > '"+new Date(t0-120000).toISOString().replace(/\.\d+Z$/,'Z')+"'";
+      }
+      const files=this.files(await this.call('search_files',{query:q,pageSize:1000,fast:true,all:true,excludeContentSnippets:true}));
       const newestNotes=new Map(),newestTombs=new Map();let newestTA=null;
       for(const f of files){
         const nm=/^n-([A-Za-z0-9_-]+)\.json$/.exec(f.title||'');
@@ -6895,12 +6905,61 @@ const mfs=cell=>(cell/manuK()).toFixed(3)+'px';
 const manuOv=document.createElement('div');
 manuOv.id='manuOv';manuOv.className='paper mcov';manuOv.hidden=true;manuOv.setAttribute('aria-hidden','true');
 ed.parentNode.insertBefore(manuOv,ed.nextSibling);
-MANU.mo=new MutationObserver(()=>manuSched());
+MANU.mo=new MutationObserver(recs=>manuMut(recs));
 const manuKRefresh=()=>{const o=MK.k;manuK(true);if(MK.k!==o&&MANU.on&&E.note)applyEditorFont();else manuSched()};
 try{document.fonts.addEventListener('loadingdone',manuKRefresh);window.addEventListener('orientationchange',()=>setTimeout(manuKRefresh,300));window.addEventListener('pageshow',()=>setTimeout(manuKRefresh,100));document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')setTimeout(manuKRefresh,100)});document.fonts.load('16px PilsaCell','가a').then(manuKRefresh);document.fonts.load('16px PilsaCellV','가a').then(()=>manuSched())}catch(e){}
-function manuSched(){
-  if(!MANU.on||MANU.raf)return;
+function manuSched(inc){
+  if(!MANU.on)return;
+  if(inc!==true)MANU.full=true;          /* 글 말고 다른 이유(크기·글꼴·창 크기)로 부르면 전부 다시 */
+  if(MANU.raf)return;
   MANU.raf=requestAnimationFrame(()=>{MANU.raf=0;manuBuild()});
+}
+/* 글이 바뀐 곳이 문단 하나 안뿐이면 그 문단만 다시 만든다 */
+function manuMut(recs){
+  if(!MANU.full){
+    const D=MANU.dset||(MANU.dset=new Set());
+    for(const r of recs){
+      let t=r.target;
+      if(t===ed&&r.type==='attributes'&&r.attributeName==='class'&&MANU.edCls!==undefined&&ed.className===MANU.edCls)continue;   /* 값이 그대로인 class 다시쓰기는 무시 */
+      if(!t||t===ed||t.nodeType===9){MANU.full=true;break}
+      while(t&&t.parentNode!==ed)t=t.parentNode;
+      if(!t){MANU.full=true;break}
+      D.add(t);if(D.size>1){MANU.full=true;break}
+    }
+  }
+  manuSched(true);
+}
+function manuIncRec(){
+  try{
+    const ok=!PG.on&&ed.children.length>0&&ed.childNodes.length===ed.children.length&&manuOv.children.length===ed.children.length&&!ed.classList.contains('empty');
+    if(!ok){MANU.inc=null;MANU.bh=null;return}
+    const H=new WeakMap();
+    for(const b of ed.children)H.set(b,{h:b.offsetHeight,w:b.offsetWidth});
+    MANU.bh=H;MANU.edCls=ed.className;
+    MANU.inc={n:ed.children.length,ow:ed.offsetWidth,cell:MANU.cell,pitch:MANU.pitch,vd:VDIR,z:zoomApplied||1,ff:ed.style.fontFamily};
+  }catch(e){MANU.inc=null;MANU.bh=null}
+}
+function manuBuildInc(b){
+  try{
+    const I=MANU.inc,H=MANU.bh;
+    if(!I||!H||PG.on||!b||b.parentNode!==ed){MANU.why='a';return false}
+    if(ed.childNodes.length!==ed.children.length||ed.children.length!==I.n||manuOv.children.length!==I.n){MANU.why='b';return false}
+    if(ed.classList.contains('empty')){MANU.why='c';return false}
+    if(ed.offsetWidth!==I.ow||MANU.cell!==I.cell||MANU.pitch!==I.pitch||VDIR!==I.vd||(zoomApplied||1)!==I.z||ed.style.fontFamily!==I.ff){MANU.why='d';return false}
+    const c=H.get(b);
+    if(!c||c.h!==b.offsetHeight||c.w!==b.offsetWidth){MANU.why='e';return false}   /* 문단 크기가 달라졌으면 뒤 문단이 밀리므로 전부 다시 */
+    const idx=Array.prototype.indexOf.call(ed.children,b);
+    const old=manuOv.children[idx];
+    if(idx<0||!old)return false;
+    manuOv.style.left=ed.offsetLeft+'px';manuOv.style.top=ed.offsetTop+'px';
+    manuOv.style.width=ed.offsetWidth+'px';manuOv.style.height=ed.offsetHeight+'px';
+    const nn=manuOverlay(ed,manuOv,MANU.cell,VDIR!=='h',zoomApplied||1,undefined,b);
+    if(!nn||nn.nodeType!==1)return false;
+    manuOv.replaceChild(nn,old);
+    manuCenter(nn,VDIR!=='h');
+    MANU.nInc=(MANU.nInc||0)+1;
+    return true;
+  }catch(e){return false}
 }
 /* 일본어 가나·한자: 글꼴마다 글자 모양이 칸 안에서 치우쳐 있으면, 실제로 그려지는 먹 영역을 재서 칸 가운데로 옮긴다 */
 const CEN_RE=/^[\u3041-\u3096\u30A1-\u30FA\u31F0-\u31FF\u3400-\u4DBF\u4E00-\u9FFF\uF900-\uFAFF]$/;
@@ -6953,6 +7012,9 @@ function manuCenter(ov,vv){
 }
 function manuBuild(){
   if(!MANU.on)return;
+  {const D=MANU.dset,full=MANU.full||!D||D.size!==1;MANU.full=false;MANU.dset=null;
+   if(!full&&manuBuildInc(Array.from(D)[0]))return;
+   MANU.nFull=(MANU.nFull||0)+1;if(full&&!MANU.why)MANU.why='f';}
   manuOv.style.left=ed.offsetLeft+'px';manuOv.style.top=ed.offsetTop+'px';
   manuOv.style.width=ed.offsetWidth+'px';manuOv.style.height=ed.offsetHeight+'px';
   manuOverlay(ed,manuOv,MANU.cell,VDIR!=='h',zoomApplied||1);
@@ -6979,11 +7041,12 @@ function manuBuild(){
     });
     manuOv.append(frag);
   }
+  manuIncRec();
 }
-function manuOverlay(src,ov,cell,vv,ZZ,pvPitch){
+function manuOverlay(src,ov,cell,vv,ZZ,pvPitch,only){
   const ed=src,manuOv=ov;
   if(ov.parentNode===src)ov.remove();
-  if(!vv){try{mxManuPad(ed)}catch(x){}}
+  if(!vv&&!only){try{mxManuPad(ed)}catch(x){}}
   const er=ed.getBoundingClientRect();
   const rg=document.createRange(),pos=new Map();
   /* 세로쓰기: 브라우저(WebKit 등)마다 글자 상자의 가로 위치가 달라서, 가장 가까운 줄(칸 열)에 맞춰 x를 정한다 */
@@ -7004,7 +7067,7 @@ function manuOverlay(src,ov,cell,vv,ZZ,pvPitch){
   };
   const pvH=isPv?(ed.clientHeight||160):0;
   let pvLeft=isPv?Math.ceil((vv?((colW/colP)+2)*((pvH/cell)+2):((pvH/colP)+2)*((colW/cell)+2))*1.25)+60:1e9;
-  const tw=document.createTreeWalker(ed,NodeFilter.SHOW_TEXT);
+  const tw=document.createTreeWalker(only||ed,NodeFilter.SHOW_TEXT);
   while(tw.nextNode()){
     const tn=tw.currentNode,txt=tn.nodeValue,arr=[];
     if(pvLeft<=0){pos.set(tn,arr);continue}
@@ -7072,6 +7135,7 @@ function manuOverlay(src,ov,cell,vv,ZZ,pvPitch){
     }
   };
   const frag=document.createDocumentFragment();
+  if(only){clone({childNodes:[only]},frag);return frag.firstChild}
   clone(ed,frag);
   manuOv.textContent='';
   manuOv.append(frag);
