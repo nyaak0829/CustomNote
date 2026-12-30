@@ -2718,6 +2718,7 @@ const Backup={
   isBackup(o){return !!(o&&o.app==='pilsa-note'&&Array.isArray(o.notes))},
   extract(res){return this.extractWhere(res,o=>this.isBackup(o))},
   extractWhere(res,pred){
+    {const t0=res&&res.content&&res.content[0]&&res.content[0].text;if(typeof t0==='string'&&t0.charCodeAt(0)===123){const o0=this.tryParse(t0);if(pred(o0))return o0}}
     const c=[];
     this.roots(res).forEach(r=>{
       if(typeof r==='string')c.push(r);
@@ -2760,6 +2761,13 @@ const Backup={
   fatal(e){const c=e&&e.code;return c==='needs_reauth'||c==='server_not_connected'||c==='selection_required'||c==='not_in_manifest'||c==='blocked_by_policy'||c==='not_granted'||c==='approval_required'||c==='sync_stopped'},
   setMsg(t){this.msg=t;this.refresh()},
   setMediaMsg(t){this.mediaMsg=t;this.refresh()},
+  /* 화면(입력·그리기)에 차례를 넘긴다. 글자를 치는 중이면 조금 더 오래 쉬고, 화면이 안 보이면 쉬지 않는다 */
+  yieldMain(){
+    if(document.visibilityState!=='visible')return Promise.resolve();
+    if(!this._tl){this._tl=1;try{document.addEventListener('input',()=>{this.typedAt2=Date.now()},true)}catch(e){}}
+    const typing=this.typedAt2&&Date.now()-this.typedAt2<1500;
+    return new Promise(r=>setTimeout(r,typing?10:0));
+  },
   syncProgressStart(total){
     this.syncProgressDone=0;
     this.syncProgressTotal=Math.max(0,Number(total)||0);
@@ -3554,7 +3562,9 @@ const Backup={
   },
   async readRemoteTombstones(files,st){
     const out=new Map(),cache=Prefs.syncTombstoneFiles||(Prefs.syncTombstoneFiles={});
+    let ly=performance.now();
     for(const [noteId,group] of files.entries())for(const f of group){
+      if(performance.now()-ly>8){await this.yieldMain();ly=performance.now()}
       try{
         const old=cache[noteId];let life=null;
         if(old&&old.fid===f.fid&&old.mt===(f.mt||'')&&this.validLife(old.life,noteId))life=old.life;
@@ -3768,7 +3778,7 @@ const Backup={
     this.idleReset();
     if(!manual&&Date.now()<(this.holdUntil||0))return false;
     if(!this.mcp){if(manual)toast('먼저 설정에서 구글 계정으로 로그인해 주세요');return false}
-    if(this.busy){if(!this.cancelled)this.again=true;if(manual)toast(this.cancelled?'동기화를 멈추는 중이에요':'이미 동기화하는 중이에요');return false}
+    if(this.busy){if(!this.cancelled&&o.why!=='show'&&o.why!=='resume')this.again=true;if(manual)toast(this.cancelled?'동기화를 멈추는 중이에요':'이미 동기화하는 중이에요');return false}
     const gen=this.stopGen;
     const nowMode=manual&&o.why==='manual'&&!o.noteOnly;
     const lite=o.why==='boot'&&Prefs.driveBootOn===false;
@@ -3822,9 +3832,10 @@ const Backup={
         }
         this.syncProgressAdvance();
       }
-      let i=0,bad=0;
+      let i=0,bad=0,ly=performance.now();
       for(const id of ids){
         i++;
+        if(performance.now()-ly>8){await this.yieldMain();ly=performance.now()}
         try{const r0=await this.syncOne(id,dir,remote.get(id)||null,st);bad=0;if(r0==='pull'&&!E.note&&Date.now()-(this.paintAt||0)>1500){this.paintAt=Date.now();try{renderList()}catch(e){}}}
         catch(e){
           if(this.fatal(e)||(e&&e.code==='expired'))throw e;
@@ -3832,7 +3843,7 @@ const Backup={
           st.fail++;bad++;st.why=this.why(e);
           if(bad>=5)break;
         }finally{this.syncProgressAdvance()}
-        if(i%20===0)savePrefs();
+        if(i%20===0&&(st.up+st.down)!==(st._sv||0)){st._sv=st.up+st.down;savePrefs()}
       }
       this.collectLocalLives();
       await this.syncTombstonesAll(tall,remoteTombFiles,dir,st);
@@ -6907,7 +6918,8 @@ manuOv.id='manuOv';manuOv.className='paper mcov';manuOv.hidden=true;manuOv.setAt
 ed.parentNode.insertBefore(manuOv,ed.nextSibling);
 MANU.mo=new MutationObserver(recs=>manuMut(recs));
 const manuKRefresh=()=>{const o=MK.k;manuK(true);if(MK.k!==o&&MANU.on&&E.note)applyEditorFont();else manuSched()};
-try{document.fonts.addEventListener('loadingdone',manuKRefresh);window.addEventListener('orientationchange',()=>setTimeout(manuKRefresh,300));window.addEventListener('pageshow',()=>setTimeout(manuKRefresh,100));document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')setTimeout(manuKRefresh,100)});document.fonts.load('16px PilsaCell','가a').then(manuKRefresh);document.fonts.load('16px PilsaCellV','가a').then(()=>manuSched())}catch(e){}
+const manuKQuiet=()=>{const o=MK.k;manuK(true);if(MK.k!==o&&MANU.on&&E.note)applyEditorFont()};   /* 돌아왔을 때: 보정값이 달라졌을 때만 다시 그린다 */
+try{document.fonts.addEventListener('loadingdone',manuKRefresh);window.addEventListener('orientationchange',()=>setTimeout(manuKQuiet,300));window.addEventListener('pageshow',()=>setTimeout(manuKQuiet,100));document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')setTimeout(manuKQuiet,100)});document.fonts.load('16px PilsaCell','가a').then(manuKRefresh);document.fonts.load('16px PilsaCellV','가a').then(()=>manuSched())}catch(e){}
 function manuSched(inc){
   if(!MANU.on)return;
   if(inc!==true)MANU.full=true;          /* 글 말고 다른 이유(크기·글꼴·창 크기)로 부르면 전부 다시 */
