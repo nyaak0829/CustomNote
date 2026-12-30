@@ -3783,7 +3783,7 @@ const Backup={
       const doMedia=!o.noteOnly&&(nowMode?this.nowOn('Media'):(!lite&&(o.why==='boot'||o.why==='login'||o.why==='toggle')&&Prefs.driveMediaOn!==false));
       if(doMedia)mediaTask=this.syncMedia({manual:false,reason:o.why,allowParallel:true});
       else if(!o.noteOnly&&this.mediaQueue.length&&Prefs.driveOn&&Prefs.driveMediaOn!==false)mediaTask=this.flushMediaUploadQueue();
-      const all=this.files(await this.call('search_files',{query:"trashed = false and parentId = '"+dir+"'",pageSize:100,all:true,excludeContentSnippets:true}));
+      const all=this.files(await this.call('search_files',{query:"trashed = false and parentId = '"+dir+"'",pageSize:1000,fast:true,all:true,excludeContentSnippets:true}));
       const remote=new Map(),remoteTombFiles=new Map(),tombAllFiles=[];let setInfo=null;
       all.forEach(f=>{
         const info={fid:f.id,mt:f.modified||''};
@@ -4615,7 +4615,8 @@ const GD={
   q(query){return String(query).replace(/\btitle\s*=/g,'name =').replace(/\btitle\s+contains\b/g,'name contains').replace(/parentId\s*=\s*'((?:[^'\\]|\\.)*)'/g,"'$1' in parents")},
   async tool(name,i){
     if(name==='search_files'){
-      const prm={q:this.q(i.query),pageSize:String(Math.min(100,i.pageSize||20)),fields:'nextPageToken,files(id,name,modifiedTime)',spaces:'drive',orderBy:'createdTime'};
+      const prm={q:this.q(i.query),pageSize:String(Math.min(i.fast?1000:100,i.pageSize||20)),fields:'nextPageToken,files(id,name,modifiedTime)',spaces:'drive'};
+      if(!i.fast)prm.orderBy='createdTime';
       let fl=[];
       for(let pg=0;pg<30;pg++){
         const d=await (await this.req(this.B+'?'+new URLSearchParams(prm))).json();
