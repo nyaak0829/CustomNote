@@ -15547,6 +15547,99 @@ async function mxInsert(files,kindForce){
   if(last){mxScan();mxCommit();try{last.scrollIntoView({block:'nearest'})}catch(e){}}
   if(n>1)toast(n+'개를 넣었어요');
 }
+/* ----- 붙여넣기·끌어다 놓기로 넣기 ----- */
+(function mxClipDrop(){
+  const st=document.createElement('style');
+  st.textContent='#writeScroll.mxdrop{outline:2px dashed var(--accent,#2f6fed);outline-offset:-4px}.mxdropbar{position:fixed;width:3px;border-radius:2px;background:var(--accent,#2f6fed);z-index:60;pointer-events:none}.mxdropbar[hidden]{display:none}';
+  document.head.append(st);
+  const zone=document.getElementById('writeScroll')||ed;
+  const bar=document.createElement('div');bar.className='mxdropbar';bar.hidden=true;document.body.append(bar);
+  const hasFiles=dt=>{try{return !!dt&&Array.from(dt.types||[]).indexOf('Files')>=0}catch(x){return false}};
+  const filesOf=dt=>{
+    const out=[];
+    try{
+      if(dt.items&&dt.items.length){
+        for(const it of Array.from(dt.items)){
+          if(it.kind!=='file')continue;
+          const en=it.webkitGetAsEntry&&it.webkitGetAsEntry();
+          if(en&&en.isDirectory)continue;
+          const f=it.getAsFile();if(f)out.push(f);
+        }
+      }
+      if(!out.length&&dt.files)Array.from(dt.files).forEach(f=>out.push(f));
+    }catch(x){}
+    return out;
+  };
+  const usable=()=>!!E.note&&!$('#editorScreen').hidden&&ed===MAINED;
+  const fixRange=r=>{
+    const el=r.startContainer.nodeType===1?r.startContainer:r.startContainer.parentElement;
+    const sp=el&&el.closest?el.closest('span[data-mx]'):null;
+    if(sp&&ed.contains(sp)){r.setStartAfter(sp);r.collapse(true)}
+    return r;
+  };
+  const rangeAt=(x,y)=>{
+    let r=null;
+    try{
+      if(document.caretRangeFromPoint)r=document.caretRangeFromPoint(x,y);
+      else if(document.caretPositionFromPoint){const p=document.caretPositionFromPoint(x,y);if(p){r=document.createRange();r.setStart(p.offsetNode,p.offset);r.collapse(true)}}
+    }catch(x2){}
+    if(!r||!ed.contains(r.startContainer)){r=document.createRange();r.selectNodeContents(ed);r.collapse(false)}
+    return fixRange(r);
+  };
+  const textOf=html=>String(html||'').replace(/<!--[\s\S]*?-->/g,'').replace(/<(style|script)[\s\S]*?<\/\1>/gi,'').replace(/<[^>]*>/g,'').replace(/&nbsp;|\s/g,'');
+  /* 붙여넣기: 글자 없이 사진·파일만 있을 때 (워드·엑셀처럼 글자와 같이 그림이 들어 있으면 글자 붙여넣기 그대로) */
+  ed.addEventListener('paste',e=>{
+    if(!usable())return;
+    const cd=e.clipboardData;if(!cd||!hasFiles(cd))return;
+    const html=cd.getData('text/html'),plain=cd.getData('text/plain');
+    if(html?textOf(html).length>0:String(plain||'').trim().length>0)return;
+    const fs=filesOf(cd);if(!fs.length)return;
+    e.preventDefault();e.stopImmediatePropagation();
+    if(ed.classList.contains('manu')){toast('원고지에서는 미디어를 넣을 수 없어요');return}
+    const s=getSelection();
+    if(s&&s.rangeCount&&!s.isCollapsed&&ed.contains(s.anchorNode)){try{document.execCommand('delete')}catch(x2){}}
+    MX.rng=null;
+    mxInsert(fs);
+  },true);
+  /* 끌어다 놓기 */
+  let raf=0,pt=null;
+  const clear=()=>{zone.classList.remove('mxdrop');bar.hidden=true;pt=null};
+  const paint=()=>{
+    raf=0;if(!pt)return;
+    const r=rangeAt(pt[0],pt[1]);let rc=null;
+    try{const rs=r.getClientRects();rc=rs.length?rs[0]:null}catch(x){}
+    if(!rc||!rc.height){
+      const el=r.startContainer.nodeType===1?r.startContainer:r.startContainer.parentElement;
+      const b=el&&el.getBoundingClientRect?el.getBoundingClientRect():null;
+      if(b&&b.height)rc={left:b.left,top:b.top,height:Math.min(b.height,28)};
+    }
+    if(!rc){bar.hidden=true;return}
+    bar.style.left=Math.round(rc.left)+'px';bar.style.top=Math.round(rc.top)+'px';bar.style.height=Math.max(16,Math.round(rc.height))+'px';bar.hidden=false;
+  };
+  window.addEventListener('dragover',e=>{
+    if(!hasFiles(e.dataTransfer))return;
+    e.preventDefault();   /* 어디에 놓아도 앱 화면이 파일로 바뀌어 버리지 않게 */
+    if(!usable()||!zone.contains(e.target)){try{e.dataTransfer.dropEffect='none'}catch(x){}clear();return}
+    try{e.dataTransfer.dropEffect='copy'}catch(x){}
+    zone.classList.add('mxdrop');pt=[e.clientX,e.clientY];
+    if(!raf)raf=requestAnimationFrame(paint);
+  },true);
+  window.addEventListener('dragleave',e=>{if(!e.relatedTarget||!zone.contains(e.relatedTarget))clear()},true);
+  window.addEventListener('drop',e=>{
+    if(!hasFiles(e.dataTransfer))return;
+    e.preventDefault();
+    const ok=usable()&&zone.contains(e.target);
+    clear();
+    if(!ok)return;
+    e.stopPropagation();
+    if(ed.classList.contains('manu')){toast('원고지에서는 미디어를 넣을 수 없어요');return}
+    const fs=filesOf(e.dataTransfer);if(!fs.length)return;
+    const r=rangeAt(e.clientX,e.clientY);
+    if(E.read)rdSet(false);
+    MX.rng=r;
+    mxInsert(fs);
+  },true);
+})();
 function mxPick(kind){
   const inp=document.createElement('input');inp.type='file';inp.multiple=true;
   inp.accept=kind==='i'?'image/*':kind==='v'?'video/*':kind==='a'?'audio/*':'';
