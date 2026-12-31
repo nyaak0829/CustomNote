@@ -12527,7 +12527,37 @@ function nsTrackSel(){
   if(!NS.open)return;
   const sel=document.getSelection();if(!sel||!sel.rangeCount)return;
   const r=sel.getRangeAt(0);
-  if(ed.contains(r.startContainer)&&ed.contains(r.endContainer))NS.range=r.collapsed?null:r.cloneRange();
+  if(ed.contains(r.startContainer)&&ed.contains(r.endContainer)){
+    /* 설정 창을 누르는 순간 선택이 접히는 기기에서도 고른 글자를 잃지 않게 */
+    if(r.collapsed&&NS.range&&performance.now()-(NS.pd||0)<450)return;
+    NS.range=r.collapsed?null:r.cloneRange();
+  }
+}
+/* 선택한 글자의 글꼴: 선택이 없으면 undefined, 글꼴이 섞여 있으면 false, 모두 같으면 그 글꼴 id(노트 기본 글꼴 그대로면 null) */
+function nsSelFont(){
+  const rg=nsValidRange();if(!rg)return undefined;
+  const base=E.fontId||null,fonts=new Set(),ws=new Set();
+  const sc=rg.startContainer,ec=rg.endContainer;
+  const visit=t=>{
+    let a=0,b=t.data.length;
+    if(t===sc)a=rg.startOffset;
+    if(t===ec)b=rg.endOffset;
+    if(b<=a)return;
+    const el=t.parentElement;if(!el||!ed.contains(el))return;
+    const fe=el.closest('[data-f]');
+    let id=fe&&ed.contains(fe)?(fe.getAttribute('data-f')||null):null;
+    if(id===null)id=base;
+    (/\S/.test(t.data.slice(a,b))?fonts:ws).add(id);
+  };
+  const root=rg.commonAncestorContainer;
+  if(root.nodeType===3)visit(root);
+  else{
+    const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);
+    for(let n=w.nextNode();n&&fonts.size<2;n=w.nextNode())if(rg.intersectsNode(n))visit(n);
+  }
+  const set=fonts.size?fonts:ws;
+  if(!set.size)return undefined;
+  return set.size===1?Array.from(set)[0]:false;
 }
 function nsValidRange(){
   const r=NS.range;
@@ -12612,6 +12642,7 @@ function openNoteSettings(tab){
     const pn=mk('div','ns-pane');pn.setAttribute('role','tabpanel');pn.hidden=true;panes.append(pn);NS.panes[k]=pn;
   });
   root.append(grab,tabs,panes);document.body.append(root);
+  root.addEventListener('pointerdown',()=>{NS.pd=performance.now()},true);
   NS.root=root;NS.open=true;
   NS.api={close:closeNS,body:null,el:root};Sheets.push(NS.api);
   nsDrag(grab);
@@ -13247,7 +13278,7 @@ function showFontSheet(scope,savedRange,startTarget,BX){
         b.append(mk('p','hint','새 노트와 배경색을 따로 정하지 않은 노트의 원문에 적용돼요. 노트마다 원문 설정에서 따로 바꿀 수도 있어요.'));
       };
       if(target==='srcdef')srcdefBg();
-      const cur=target==='bulk'?BX.cur():target==='note'?(E.fontId||null):(target==='default'?S.settings.defaultFont:(target==='src'?srcFontEff():(target==='srcdef'?(S.settings.srcDefaultFont||'system'):undefined)));
+      const cur=target==='bulk'?BX.cur():target==='note'?(inNS?curNS():(E.fontId||null)):(target==='default'?S.settings.defaultFont:(target==='src'?srcFontEff():(target==='srcdef'?(S.settings.srcDefaultFont||'system'):undefined)));
       const pick=o=>{
         if(target==='bulk'){BX.pick(o.id);draw();return}
         noteRecentFont(o.id);
@@ -13264,7 +13295,7 @@ function showFontSheet(scope,savedRange,startTarget,BX){
       };
       const row=o=>{
         const on=cur!==undefined&&o.id===cur;
-        const r=mk('div','opt');r.dataset.on=on?'true':'false';
+        const r=mk('div','opt');r.dataset.on=on?'true':'false';r.dataset.oid=String(o.id);
         const m=mk('button','opt-main');m.setAttribute('role','radio');m.setAttribute('aria-checked',on?'true':'false');
         if(o.custom&&o.font&&o.font.sup===undefined&&FontReg.has(o.id)){o.font.sup=detectFontSup(o.id);touchSettings()}
         const pv=mk('span','opt-prev',fontPvText(o.id,o.custom?o.font:null));
@@ -13279,7 +13310,7 @@ function showFontSheet(scope,savedRange,startTarget,BX){
         }
         const nameEl=mk('span','opt-name');
         if(o.custom){r.dataset.fid=o.id;nameEl.append(mk('span','chk',''))}
-        nameEl.append(document.createTextNode((on?'✓ ':'')+o.name+stt));
+        {const tn=document.createTextNode((on?'✓ ':'')+o.name+stt);r._nt=tn;r._nb=o.name+stt;nameEl.append(tn)}
         m.append(nameEl,pv);
         m.addEventListener('click',()=>{
           if(FS.sel){if(o.custom){if(FS.sel.has(o.id))FS.sel.delete(o.id);else FS.sel.add(o.id);refreshFS()}return}
@@ -13308,7 +13339,7 @@ function showFontSheet(scope,savedRange,startTarget,BX){
       const supOK=()=>true;
       const tops=[];
       if(target==='sel')tops.push({id:null,name:'노트 기본 글꼴로 되돌리기'});
-      else if(target==='note'||target==='bulk')tops.push({id:null,name:(target==='bulk'&&BX&&BX.none)||'기본 글꼴 따르기'});
+      else if(target==='note'||target==='bulk')tops.push({id:null,name:(target==='bulk'&&BX&&BX.none)||(inNS&&nsValidRange()?'노트 기본 글꼴로 되돌리기':'기본 글꼴 따르기')});
       tops.push({id:'system',name:'시스템 글꼴'});
       BUILTIN.forEach(bf=>{if(supOK(bf.id))tops.push({id:bf.id,name:bf.name})});
       const topList=mk('div','opt-list');tops.forEach(o=>topList.append(row(o)));
@@ -13434,6 +13465,31 @@ function showFontSheet(scope,savedRange,startTarget,BX){
       }
       refreshFS();
     };
+    /* 노트 설정 안에서: 글 칸에서 글자를 고르거나 바꿀 때마다 체크를 그 글꼴로 옮긴다 */
+    const curNS=()=>{const f=nsSelFont();return f===undefined?(E.fontId||null):(f===false?undefined:f)};
+    const markCur=()=>{
+      if(!inNS||target!=='note'||!api.body.isConnected)return;
+      const c=curNS(),hasSel=!!nsValidRange();
+      api.body.querySelectorAll('.opt[data-oid]').forEach(r=>{
+        const id=r.dataset.oid==='null'?null:r.dataset.oid;
+        const on=c!==undefined&&id===c;
+        if(id===null)r._nb=hasSel?'노트 기본 글꼴로 되돌리기':'기본 글꼴 따르기';
+        const txt=(on?'✓ ':'')+r._nb;
+        if(r._nt&&r._nt.nodeValue!==txt)r._nt.nodeValue=txt;
+        if(r.dataset.on!==String(on)){
+          r.dataset.on=on?'true':'false';
+          const m=r.querySelector('.opt-main');if(m)m.setAttribute('aria-checked',on?'true':'false');
+        }
+      });
+    };
+    if(inNS){
+      let mt=0;
+      const onSel=()=>{
+        if(!api.body.isConnected||!NS.open){document.removeEventListener('selectionchange',onSel);clearTimeout(mt);return}
+        clearTimeout(mt);mt=setTimeout(markCur,90);
+      };
+      document.addEventListener('selectionchange',onSel);
+    }
     makeDnd(api.body,{
       items:'.opt[data-fid]',
       ignore:'.opt-x',
