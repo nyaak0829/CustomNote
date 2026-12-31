@@ -2392,8 +2392,8 @@ const FileIn={
       title=r.title.replace(/\s+/g,' ').trim();
       if(paras.length&&!this.txt(paras[0]).trim())paras=paras.slice(1);
     }else{
-      title=paras.length?this.txt(paras[0]).trim():'';
-      paras=paras.slice(1);
+      /* 제목 덩어리가 없다 = 제목이 비어 있는 노트. 첫 줄이 비어 있으면 그건 제목 자리일 뿐이고, 글이 있으면 본문이다 */
+      if(paras.length&&!paras[0].mx&&!this.txt(paras[0]).trim())paras=paras.slice(1);
     }
     const sp=this.splitSource(paras,p=>this.txt(p)==='원문'&&p.runs.length&&p.runs[0].raw===0xff888888&&p.runs[0].b);
     const body=this.trimEnd(sp.body);
@@ -2480,7 +2480,7 @@ const FileIn={
     if(names.includes('note.note')){
       kind='sdocx';
       const r=await this.parseSdocx(zip);title=r.title;paras=r.paras;source=r.source;dates={created:r.created||0,modified:r.modified||0};
-      if(!title&&!/^Notes_\d{6}_\d{6}$/.test(fname))title=fname;
+      if(!title&&!/^Notes_\d{6}_\d{6}(_\d+)?$/.test(fname))title=fname;
     }else if(names.includes('word/document.xml')){
       kind='docx';
       try{
