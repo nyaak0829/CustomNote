@@ -3375,7 +3375,7 @@ const Backup={
         }catch(e){if(this.fatal(e))throw e;t.err=e}
       }
       let done=0,bad=0;
-      await this.pool(todo,3,async t=>{
+      await this.pool(todo,5,async t=>{
         if(bad>=5)return;
         const n=t.n,r=recs[n.id];
         try{
@@ -3493,7 +3493,7 @@ const Backup={
   /* 드라이브에서 파일 읽기를 최대 6개까지 동시에 */
   async lim(fn){
     if(!this.limQ){this.limQ=[];this.limN=0}
-    if(this.limN>=6)await new Promise(r=>this.limQ.push(r));
+    if(this.limN>=8)await new Promise(r=>this.limQ.push(r));
     else this.limN++;
     try{return await fn()}
     finally{const q=this.limQ.shift();if(q)q();else this.limN--}
@@ -3884,19 +3884,20 @@ const Backup={
         }
         this.syncProgressAdvance();
       }
-      let i=0,bad=0,ly=performance.now();
-      for(const id of ids){
+      let i=0,bad=0,ly=performance.now(),halt=false;
+      await this.pool(ids,5,async id=>{
+        if(halt)return;
         i++;
         if(performance.now()-ly>8){await this.yieldMain();ly=performance.now()}
         try{const r0=await this.syncOne(id,dir,remote.get(id)||null,st);bad=0;if(r0==='pull'&&!E.note&&Date.now()-(this.paintAt||0)>1500){this.paintAt=Date.now();try{renderList()}catch(e){}}}
         catch(e){
           if(this.fatal(e)||(e&&e.code==='expired'))throw e;
-          if(e&&e.code==='quota_full'){st.fail++;st.quota=1;st.why=this.why(e);this.quotaSkip=true;continue}
+          if(e&&e.code==='quota_full'){st.fail++;st.quota=1;st.why=this.why(e);this.quotaSkip=true;return}
           st.fail++;bad++;st.why=this.why(e);
-          if(bad>=5)break;
+          if(bad>=5)halt=true;
         }finally{this.syncProgressAdvance()}
         if(i%20===0&&(st.up+st.down)!==(st._sv||0)){st._sv=st.up+st.down;savePrefs()}
-      }
+      });
       this.collectLocalLives();
       await this.syncTombstonesAll(tall,remoteTombFiles,dir,st);
       const map=this.map();
@@ -3964,23 +3965,23 @@ const Backup={
     const st=this.newStats();
     try{
       const dir=await this.syncDirId();
-      for(const id of ids){
+      await this.pool(ids,4,async id=>{
         try{
-          if(id==='@t'){st.needFull=true;continue}
+          if(id==='@t'){st.needFull=true;return}
           if(id==='@s'){
             const m=Prefs.syncSet;
-            if(!m||!m.fid){st.needFull=true;continue}
+            if(!m||!m.fid){st.needFull=true;return}
             await this.syncSettings(await this.metaOf(m.fid),st,dir);
           }else{
             const m=this.map()[id];
-            if(!m||!m.fid){if(S.notes.has(id))st.needFull=true;continue}
+            if(!m||!m.fid){if(S.notes.has(id))st.needFull=true;return}
             await this.syncOne(id,dir,await this.metaOf(m.fid),st);
           }
         }catch(e){
           if(this.fatal(e)||(e&&e.code==='expired'))throw e;
           st.fail++;st.why=this.why(e);this.dirtyIds.add(id);if(e&&e.code==='quota_full'){st.quota=1;this.quotaSkip=true}
         }
-      }
+      });
       if(st.defer>0){this.deferred=true;if(E.note)this.deferredId=E.note.id;}
       savePrefs();
       if(st.down||st.setDown||st.life){try{if(!E.note)renderList()}catch(e){}}
@@ -4669,6 +4670,16 @@ const GD={
     throw this.err('expired','로그인이 만료됐어요');
   },
   async req(url,opt){
+    for(let a=0;;a++){
+      try{return await this.req0(url,opt)}
+      catch(e){
+        const m=String(e&&e.message||'');
+        if(a<4&&e&&e.code==='upstream_error'&&/^http (429|403)\b/.test(m)&&!Backup.cancelled){await new Promise(r=>setTimeout(r,600*Math.pow(2,a)+Math.random()*400));continue}
+        throw e;
+      }
+    }
+  },
+  async req0(url,opt){
     opt=opt||{};
     if(Backup.cancelled)throw this.err('sync_stopped','stopped');
     const tk=await this.token();
@@ -6204,6 +6215,7 @@ function renderList0(){
       pv.innerHTML=sanitize(pxFixHtml(pvHead(n.html||'',900,2500)))||' ';
       try{styleNotePv(pv,n)}catch(e){}
       try{mxPvFill(pv,3)}catch(e){}
+      try{pdfPvFill(pv,n)}catch(e){}
     }else{
       pv=mk('div','note-prev');
       try{richPrevFill(pv,n,100)}catch(e){pv.textContent=previewOf(n,100)||' '}
@@ -8770,6 +8782,7 @@ function openEditor(note,opts){
   try{scpRestore(note)}catch(e){SCP.ready=true}
   if(!opts.noPush)pushEditorState();
   rdSet(!(opts.focus||opts.isNew));
+  try{MX.openFetch(note)}catch(e){}
   if(opts.focus)setTimeout(()=>ed.focus(),50);
   try{const sq=(L.q||'').trim();if(sq&&!opts.isNew){const nid=note.id;setTimeout(()=>frFromSearch(sq,nid),220)}}catch(e){}
 }
@@ -14511,6 +14524,7 @@ function showPaperSheet(PX){
       const bars=a=>a.map(([x,y,w])=>'<i class="pk-bar" style="left:'+x+'px;top:'+y+'px;width:'+w+'px"></i>').join('');
       const rect=(w,h,inner)=>'<span class="pk-img" style="width:'+w+'px;height:'+h+'px">'+(inner||'')+'</span>';
       const prow=(cls)=>mk('div','pk-row'+(cls?' '+cls:''));
+      if(!PX&&pdfSheetOn()){pdfSheet(b,PK,svgI,bars,rect,prow,draw);return}
       /* 방향 */
       b.append(mk('h3','sec-t','방향'));
       {
@@ -15118,12 +15132,28 @@ const MX={
     const u=URL.createObjectURL(b);this.urls.set(id,u);return u;
   },
   /* 이 기기에 파일이 없으면 드라이브에서 받아 온다 */
-  need(id){
+  need(id,now){
     this.needQ.add(id);clearTimeout(this.needT);
     this.needT=setTimeout(async()=>{
+      if(this.needBusy){this.need(id);return}
       const ids=new Set(this.needQ);this.needQ.clear();
+      this.needBusy=true;
       try{if(Backup.mcp&&Prefs.driveOn)await Backup.restoreNoteMedia(ids)}catch(e){}
-    },1500);
+      this.needBusy=false;
+      if(this.needQ.size)this.need([...this.needQ][0]);
+    },now?0:120);
+  },
+  /* 노트를 열 때: 이 기기에 없는 사진·PDF·파일을 한꺼번에 찾아 바로 받는다 */
+  async openFetch(note){
+    try{
+      if(!Backup.mcp||!Prefs.driveOn||!note)return;
+      const ids=new Set(),box=document.createElement('div');box.innerHTML=note.html||'';
+      box.querySelectorAll('span[data-mx]').forEach(s=>{if(s.dataset.mx)ids.add(s.dataset.mx)});
+      box.querySelectorAll('[data-pdf]').forEach(b=>{try{const m=JSON.parse(b.getAttribute('data-pm')||'');(m.d||[]).forEach(x=>ids.add(x))}catch(e){}});
+      let miss=0;
+      for(const id of ids){const b=await this.blob(id);if(!b||!b.size){this.needQ.add(id);miss++}}
+      if(miss)this.need([...this.needQ][0],true);
+    }catch(e){}
   },
   refreshAll(){
     document.querySelectorAll('#editor span[data-mx].mxh').forEach(sp=>{if(sp.querySelector('.mxmiss')){sp.classList.remove('mxh');sp.textContent='';mxHydrate(sp)}});
@@ -16426,6 +16456,67 @@ function pdfPgToggle(blk){
   pdfChange(blk);
   if(blk._v==='p')setTimeout(()=>{try{blk._cp.scrollIntoView({block:'nearest'})}catch(x){}},30);
 }
+/* 용지 설정 창: PDF가 든 노트는 보기 방식만 고르게 한다 (나머지 용지 설정은 PDF에 쓰이지 않으니 숨김) */
+function pdfSheetOn(){return !!(E.note&&ed.querySelector('[data-pdf]'))}
+function pdfViewSet(v){
+  ed.querySelectorAll('[data-pdf]').forEach(blk=>{
+    if((blk._v==='s')===(v==='s'))return;
+    blk._v=v==='s'?'s':'p';
+    if(blk._v==='p'&&!blk._cp)blk._cp=blk.querySelector(':scope>.pdfp');
+    pdfChange(blk);
+  });
+}
+function pdfSheet(b,PK,svgI,bars,rect,prow,draw){
+  const first=ed.querySelector('[data-pdf]'),cur=first&&first._v==='s'?'s':'p';
+  b.append(mk('h3','sec-t','보기 방식'));
+  const r=prow('ar');
+  r.append(
+    PK(rect(40,68,'<i class="pk-band" style="top:30px;height:5px"></i>'+bars([[6,8,26],[6,16,18]])+bars([[6,42,26],[6,50,18]])),'스크롤',cur==='s',()=>{pdfViewSet('s');draw()}),
+    PK('<span class="pk-pair">'+rect(40,68,bars([[6,8,26],[6,16,18],[6,24,22]]))+'<span class="pk-arr">'+svgI('<path d="M5 12h14M13 6l6 6-6 6"/>').replace('width="22" height="22"','width="18" height="18"')+'</span></span>','페이지 넘기기',cur==='p',()=>{pdfViewSet('p');draw()})
+  );
+  b.append(r);
+  b.append(mk('p','hint','PDF 노트는 보기 방식만 고를 수 있어요. 페이지 넘기기는 한 쪽씩 보고 버튼이나 옆으로 쓸어서 넘겨요.'));
+}
+/* ----- 카드 보기 미리보기: 첫 쪽 그림 ----- */
+async function pdfThumb(e,did){
+  const doc=await pdfDoc(did),page=await doc.getPage(e.i+1);
+  const rot=((page.rotate||0)+(e.r||0))%360,v1=page.getViewport({scale:1,rotation:rot});
+  const vp=page.getViewport({scale:320/v1.width,rotation:rot});
+  const cv=document.createElement('canvas');cv.width=Math.max(1,Math.floor(vp.width));cv.height=Math.max(1,Math.floor(vp.height));
+  const ctx=cv.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,cv.width,cv.height);
+  await page.render({canvasContext:ctx,viewport:vp}).promise;
+  (e.a||[]).forEach(a=>{
+    if(a[0]!=='h')return;
+    const[x,y,w,h]=pdfRotRect(e.r||0,a[2],a[3],a[4],a[5]);
+    ctx.save();ctx.globalCompositeOperation='multiply';ctx.globalAlpha=.55;ctx.fillStyle=a[1];
+    ctx.fillRect(x*cv.width,y*cv.height,w*cv.width,h*cv.height);ctx.restore();
+  });
+  return cv.toDataURL('image/jpeg',.72);
+}
+function pdfPvFill(pv,n){
+  const html=(n&&n.html)||'',k=html.indexOf('data-pdf=');
+  if(k<0||k>300)return false;
+  const t0=html.lastIndexOf('<',k),t1=html.indexOf('>',k);
+  if(t0<0||t1<0)return false;
+  const tmp=document.createElement('div');tmp.innerHTML=html.slice(t0,t1+1)+'</div>';
+  const blk=tmp.firstElementChild;if(!blk)return false;
+  const id=blk.getAttribute('data-pdf');if(!/^[a-z0-9]{4,24}$/i.test(id||''))return false;
+  const m=pdfGet(blk),ds=m.d.filter(x=>typeof x==='string'&&/^[a-z0-9]{4,24}$/i.test(x));
+  const e=pdfEntry(m.p[0],ds.length);if(!e)return false;
+  pv.textContent='';pv.classList.add('pvpdf');
+  const box=document.createElement('div');box.className='pdfpv';box.style.paddingTop=(pdfRq(e)*100)+'%';
+  pv.append(box);
+  const did=ds[e.d],key=did+':'+e.i+':'+e.r+':'+JSON.stringify(e.a);
+  const tm=PDFX.tm||(PDFX.tm=new Map());
+  const show=u=>{if(!u){box.classList.add('pdfpvm');box.textContent='PDF';return}const im=new Image();im.alt='';im.src=u;box.append(im)};
+  if(e.d<0){return true}
+  if(tm.has(key)){show(tm.get(key));return true}
+  const go=()=>{pdfThumb(e,did).then(u=>{tm.set(key,u);show(u)},()=>show(null))};
+  if('IntersectionObserver' in window){
+    const io=new IntersectionObserver(es=>{if(es.some(x=>x.isIntersecting)){io.disconnect();go()}},{rootMargin:'200px'});io.observe(box);
+  }else go();
+  return true;
+}
 function pdfMenuClose(){const m=document.querySelector('.pdfmenu');if(m)m.remove();document.removeEventListener('pointerdown',pdfMenuOut,true)}
 function pdfMenuOut(ev){if(!ev.target.closest||!ev.target.closest('.pdfmenu'))pdfMenuClose()}
 function pdfMenu(pg,btn){
@@ -16433,7 +16524,6 @@ function pdfMenu(pg,btn){
   const blk=pg.parentNode,ps=Array.from(blk.querySelectorAll('.pdfp')),i=ps.indexOf(pg);
   if(blk._v!=='s')blk._cp=pg;
   const items=[
-    [blk._v==='s'?'한 장씩 넘겨 보기':'스크롤로 보기',()=>pdfPgToggle(blk)],
     ['위로 이동',()=>pdfMove(pg,-1),i===0],
     ['아래로 이동',()=>pdfMove(pg,1),i===ps.length-1],
     ['시계 방향 회전',()=>pdfRotate(pg)],
@@ -16638,6 +16728,10 @@ async function pdfImportNote(f){
 .pdfmenu button.pdfmd{color:#d33}
 #editor.manu [data-pdf]{display:none!important}
 .pdfpg>.pdfp:not(.pdfcur){display:none}
+.cards .note-prev.pv.pvpdf{padding:0}
+.pdfpv{position:relative;width:100%;height:0;background:#fff;overflow:hidden;box-shadow:0 0 0 1px rgba(0,0,0,.1)}
+.pdfpv img{position:absolute;left:0;top:0;width:100%;height:100%;display:block}
+.pdfpv.pdfpvm{display:flex;align-items:center;justify-content:center;color:#999;font:700 13px/1 system-ui,sans-serif;min-height:136px;height:136px;padding-top:0!important}
 .pdfnav{position:sticky;bottom:10px;z-index:6;display:flex;align-items:center;justify-content:center;gap:6px;width:max-content;max-width:100%;margin:6px auto 2px;padding:4px;border-radius:999px;background:rgba(0,0,0,.6);color:#fff;font:600 13px/1 system-ui,sans-serif;-webkit-user-select:none;user-select:none;touch-action:manipulation}
 .pdfnav button{width:38px;height:32px;border:0;border-radius:999px;background:rgba(255,255,255,.16);color:#fff;font-size:22px;line-height:28px;padding:0;cursor:pointer}
 .pdfnav button:disabled{opacity:.3}
@@ -17321,7 +17415,7 @@ Object.assign(Backup,{
     if(!dir){out.miss=need.length;return out}
     const all=this.files(await this.call('search_files',{query:"trashed = false and parentId = '"+dir+"'",pageSize:100,all:true,excludeContentSnippets:true}));
     let i=0;
-    for(const m of need){
+    await this.pool(need,3,async m=>{
       i++;this.setMediaMsg('노트 사진·파일 가져오는 중 ('+i+'/'+need.length+') · '+(m.name||''));
       const tag='('+m.id+')';
       const mine=all.filter(x=>String(x.title||'').indexOf(tag)>=0);
@@ -17337,7 +17431,7 @@ Object.assign(Backup,{
           blob=new Blob(bl,{type:m.type||'application/octet-stream'});
         }
       }catch(e){if(this.fatal(e)||(e&&e.code==='expired'))throw e;console.error(e);blob=null}
-      if(!blob||!blob.size){out.miss++;continue}
+      if(!blob||!blob.size){out.miss++;return}
       try{
         const nb=blob.slice(0,blob.size,m.type||blob.type||'application/octet-stream');
         await Local.put('fonts',{id:MX.key(m.id),name:m.name,blob:nb});
@@ -17345,8 +17439,9 @@ Object.assign(Backup,{
         MXTH.mem.delete(m.id);
         out.got++;
       }catch(e){out.miss++}
-    }
+    });
     if(out.got){try{MX.refreshAll()}catch(e){}}
+    this.setMediaMsg('');
     return out;
   }
 });
