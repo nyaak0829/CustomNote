@@ -861,7 +861,7 @@ div[data-tb][data-tv="n"] td[data-eg*="b"]{border-bottom:0;padding-bottom:0}
 .ctx-ico svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
 .ctx-ico.on{background:var(--accent-soft);border-color:var(--accent);color:var(--accent-ink)}
 #editor.csel,#editor.csel *{-webkit-user-select:none!important;user-select:none!important;-webkit-touch-callout:none}
-div[data-tb] td{border:1px solid rgba(128,128,128,.6);padding:.4em .55em;vertical-align:top;min-width:1.5em;overflow-wrap:anywhere;word-break:break-word;text-align:start}
+div[data-tb] td{border:1px solid rgba(128,128,128,.6);padding:var(--cmt,.4em) var(--cmr,.55em) var(--cmb,.4em) var(--cml,.55em);vertical-align:top;min-width:1.5em;overflow-wrap:anywhere;word-break:break-word;text-align:start}
 .pv div[data-tb]{overflow:hidden;padding-inline-start:0}
 .pv[data-pvgap] hr{display:block!important;margin:0!important;border:0!important;height:var(--pvstep)!important;background:linear-gradient(currentColor,currentColor) center/100% 1px no-repeat!important;opacity:.6}
 .pv div[data-tb]::before{display:none}
@@ -2498,6 +2498,26 @@ const FileIn={
         }
       }
     }catch(e){}
+    this.docLh=null;
+    try{
+      const sx0=await zip.get('word/styles.xml');
+      if(sx0){
+        const sd0=new DOMParser().parseFromString(new TextDecoder().decode(sx0),'application/xml');
+        const dd0=sd0.getElementsByTagNameNS(W,'docDefaults')[0];
+        const pd0=dd0&&kids(dd0,'pPrDefault')[0],pp1=pd0&&kids(pd0,'pPr')[0],sp1=pp1&&kids(pp1,'spacing')[0];
+        const rd0=dd0&&kids(dd0,'rPrDefault')[0],rp1=rd0&&kids(rd0,'rPr')[0],sz1=rp1&&kids(rp1,'sz')[0];
+        const nm0=Array.from(sd0.getElementsByTagNameNS(W,'style')).find(s=>s.getAttributeNS(W,'type')==='paragraph'&&s.getAttributeNS(W,'default')==='1');
+        const np0=nm0&&kids(nm0,'pPr')[0],sp2=np0&&kids(np0,'spacing')[0],nr0=nm0&&kids(nm0,'rPr')[0],sz2=nr0&&kids(nr0,'sz')[0];
+        const ga=(e,a)=>e?e.getAttributeNS(W,a):null;
+        const line=parseInt(ga(sp2,'line')||ga(sp1,'line'),10),rule=ga(sp2,'lineRule')||ga(sp1,'lineRule')||'auto';
+        const szh=parseInt(ga(sz2,'val')||ga(sz1,'val'),10)||21;
+        if(line>0){
+          let v=rule==='auto'?line/240*1.2:(line/20)/(szh/2);
+          v=Math.max(1,Math.min(3,v));
+          this.docLh=Math.round(v*100)/100;
+        }
+      }
+    }catch(e){}
     /* 번호 목록 정의: 번호 아이디 → 단계별 (글머리표 / 번호) */
     const numFmt={};
     try{
@@ -2688,7 +2708,12 @@ const FileIn={
         const anyCell=Array.from(tbl.getElementsByTagNameNS(W,'tcBorders')).some(x=>Array.from(x.children).some(c=>{const v=c.getAttributeNS(W,'val');return v&&v!=='nil'&&v!=='none'}));
         if(!anyCell)tv='n';
       }
-      let html='<div data-tb="1"'+(tv?' data-tv="'+tv+'"':'')+'><table>'+(gw.length&&gw.every(x=>x>=20)?'<colgroup>'+gw.map(x=>'<col data-w="'+Math.min(3000,x)+'">').join('')+'</colgroup>':'')+'<tbody>';
+      let cmE=tpr&&kids(tpr,'tblCellMar')[0];
+      if(!cmE){const ts2=tpr&&kids(tpr,'tblStyle')[0];let sid2=ts2?ts2.getAttributeNS(W,'val'):'',g2=0;while(!cmE&&sid2&&styEl[sid2]&&g2++<6){const sp2=kids(styEl[sid2],'tblPr')[0];cmE=sp2&&kids(sp2,'tblCellMar')[0];const bo2=kids(styEl[sid2],'basedOn')[0];sid2=bo2?bo2.getAttributeNS(W,'val'):''}}
+      const cmg=(a,b,d)=>{for(const n of [a,b]){const e=cmE&&n&&kids(cmE,n)[0];if(e){const v=parseInt(e.getAttributeNS(W,'w'),10);if(Number.isFinite(v))return v}}return d};
+      const cmk=(FileIn.tbK>0?FileIn.tbK:1)/15,cmx=v=>Math.max(0,Math.min(40,Math.round(v*cmk*10)/10));
+      const cmv=[cmx(cmg('top',null,0)),cmx(cmg('right','end',108)),cmx(cmg('bottom',null,0)),cmx(cmg('left','start',108))].join(',');
+      let html='<div data-tb="1"'+(tv?' data-tv="'+tv+'"':'')+' data-cm="'+cmv+'"><table>'+(gw.length&&gw.every(x=>x>=20)?'<colgroup>'+gw.map(x=>'<col data-w="'+Math.min(3000,x)+'">').join('')+'</colgroup>':'')+'<tbody>';
       for(let ri=0;ri<rows.length;ri++){
         const trp=kids(rows[ri],'trPr')[0],th=trp&&kids(trp,'trHeight')[0],thv=th?Math.round((parseInt(th.getAttributeNS(W,'val'),10)||0)/15):0;
         html+='<tr'+(thv>=16&&thv<=3000?' data-h="'+thv+'"':'')+'>';
@@ -2922,9 +2947,22 @@ const FileIn={
     }));
     let cols='';
     if(ncol>0&&Array.from({length:ncol},(_,i)=>widths[i]).every(x=>x>=20))cols='<colgroup>'+Array.from({length:ncol},(_,i)=>'<col data-w="'+Math.min(3000,widths[i])+'">').join('')+'</colgroup>';
-    let html='<div data-tb="1"'+(tv?' data-tv="'+tv+'"':'')+'><table>'+cols+'<tbody>';
+    let cmv='';
+    {
+      const cm0=rows[0]&&kids(rows[0],'tc')[0],cme=(cm0&&first(cm0,'cellMargin'))||first(tbl,'inMargin');
+      if(cme){
+        const g=n=>Math.max(0,Math.min(40,Math.round(this.hwPx(parseInt(cme.getAttribute(n),10)||0)*10)/10));
+        cmv=[g('top'),g('right'),g('bottom'),g('left')].join(',');
+      }
+    }
+    let html='<div data-tb="1"'+(tv?' data-tv="'+tv+'"':'')+(cmv?' data-cm="'+cmv+'"':'')+'><table>'+cols+'<tbody>';
     for(const tr of rows){
-      html+='<tr>';
+      let rh=0;
+      for(const tc of kids(tr,'tc')){
+        const sp=kids(tc,'cellSpan')[0],rs=sp?(parseInt(sp.getAttribute('rowSpan'),10)||1):1,sz=kids(tc,'cellSz')[0];
+        if(rs===1&&sz)rh=Math.max(rh,Math.round(this.hwPx(parseInt(sz.getAttribute('height'),10)||0)));
+      }
+      html+='<tr'+(rh>=16&&rh<=3000?' data-h="'+rh+'"':'')+'>';
       for(const tc of kids(tr,'tc')){
         const sp=kids(tc,'cellSpan')[0],cs=sp?(parseInt(sp.getAttribute('colSpan'),10)||1):1,rs=sp?(parseInt(sp.getAttribute('rowSpan'),10)||1):1;
         const sl=kids(tc,'subList')[0];let cp=[];
@@ -3172,7 +3210,7 @@ const FileIn={
     for(const k of ctrl.kids){
       if(k.tag===0x48){
         const d=k.d,g=o=>o+2<=d.length?(d[o]|(d[o+1]<<8)):0;
-        curCell={col:g(8),row:g(10),cs:g(12)||1,rs:g(14)||1,w:(d.length>=24?((d[16]|(d[17]<<8)|(d[18]<<16)|(d[19]<<24))>>>0):0),ps:[]};
+        curCell={col:g(8),row:g(10),cs:g(12)||1,rs:g(14)||1,w:(d.length>=24?((d[16]|(d[17]<<8)|(d[18]<<16)|(d[19]<<24))>>>0):0),h:(d.length>=24?((d[20]|(d[21]<<8)|(d[22]<<16)|(d[23]<<24))>>>0):0),m:(d.length>=32?[g(28),g(26),g(30),g(24)]:null),ps:[]};
         cells.push(curCell);
       }else if(k.tag===0x42&&curCell){
         await doPara(k,curCell.ps);
@@ -3186,9 +3224,15 @@ const FileIn={
     const wd={};cells.forEach(c=>{if(c.cs===1&&c.w&&!wd[c.col])wd[c.col]=Math.round(this.hwPx(c.w))});
     let colg='';
     if(Array.from({length:cols},(_,i)=>wd[i]).every(x=>x>=20))colg='<colgroup>'+Array.from({length:cols},(_,i)=>'<col data-w="'+Math.min(3000,wd[i])+'">').join('')+'</colgroup>';
-    let html='<div data-tb="1"><table>'+colg+'<tbody>';
+    let cmv='';
+    {
+      const c0=cells.find(c=>c.m);
+      if(c0)cmv=c0.m.map(v=>Math.max(0,Math.min(40,Math.round(this.hwPx(v)*10)/10))).join(',');
+    }
+    let html='<div data-tb="1"'+(cmv?' data-cm="'+cmv+'"':'')+'><table>'+colg+'<tbody>';
     for(const r of grid){
-      html+='<tr>';
+      let rh=0;r.forEach(c=>{if(c.rs===1&&c.h)rh=Math.max(rh,Math.round(this.hwPx(c.h)))});
+      html+='<tr'+(rh>=16&&rh<=3000?' data-h="'+rh+'"':'')+'>';
       r.sort((a,b)=>a.col-b.col).forEach(c=>{
         const inner=FileIn.build(FileIn.trimEnd(c.ps),null,FileIn._bf)||'<div><br></div>';
         html+='<td'+(c.cs>1?' colspan="'+c.cs+'"':'')+(c.rs>1?' rowspan="'+c.rs+'"':'')+'>'+inner+'</td>';
@@ -3196,6 +3240,28 @@ const FileIn={
       html+='</tr>';
     }
     return html+'</tbody></table></div>';
+  },
+  fitTables(html){
+    try{
+      const pp=this.docPaper;if(!pp||!pp.mg||html.indexOf('<table')<0)return html;
+      const land=pp.sho==='l',Wc=land?1122.52:793.7,pwm=land?297:210;
+      const T=Math.floor(Wc-(pp.mg.l+pp.mg.r)*Wc/pwm)-2;if(!(T>120))return html;
+      const tpl=document.createElement('template');tpl.innerHTML=html;
+      tpl.content.querySelectorAll('div[data-tb]').forEach(w=>{
+        if(w.parentElement&&w.parentElement.closest('td'))return;
+        const cols=Array.from(w.querySelectorAll(':scope > table > colgroup > col'));
+        if(!cols.length)return;
+        const ws=cols.map(c=>parseFloat(c.getAttribute('data-w'))||0);
+        if(ws.some(x=>!(x>0)))return;
+        const S=ws.reduce((a,b)=>a+b,0);
+        if(S===T||S<T*.9)return;
+        const raw=ws.map(x=>x*T/S),fl=raw.map(Math.floor);
+        let rem=T-fl.reduce((a,b)=>a+b,0);
+        raw.map((x,i)=>[x-fl[i],i]).sort((a,b)=>b[0]-a[0]).forEach(o=>{if(rem>0){fl[o[1]]++;rem--}});
+        cols.forEach((c,i)=>c.setAttribute('data-w',String(Math.max(16,fl[i]))));
+      });
+      return tpl.innerHTML;
+    }catch(e){return html}
   },
   async parse(u,fname){
     const isHwp=u.length>8&&u[0]===0xD0&&u[1]===0xCF&&u[2]===0x11&&u[3]===0xE0;
@@ -3241,10 +3307,11 @@ const FileIn={
     const bf=(kind==='docx'||kind==='hwp'||kind==='hwpx')?this.domFont(paras):null;
     let html=this.build(paras,base,bf);
     if(this.tbK>0){const K=this.tbK;html=html.replace(/<col data-w="(\d+)"/g,(m,a)=>'<col data-w="'+Math.max(16,Math.round(a*K))+'"').replace(/<tr data-h="(\d+)"/g,(m,a)=>'<tr data-h="'+Math.max(10,Math.round(a*K))+'"').replace(/(<col data-w="\d+") style="[^"]*">/g,'$1>').replace(/<table style="width: \d+px;">/g,'<table>')}
+    html=this.fitTables(html);
     let fontSize=null;
     if(base){const px=Math.round(base*4/3*1000)/1000;if(px>=8&&px<=96&&Math.abs(px-Prefs.size)>0.01)fontSize=px}
     const paper=(kind==='docx'||kind==='hwp'||kind==='hwpx')&&this.docPaper?this.docPaper:null;
-    return{kind,dates,title:title.slice(0,100),html,source,fontSize,fontId:bf||null,paper,chars:paras.reduce((a,p)=>a+this.txt(p).length,0)};
+    return{kind,dates,title:title.slice(0,100),html,source,fontSize,fontId:bf||null,paper,lineHeight:(kind==='docx'?this.docLh:null),chars:paras.reduce((a,p)=>a+this.txt(p).length,0)};
   }
 };
 async function importNoteFiles(files){
@@ -3261,6 +3328,7 @@ async function importNoteFiles(files){
       const n=newNote();
       n.title=r.title;n.html=r.html;n.source=r.source;
       if(r.fontSize)n.fontSize=r.fontSize;
+      if(r.lineHeight)n.lineHeight=r.lineHeight;
       if(r.fontId&&knownFont(r.fontId))n.fontId=r.fontId;
       if(r.paper)n.paper=normPaper(r.paper);
       n.createdAt=n.updatedAt=base+ok;
@@ -5634,7 +5702,7 @@ function sanitize(html){
         if(n.hasAttribute('data-tc'))e.setAttribute('data-tc','1');
         {const pid=n.getAttribute('data-pdf'),pm=n.getAttribute('data-pm');if(pid&&/^[a-z0-9]{4,24}$/i.test(pid)&&pm&&pm.length<3e6){e.setAttribute('data-pdf',pid);e.setAttribute('data-pm',pm);e.setAttribute('contenteditable','false')}}
         const qv=n.getAttribute('data-q');if(qv==='bar'||qv==='mark'||qv==='box'){e.setAttribute('data-q',qv);if(n.getAttribute('data-qc')==='g')e.setAttribute('data-qc','g')}
-        if(n.hasAttribute('data-tb')){e.setAttribute('data-tb','1');if(n.hasAttribute('data-tl'))e.setAttribute('data-tl','1');const tvv=n.getAttribute('data-tv');if(tvv==='s'||tvv==='n')e.setAttribute('data-tv',tvv)}
+        if(n.hasAttribute('data-tb')){e.setAttribute('data-tb','1');{const cmv=n.getAttribute('data-cm');if(cmv&&/^\d{1,2}(\.\d)?(,\d{1,2}(\.\d)?){3}$/.test(cmv))e.setAttribute('data-cm',cmv)}if(n.hasAttribute('data-tl'))e.setAttribute('data-tl','1');const tvv=n.getAttribute('data-tv');if(tvv==='s'||tvv==='n')e.setAttribute('data-tv',tvv)}
       }
       if(t==='SPAN'){
         if(n.hasAttribute('data-mi')&&n.parentElement&&n.parentElement.getAttribute('data-mk')==='ci')e.setAttribute('data-mi','');
@@ -11554,6 +11622,12 @@ function tbCols(tb,C){
   return Array.from(cg.children);
 }
 function tbApplyW(tb){
+  {const wr=tb.parentElement;if(wr&&wr.hasAttribute&&wr.hasAttribute('data-tb')){
+    const cm=(wr.getAttribute('data-cm')||'').split(',').map(Number);
+    if(cm.length===4&&cm.every(x=>isFinite(x))){['t','r','b','l'].forEach((k,i)=>wr.style.setProperty('--cm'+k,cm[i]+'px'))}
+    else['t','r','b','l'].forEach(k=>wr.style.removeProperty('--cm'+k));
+    if(!wr.getAttribute('style'))wr.removeAttribute('style');
+  }}
   let cg=null;for(const ch of tb.children)if(ch.tagName==='COLGROUP'){cg=ch;break}
   if(!cg)return;
   let sum=0,all=cg.children.length>0;
@@ -14318,6 +14392,38 @@ function showFontSheet(scope,savedRange,startTarget,BX){
       else if(target==='note'||target==='bulk')tops.push({id:null,name:(target==='bulk'&&BX&&BX.none)||(inNS&&nsValidRange()?'노트 기본 글꼴로 되돌리기':'기본 글꼴 따르기')});
       tops.push({id:'system',name:'시스템 글꼴'});
       BUILTIN.forEach(bf=>{if(supOK(bf.id))tops.push({id:bf.id,name:bf.name})});
+      {
+        const mfn=[];
+        try{
+          if(target==='note'||target==='sel'){
+            const rg=target==='sel'?savedRange:(inNS?nsValidRange():null);
+            const root=(inNS&&NS.host&&NS.host.querySelectorAll)?NS.host:ed;
+            root.querySelectorAll('[data-fn]').forEach(el=>{
+              const nm=el.getAttribute('data-fn');
+              if(!nm||el.closest('[data-f]'))return;
+              if(rg&&rg.intersectsNode&&!rg.intersectsNode(el))return;
+              if(mfn.indexOf(nm)<0)mfn.push(nm);
+            });
+            if(mfn.length&&!rg){
+              /* 선택 없이 열었을 때는 문서 전체가 글꼴 하나로 통일돼 있을 때만 */
+              const tot=(root.textContent||'').replace(/\s/g,'').length;
+              let cov=0;root.querySelectorAll('[data-fn]').forEach(el=>{if(!el.closest('[data-f]')&&!(el.parentElement&&el.parentElement.closest('[data-fn]')))cov+=(el.textContent||'').replace(/\s/g,'').length});
+              if(mfn.length>1||(tot>0&&cov<tot*.9))mfn.length=0;
+            }
+          }
+        }catch(e){}
+        if(mfn.length){
+          const ml=mk('div','opt-list');
+          mfn.slice(0,8).forEach(nm=>{
+            const r=mk('div','opt');r.dataset.on='true';r.dataset.missing='1';
+            const m=mk('button','opt-main');m.setAttribute('role','radio');m.setAttribute('aria-checked','true');
+            m.append(mk('span','opt-name','✓ '+nm+' · 이 앱에 없는 글꼴'),mk('span','opt-prev',fontPvText(null,null)));
+            m.addEventListener('click',()=>toast('앱에 없는 글꼴이라 기본 글꼴로 보여요. 내보낼 때는 이 글꼴 이름으로 들어가요'));
+            r.append(m);ml.append(r);
+          });
+          b.append(ml);
+        }
+      }
       const topList=mk('div','opt-list');tops.forEach(o=>topList.append(row(o)));
       b.append(topList);
       /* 기본 글꼴 아래: 최근에 쓴 글꼴 3개 */
