@@ -15838,6 +15838,7 @@ function pdfRO(){
       const blk=x.target,w=Math.round(blk.clientWidth);
       if(!blk.isConnected||!w||blk._w===w)continue;
       const first=blk._w===undefined;blk._w=w;
+      pdfPgFit(blk);
       blk.querySelectorAll('.pdfp').forEach(pdfTxLay);
       if(first)continue;
       clearTimeout(tm);tm=setTimeout(()=>{blk.querySelectorAll('.pdfp').forEach(pg=>{if(pg._vis)pdfRender(pg)})},220);
@@ -15865,16 +15866,19 @@ function pdfHydrate(blk){
     const e=pdfEntry(x,blk._d.length);if(!e)return;
     const pg=pdfMkPage(e);blk.append(pg);io.observe(pg);
   });
+  blk._v=m.v==='s'?'s':'p';
   pdfNums(blk);
   pdfRO().observe(blk);
+  pdfPgApply(blk);
 }
 function pdfScan(root){(root||ed).querySelectorAll('[data-pdf]:not(.pdfh)').forEach(pdfHydrate)}
 function pdfSer(blk){
   const ps=Array.from(blk.querySelectorAll('.pdfp')).map(pg=>{const e=pg._m,o=Object.assign({},e);o.t=(e.t||[]).filter(t=>pdfTxFull(t.html));if(!o.t.length)delete o.t;return o});
-  blk.setAttribute('data-pm',JSON.stringify({d:blk._d,p:ps}));
+  const pm={d:blk._d,p:ps};if(blk._v==='s')pm.v='s';blk.setAttribute('data-pm',JSON.stringify(pm));
 }
 function pdfChange(blk){
   pdfNums(blk);
+  pdfPgApply(blk);
   pdfSer(blk);
   mxCommit();
 }
@@ -16024,7 +16028,7 @@ function pdfAnnot(name,val){
    쪽 안에 직접 쓰는 글. 쪽 항목 t=[{x,y,w,html}] (x,y,w는 회전 0도 기준 쪽에 대한 비율, html은 정화한 글 조각).
    화면에서는 쪽 크기와 상관없이 가로 793.7px(=A4 595.28pt)짜리 가상 판 위에 글을 놓고 쪽 너비에 맞춰 줄여 보인다.
    그래서 줄바꿈이 화면 크기·확대와 상관없이 같고, 내보낼 때는 화면에서 잰 글자 위치를 그대로 PDF에 옮긴다. */
-const PDFTX={VW:793.7,tm:0,drag:null,del:null};
+const PDFTX={VW:793.7,tm:0,drag:null,del:null,clip:null,lp:null,lpAt:0};
 const pdfTxBT=n=>{const el=n&&(n.nodeType===1?n:n.parentElement);return el&&el.closest?el.closest('.pdfbt'):null};
 const pdfTxFull=h=>typeof h==='string'&&h.replace(/<[^>]*>/g,'').replace(/&nbsp;|\u200b|\s/g,'')!=='';
 function pdfTxClean(html){
@@ -16055,7 +16059,7 @@ function pdfTxBuild(pg,t){
   const bt=document.createElement('div');bt.className='pdfbt';bt.contentEditable='true';bt.spellcheck=false;
   bt.innerHTML=pdfTxClean(t.html||'');
   b.append(bt);
-  [['pdfbg','✥'],['pdfbx','×'],['pdfbr','']].forEach(x=>{const s=document.createElement('span');s.className=x[0];s.contentEditable='false';s.textContent=x[1];b.append(s)});
+  [['pdfbg','✥'],['pdfbm','⋯'],['pdfbx','×'],['pdfbr','']].forEach(x=>{const s=document.createElement('span');s.className=x[0];s.contentEditable='false';s.textContent=x[1];b.append(s)});
   L.append(b);pdfTxPos(b);return b;
 }
 function pdfTxPos(b){
@@ -16131,6 +16135,76 @@ function pdfTxDrag(ev,b,mode){
   PDFTX.drag=up;
   window.addEventListener('pointermove',mv,{capture:true,passive:false});window.addEventListener('pointerup',up,true);window.addEventListener('pointercancel',up,true);
 }
+
+/* ----- 글상자 복사·잘라내기·붙여넣기 ----- */
+function pdfTxPop(items,x,y,br,left){
+  pdfMenuClose();
+  const m=document.createElement('div');m.className='pdfmenu';
+  items.forEach(it=>{
+    const b=document.createElement('button');b.type='button';b.textContent=it[0];
+    b.addEventListener('click',ev=>{ev.stopPropagation();pdfMenuClose();it[1]()});m.append(b);
+  });
+  document.body.append(m);
+  const mw=m.offsetWidth,mh=m.offsetHeight;
+  let px=left!=null?left:br?br.right-mw:x-mw/2,py=br?br.bottom+6:y+10;
+  px=Math.min(innerWidth-mw-8,Math.max(8,px));
+  if(py+mh>innerHeight-8)py=Math.max(8,(br?br.top:y)-mh-8);
+  m.style.left=px+'px';m.style.top=py+'px';
+  setTimeout(()=>document.addEventListener('pointerdown',pdfMenuOut,true),0);
+}
+function pdfTxCopy(b){
+  pdfTxFlush();
+  const t=b._t;if(!t||!pdfTxFull(t.html))return false;
+  PDFTX.clip={w:t.w,html:t.html};
+  return true;
+}
+function pdfTxBoxMenu(b,btn){
+  const bb=b.getBoundingClientRect();
+  pdfTxPop([
+    ['복사',()=>{if(pdfTxCopy(b))toast('복사했어요')}],
+    ['잘라내기',()=>{if(pdfTxCopy(b)){pdfTxRemove(b);toast('잘라냈어요')}}]
+  ],0,0,{top:bb.top,bottom:bb.bottom+42,right:bb.right},bb.left);
+}
+function pdfTxPaste(pg,cx,cy){
+  const c=PDFTX.clip;if(!c)return;
+  const p=pdfTxPt(pg,cx,cy),w=Math.min(1,c.w||0.42);
+  const t={x:Math.round(Math.max(0,Math.min(1-w,p[0]))*1e4)/1e4,y:Math.round(Math.max(0,Math.min(0.97,p[1]))*1e4)/1e4,w,html:c.html};
+  (pg._m.t=pg._m.t||[]).push(t);
+  pdfTxBuild(pg,t);
+  pdfChange(pg.parentNode);
+  toast('붙여넣었어요');
+}
+/* 쪽의 빈 곳(글자·상자·버튼이 아닌 곳)인가 */
+function pdfTxEmpty(t){
+  if(!t||!t.closest)return null;
+  const pg=t.closest('.pdfp');if(!pg||!MAINED.contains(pg))return null;
+  if(t.closest('.pdfb,.pdfmb,.pdftb,.pdfad,.pdfn,.pdfmenu'))return null;
+  if(t.closest('.pdftl')&&t.tagName==='SPAN')return null;
+  return pg;
+}
+function pdfTxLpCancel(){clearTimeout(PDFTX.lp);PDFTX.lp=0}
+function pdfTxLpDown(e){
+  pdfTxLpCancel();
+  if(!PDFTX.clip||E.read||(e.pointerType==='mouse'&&e.button!==0))return;
+  const pg=pdfTxEmpty(e.target);if(!pg||pg.classList.contains('pdfadd'))return;
+  const x=e.clientX,y=e.clientY;PDFTX.lpXY=[x,y];
+  PDFTX.lp=setTimeout(()=>{
+    PDFTX.lp=0;PDFTX.lpAt=Date.now();
+    pdfTxPop([['붙여넣기',()=>pdfTxPaste(pg,x,y)]],x,y,null);
+  },520);
+}
+function pdfTxLpMove(e){
+  if(PDFTX.lp&&PDFTX.lpXY&&Math.hypot(e.clientX-PDFTX.lpXY[0],e.clientY-PDFTX.lpXY[1])>9)pdfTxLpCancel();
+}
+function pdfTxCtx(e){
+  if(!PDFTX.clip||E.read)return;
+  const pg=pdfTxEmpty(e.target);if(!pg||pg.classList.contains('pdfadd'))return;
+  e.preventDefault();e.stopPropagation();
+  if(Date.now()-PDFTX.lpAt<1500)return;
+  pdfTxLpCancel();PDFTX.lpAt=Date.now();
+  const x=e.clientX,y=e.clientY;
+  pdfTxPop([['붙여넣기',()=>pdfTxPaste(pg,x,y)]],x,y,null);
+}
 const PDFTX_KEYS=['keydown','keyup','keypress','beforeinput','input','textInput','compositionstart','compositionupdate','compositionend','paste','cut','copy','drop','dragover','dragenter'];
 function pdfTxKey(e){
   const t=e.target;let bt=t&&t.closest?t.closest('.pdfbt'):null;
@@ -16146,7 +16220,7 @@ function pdfTxKey(e){
   else if(e.type==='keydown'&&e.key==='Escape'){try{bt.blur();getSelection().removeAllRanges()}catch(x){}}
 }
 function pdfTxPtr(e){
-  const t=e.target,h=t&&t.closest?t.closest('.pdfbg,.pdfbx,.pdfbr,.pdfad'):null;
+  const t=e.target,h=t&&t.closest?t.closest('.pdfbg,.pdfbx,.pdfbm,.pdfbr,.pdfad'):null;
   if(!h)return;
   const b=h.closest('.pdfb'),pg=h.closest('.pdfp');
   e.stopPropagation();
@@ -16157,12 +16231,15 @@ function pdfTxPtr(e){
   if(e.type==='pointerdown'||e.type==='mousedown'||e.type==='touchstart'){
     if(e.cancelable)e.preventDefault();
     if(e.type==='pointerdown'){
-      if(h.classList.contains('pdfbx'))PDFTX.del=b;
+      if(h.classList.contains('pdfbx')||h.classList.contains('pdfbm'))PDFTX.del=b;
       else if(b&&b._t&&!PDFTX.drag)pdfTxDrag(e,b,h.classList.contains('pdfbg')?'m':'r');
     }
-  }else if((e.type==='pointerup'||e.type==='click')&&h.classList.contains('pdfbx')&&b){
+  }else if((e.type==='pointerup'||e.type==='click')&&(h.classList.contains('pdfbx')||h.classList.contains('pdfbm'))&&b){
     if(e.cancelable)e.preventDefault();
-    if(PDFTX.del===b||e.type==='click'){PDFTX.del=null;if(b.isConnected)pdfTxRemove(b)}
+    if(PDFTX.del===b||e.type==='click'){
+      PDFTX.del=null;
+      if(b.isConnected){if(h.classList.contains('pdfbx'))pdfTxRemove(b);else if(e.type==='pointerup'||!PDFTX.menuAt||Date.now()-PDFTX.menuAt>400){PDFTX.menuAt=Date.now();pdfTxBoxMenu(b,h)}}
+    }
   }
 }
 /* ----- 내보내기: 폰트 ----- */
@@ -16295,12 +16372,68 @@ async function pdfTxDraw(ctx,page,pg,pt,ptPx,rotDeg){
 }
 
 /* ----- 쪽 메뉴 ----- */
+/* ----- 한 장씩 넘겨 보기 (기본) / 스크롤로 보기 ----- */
+function pdfPgNav(blk){
+  let nv=blk.querySelector(':scope>.pdfnav');
+  if(!nv){
+    nv=document.createElement('div');nv.className='pdfnav';nv.setAttribute('contenteditable','false');
+    nv.innerHTML='<button type="button" class="pdfnp" aria-label="이전 쪽">‹</button><span class="pdfnc"></span><button type="button" class="pdfnn" aria-label="다음 쪽">›</button>';
+    blk.append(nv);
+  }
+  return nv;
+}
+function pdfPgApply(blk){
+  const ps=Array.from(blk.querySelectorAll(':scope>.pdfp')),n=ps.length;
+  if(!n)return;
+  const paged=blk._v!=='s';
+  blk.classList.toggle('pdfpg',paged);
+  const nv=blk.querySelector(':scope>.pdfnav');
+  if(!paged){if(nv)nv.remove();ps.forEach(pg=>pg.classList.remove('pdfcur'));blk._cp=null;pdfPgFit(blk);return}
+  let i=blk._cp?ps.indexOf(blk._cp):-1;
+  if(i<0)i=Math.max(0,Math.min(n-1,blk._ci||0));
+  blk._cp=ps[i];blk._ci=i;
+  ps.forEach((pg,k)=>pg.classList.toggle('pdfcur',k===i));
+  const v=pdfPgNav(blk);
+  v.querySelector('.pdfnc').textContent=(i+1)+' / '+n;
+  v.querySelector('.pdfnp').disabled=i===0;v.querySelector('.pdfnn').disabled=i===n-1;
+  pdfPgFit(blk);
+  pdfTxLay(blk._cp);
+}
+/* 한 쪽이 화면 높이 안에 들어오게 폭을 줄인다 (가로로 넓은 화면) */
+function pdfPgFit(blk){
+  const pg=blk._cp;
+  if(blk._v==='s'||!pg){blk.style.maxWidth='';blk.style.marginLeft=blk.style.marginRight='';return}
+  const sc=document.getElementById('writeScroll');
+  blk.style.maxWidth='';
+  const w=blk.clientWidth;
+  if(!sc||!w)return;
+  const q=pdfRq(pg._m)||1.4,H=sc.clientHeight-64;
+  const pw=Math.floor(Math.max(200,Math.min(w,H/q)));
+  if(pw>=w-1){blk.style.marginLeft=blk.style.marginRight='';return}
+  blk.style.maxWidth=pw+'px';blk.style.marginLeft=blk.style.marginRight='auto';
+}
+function pdfPgGo(blk,d){
+  const ps=Array.from(blk.querySelectorAll(':scope>.pdfp')),i=ps.indexOf(blk._cp),j=Math.max(0,Math.min(ps.length-1,i+d));
+  if(j===i)return;
+  pdfTxAddMode(null,false);
+  try{const a=document.activeElement;if(a&&a.blur&&a!==MAINED)a.blur();getSelection().removeAllRanges()}catch(x){}
+  blk._cp=ps[j];pdfPgApply(blk);
+  try{const sc=document.getElementById('writeScroll');if(sc){const r=blk.getBoundingClientRect(),c=sc.getBoundingClientRect();if(r.top<c.top||r.top>c.top+80)sc.scrollTop+=r.top-c.top-6}}catch(x){}
+}
+function pdfPgToggle(blk){
+  blk._v=blk._v==='s'?'p':'s';
+  if(blk._v==='p'&&!blk._cp)blk._cp=blk.querySelector(':scope>.pdfp');
+  pdfChange(blk);
+  if(blk._v==='p')setTimeout(()=>{try{blk._cp.scrollIntoView({block:'nearest'})}catch(x){}},30);
+}
 function pdfMenuClose(){const m=document.querySelector('.pdfmenu');if(m)m.remove();document.removeEventListener('pointerdown',pdfMenuOut,true)}
 function pdfMenuOut(ev){if(!ev.target.closest||!ev.target.closest('.pdfmenu'))pdfMenuClose()}
 function pdfMenu(pg,btn){
   pdfMenuClose();
   const blk=pg.parentNode,ps=Array.from(blk.querySelectorAll('.pdfp')),i=ps.indexOf(pg);
+  if(blk._v!=='s')blk._cp=pg;
   const items=[
+    [blk._v==='s'?'한 장씩 넘겨 보기':'스크롤로 보기',()=>pdfPgToggle(blk)],
     ['위로 이동',()=>pdfMove(pg,-1),i===0],
     ['아래로 이동',()=>pdfMove(pg,1),i===ps.length-1],
     ['시계 방향 회전',()=>pdfRotate(pg)],
@@ -16336,6 +16469,7 @@ function pdfRotate(pg){
 function pdfBlank(pg){
   const blk=pg.parentNode,e={d:-1,i:0,r:0,q:pdfRq(pg._m),a:[],t:[]};
   const np=pdfMkPage(e);pg.after(np);pdfIO().observe(np);
+  if(blk._v!=='s')blk._cp=np;
   pdfChange(blk);
   try{np.scrollIntoView({block:'nearest'})}catch(x){}
 }
@@ -16374,7 +16508,14 @@ function pdfAttach(pg){
 
 /* ----- PDF로 내보내기 (쪽·회전·형광펜·밑줄만. 쪽 사이에 쓴 글은 들어가지 않는다) ----- */
 const pdfRgb=hex=>{const m=/^#?([0-9a-f]{6})$/i.exec(hex||'')||/^#?([0-9a-f]{3})$/i.exec(hex||'');if(!m)return[0.13,0.13,0.13];let h=m[1];if(h.length===3)h=h.replace(/./g,'$&$&');return[parseInt(h.slice(0,2),16)/255,parseInt(h.slice(2,4),16)/255,parseInt(h.slice(4,6),16)/255]};
+/* 한 장씩 보기에서 숨겨진 쪽의 글상자도 크기를 재야 하므로, 내보내는 동안만 모든 쪽을 펼쳐 둔다 */
 async function pdfBuild(blk){
+  const was=blk.classList.contains('pdfpg'),sc=document.getElementById('writeScroll'),top=sc?sc.scrollTop:0;
+  if(was){blk.classList.remove('pdfpg');blk.style.maxWidth='';blk.querySelectorAll(':scope>.pdfp').forEach(pdfTxLay)}
+  try{return await pdfBuild0(blk)}
+  finally{if(was){blk.classList.add('pdfpg');pdfPgApply(blk);if(sc)sc.scrollTop=top}}
+}
+async function pdfBuild0(blk){
   const P=await pdfLibs(),L=window.PDFLib;
   const docs=blk._d||[],pgs=Array.from(blk.querySelectorAll('.pdfp')),pages=pgs.map(x=>x._m);
   const out=await L.PDFDocument.create(),copied=new Map(),need=new Map();
@@ -16479,25 +16620,51 @@ async function pdfImportNote(f){
 .pdfb{position:absolute;pointer-events:auto}
 .pdfbt{display:block;min-height:1.45em;padding:2px 3px;box-sizing:border-box;font-size:16px;line-height:1.45;color:#222;text-align:left;white-space:pre-wrap;overflow-wrap:anywhere;outline:none;cursor:text;-webkit-user-select:text;user-select:text;-webkit-user-modify:read-write;-webkit-touch-callout:default}
 .pdfb.on{outline:calc(1.5px/var(--ts,1)) dashed var(--accent,#2f6fed);outline-offset:calc(1px/var(--ts,1))}
-.pdfbg,.pdfbx,.pdfbr{display:none;position:absolute;z-index:4;touch-action:none;-webkit-user-select:none;user-select:none;font:600 13px/1 system-ui,sans-serif;color:var(--on-accent,#fff);background:var(--accent,#2f6fed);transform:scale(calc(1/var(--ts,1))) rotate(calc(-1*var(--tr,0deg)))}
-.pdfb.on .pdfbg,.pdfb.on .pdfbx,.pdfb.on .pdfbr{display:block}
-.pdfbg,.pdfbx{width:30px;height:30px;border-radius:4px;text-align:center;line-height:30px;font-size:18px;box-shadow:0 1px 4px rgba(0,0,0,.25)}
-.pdfbg{left:0;bottom:100%;transform-origin:0 100%;margin-bottom:calc(6px/var(--ts,1))}
-.pdfbx{right:0;bottom:100%;transform-origin:100% 100%;margin-bottom:calc(6px/var(--ts,1));font-size:22px}
-.pdfbr{right:0;top:100%;transform-origin:100% 0;margin-top:calc(4px/var(--ts,1));width:26px;height:26px;border-radius:50%;border:3px solid #fff;box-sizing:border-box;margin-right:calc(-6px/var(--ts,1));box-shadow:0 1px 4px rgba(0,0,0,.25)}
-.pdfb.lo .pdfbg,.pdfb.lo .pdfbx{bottom:auto;top:100%;transform-origin:0 0;margin-bottom:0;margin-top:calc(34px/var(--ts,1))}
-.pdfb.lo .pdfbx{transform-origin:100% 0}
-.pdfb.lo .pdfbr{top:auto;bottom:100%;transform-origin:100% 100%;margin-top:0;margin-bottom:calc(4px/var(--ts,1))}
+.pdfbg,.pdfbx,.pdfbm,.pdfbr{display:none;position:absolute;z-index:4;touch-action:none;-webkit-user-select:none;user-select:none;font:600 13px/1 system-ui,sans-serif;color:var(--on-accent,#fff);background:var(--accent,#2f6fed);transform:rotate(calc(-1*var(--tr,0deg)));transform-origin:50% 50%}
+.pdfb.on .pdfbg,.pdfb.on .pdfbx,.pdfb.on .pdfbm,.pdfb.on .pdfbr{display:block}
+.pdfbg,.pdfbx,.pdfbm{width:calc(30px/var(--ts,1));height:calc(30px/var(--ts,1));border-radius:calc(4px/var(--ts,1));text-align:center;line-height:calc(30px/var(--ts,1));font-size:calc(18px/var(--ts,1));box-shadow:0 calc(1px/var(--ts,1)) calc(4px/var(--ts,1)) rgba(0,0,0,.25)}
+.pdfbg{left:0;bottom:100%;margin-bottom:calc(6px/var(--ts,1))}
+.pdfbx{left:max(calc(72px/var(--ts,1)),calc(100% - 30px/var(--ts,1)));bottom:100%;margin-bottom:calc(6px/var(--ts,1));font-size:calc(22px/var(--ts,1));background:#e5484d;color:#fff}
+.pdfbm{left:max(calc(36px/var(--ts,1)),calc(100% - 66px/var(--ts,1)));bottom:100%;margin-bottom:calc(6px/var(--ts,1));font-size:calc(20px/var(--ts,1));line-height:calc(28px/var(--ts,1))}
+.pdfbr{right:0;top:100%;margin-top:calc(4px/var(--ts,1));width:calc(26px/var(--ts,1));height:calc(26px/var(--ts,1));border-radius:50%;border:calc(3px/var(--ts,1)) solid #fff;box-sizing:border-box;margin-right:calc(-6px/var(--ts,1));box-shadow:0 calc(1px/var(--ts,1)) calc(4px/var(--ts,1)) rgba(0,0,0,.25)}
+.pdfb.lo .pdfbg,.pdfb.lo .pdfbx,.pdfb.lo .pdfbm{bottom:auto;top:100%;margin-bottom:0;margin-top:calc(34px/var(--ts,1))}
+.pdfb.lo .pdfbr{top:auto;bottom:100%;margin-top:0;margin-bottom:calc(4px/var(--ts,1))}
 #editorScreen.rd .pdfbt{-webkit-user-modify:read-only!important}
-#editorScreen.rd .pdfbg,#editorScreen.rd .pdfbx,#editorScreen.rd .pdfbr,#editorScreen.rd .pdftb{display:none!important}
+#editorScreen.rd .pdfbg,#editorScreen.rd .pdfbx,#editorScreen.rd .pdfbm,#editorScreen.rd .pdfbr,#editorScreen.rd .pdftb{display:none!important}
 .pdfmenu{position:fixed;z-index:90;min-width:170px;background:var(--raised,#fff);color:var(--ink,#222);border:1px solid var(--line,rgba(0,0,0,.14));border-radius:12px;box-shadow:0 8px 28px rgba(0,0,0,.22);padding:6px;display:flex;flex-direction:column}
 .pdfmenu button{border:0;background:none;color:inherit;font:14px/1.2 system-ui,sans-serif;text-align:left;padding:11px 12px;border-radius:8px;cursor:pointer}
 .pdfmenu button:active{background:rgba(127,127,127,.18)}
 .pdfmenu button:disabled{opacity:.35}
 .pdfmenu button.pdfmd{color:#d33}
 #editor.manu [data-pdf]{display:none!important}
+.pdfpg>.pdfp:not(.pdfcur){display:none}
+.pdfnav{position:sticky;bottom:10px;z-index:6;display:flex;align-items:center;justify-content:center;gap:6px;width:max-content;max-width:100%;margin:6px auto 2px;padding:4px;border-radius:999px;background:rgba(0,0,0,.6);color:#fff;font:600 13px/1 system-ui,sans-serif;-webkit-user-select:none;user-select:none;touch-action:manipulation}
+.pdfnav button{width:38px;height:32px;border:0;border-radius:999px;background:rgba(255,255,255,.16);color:#fff;font-size:22px;line-height:28px;padding:0;cursor:pointer}
+.pdfnav button:disabled{opacity:.3}
+.pdfnav button:active:not(:disabled){background:rgba(255,255,255,.34)}
+.pdfnc{min-width:58px;text-align:center}
 `;
   document.head.append(st);
+  MAINED.addEventListener('click',ev=>{
+    const b=ev.target.closest&&ev.target.closest('.pdfnp,.pdfnn');if(!b)return;
+    ev.preventDefault();ev.stopPropagation();pdfPgGo(b.closest('[data-pdf]'),b.classList.contains('pdfnp')?-1:1);
+  });
+  /* 옆으로 쓸어 넘기기: 글 선택·글상자·확대 중이 아닐 때만 */
+  let sw=null;
+  MAINED.addEventListener('touchstart',ev=>{
+    sw=null;if(ev.touches.length!==1)return;
+    const t=ev.target,blk=t.closest&&t.closest('.pdfpg');
+    if(!blk||t.closest('.pdfb,.pdfnav,.pdfmenu,.pdfad,.pdfmb,.pdftb')||blk.querySelector('.pdfadd'))return;
+    sw={blk,x:ev.touches[0].clientX,y:ev.touches[0].clientY,t:Date.now()};
+  },{passive:true});
+  MAINED.addEventListener('touchend',ev=>{
+    const s=sw;sw=null;if(!s||!ev.changedTouches.length)return;
+    const c=ev.changedTouches[0],dx=c.clientX-s.x,dy=c.clientY-s.y;
+    if(Math.abs(dx)<70||Math.abs(dx)<Math.abs(dy)*1.8||Date.now()-s.t>900)return;
+    if(window.visualViewport&&window.visualViewport.scale>1.02)return;
+    const sel=getSelection();if(sel&&!sel.isCollapsed)return;
+    pdfPgGo(s.blk,dx<0?1:-1);
+  },{passive:true});
   MAINED.addEventListener('click',ev=>{
     const b=ev.target.closest&&ev.target.closest('.pdfmb');if(!b)return;
     ev.preventDefault();ev.stopPropagation();pdfMenu(b.closest('.pdfp'),b);
@@ -16530,6 +16697,11 @@ async function pdfImportNote(f){
     pdfTxOff(on);
   });
   document.addEventListener('keydown',ev=>{if(ev.key==='Escape')pdfTxAddMode(null,false)});
+  window.addEventListener('pointerdown',pdfTxLpDown,true);
+  window.addEventListener('pointermove',pdfTxLpMove,true);
+  ['pointerup','pointercancel'].forEach(t=>window.addEventListener(t,pdfTxLpCancel,true));
+  window.addEventListener('contextmenu',pdfTxCtx,true);
+  window.addEventListener('scroll',pdfTxLpCancel,true);
 })();
 
 /* ----- 붙여넣기·끌어다 놓기로 넣기 ----- */
