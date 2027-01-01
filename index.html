@@ -871,8 +871,10 @@ div[data-tb] td{border:1px solid rgba(128,128,128,.6);padding:.4em .55em;vertica
 a[data-lk]{color:var(--accent-ink,#c2642f);text-decoration:underline;text-decoration-style:dotted;text-decoration-thickness:1.5px;text-decoration-skip-ink:none;text-underline-offset:.2em;cursor:pointer}
 a[data-lk="note"]{text-decoration-style:dotted;text-decoration-thickness:.12em}
 span[data-hl="r"]{border-radius:.14em;padding:.04em 0;box-decoration-break:slice;-webkit-box-decoration-break:slice}
-span[data-hl="u"]{background:linear-gradient(var(--hl-d,rgb(235,205,60)),var(--hl-d,rgb(235,205,60))) left .08em bottom calc(var(--ub,.02em) + (.02em - .02em))/.08em .3em no-repeat,linear-gradient(var(--hl-d,rgb(235,205,60)),var(--hl-d,rgb(235,205,60))) left 0 bottom calc(var(--ub,.02em) + (.1em - .02em))/.24em .14em no-repeat,radial-gradient(circle closest-side,var(--hl-d,rgb(235,205,60)) 0 96%,transparent 100%) left 0 bottom calc(var(--ub,.02em) + (.02em - .02em))/.16em .16em no-repeat,radial-gradient(circle closest-side,var(--hl-d,rgb(235,205,60)) 0 96%,transparent 100%) left 0 bottom calc(var(--ub,.02em) + (.16em - .02em))/.16em .16em no-repeat,linear-gradient(var(--hl-d,rgb(235,205,60)),var(--hl-d,rgb(235,205,60))) right .08em bottom calc(var(--ub,.02em) + (.02em - .02em))/.08em .3em no-repeat,linear-gradient(var(--hl-d,rgb(235,205,60)),var(--hl-d,rgb(235,205,60))) right 0 bottom calc(var(--ub,.02em) + (.1em - .02em))/.24em .14em no-repeat,radial-gradient(circle closest-side,var(--hl-d,rgb(235,205,60)) 0 96%,transparent 100%) right 0 bottom calc(var(--ub,.02em) + (.02em - .02em))/.16em .16em no-repeat,radial-gradient(circle closest-side,var(--hl-d,rgb(235,205,60)) 0 96%,transparent 100%) right 0 bottom calc(var(--ub,.02em) + (.16em - .02em))/.16em .16em no-repeat,linear-gradient(var(--hl-c,rgba(255,235,0,.55)),var(--hl-c,rgba(255,235,0,.55))) left .12em bottom calc(var(--ub,.02em) + (.02em - .02em))/calc(100% - .24em) .3em no-repeat!important;padding:0 0 var(--hpb,0);box-decoration-break:clone;-webkit-box-decoration-break:clone}
-span[data-hl="m"]{background:linear-gradient(var(--hl-b,rgb(255,240,120)),var(--hl-b,rgb(255,240,120))) left 0 top calc(var(--hmt,0em) + .2em)/.4em calc(var(--hmh,1.2em) - .4em) no-repeat,radial-gradient(circle closest-side,var(--hl-b,rgb(255,240,120)) 0 96%,transparent 100%) left 0 top var(--hmt,0em)/.4em .4em no-repeat,radial-gradient(circle closest-side,var(--hl-b,rgb(255,240,120)) 0 96%,transparent 100%) left 0 top calc(var(--hmt,0em) + var(--hmh,1.2em) - .4em)/.4em .4em no-repeat,linear-gradient(var(--hl-b,rgb(255,240,120)),var(--hl-b,rgb(255,240,120))) right 0 top calc(var(--hmt,0em) + .2em)/.4em calc(var(--hmh,1.2em) - .4em) no-repeat,radial-gradient(circle closest-side,var(--hl-b,rgb(255,240,120)) 0 96%,transparent 100%) right 0 top var(--hmt,0em)/.4em .4em no-repeat,radial-gradient(circle closest-side,var(--hl-b,rgb(255,240,120)) 0 96%,transparent 100%) right 0 top calc(var(--hmt,0em) + var(--hmh,1.2em) - .4em)/.4em .4em no-repeat,linear-gradient(var(--hl-a,rgba(255,235,0,.4)),var(--hl-a,rgba(255,235,0,.4))) left .2em top var(--hmt,0em)/calc(100% - .4em) var(--hmh,1.2em) no-repeat!important;padding:var(--hpt,.1em) 0 var(--hpb,.1em);box-decoration-break:clone;-webkit-box-decoration-break:clone}
+span[data-hl="u"]{background:linear-gradient(var(--hl-d,rgb(235,205,60)),var(--hl-d,rgb(235,205,60))) left calc(.08em*var(--hk,1)) bottom calc(var(--ub,.02em) + (.02em - .02em)*var(--hk,1))/calc(.08em*var(--hk,1)) calc(.3em*var(--hk,1)) no-repeat,linear-gradient(var(--hl-d,rgb(235,205,60)),var(--hl-d,rgb(235,205,60))) left 0 bottom calc(var(--ub,.02em) + (.1em - .02em)*var(--hk,1))/calc(.24em*var(--hk,1)) calc(.14em*var(--hk,1)) no-repeat,radial-gradient(circle closest-side,var(--hl-d,rgb(235,205,60)) 0 96%,transparent 100%) left 0 bottom calc(var(--ub,.02em) + (.02em - .02em)*var(--hk,1))/calc(.16em*var(--hk,1)) calc(.16em*var(--hk,1)) no-repeat,radial-gradient(circle closest-side,var(--hl-d,rgb(235,205,60)) 0 96%,transparent 100%) left 0 bottom calc(var(--ub,.02em) + (.16em - .02em)*var(--hk,1))/calc(.16em*var(--hk,1)) calc(.16em*var(--hk,1)) no-repeat,linear-gradient(var(--hl-d,rgb(235,205,60)),var(--hl-d,rgb(235,205,60))) right calc(.08em*var(--hk,1)) bottom calc(var(--ub,.02em) + (.02em - .02em)*var(--hk,1))/calc(.08em*var(--hk,1)) calc(.3em*var(--hk,1)) no-repeat,linear-gradient(var(--hl-d,rgb(235,205,60)),var(--hl-d,rgb(235,205,60))) right 0 bottom calc(var(--ub,.02em) + (.1em - .02em)*var(--hk,1))/calc(.24em*var(--hk,1)) calc(.14em*var(--hk,1)) no-repeat,radial-gradient(circle closest-side,var(--hl-d,rgb(235,205,60)) 0 96%,transparent 100%) right 0 bottom calc(var(--ub,.02em) + (.02em - .02em)*var(--hk,1))/calc(.16em*var(--hk,1)) calc(.16em*var(--hk,1)) no-repeat,radial-gradient(circle closest-side,var(--hl-d,rgb(235,205,60)) 0 96%,transparent 100%) right 0 bottom calc(var(--ub,.02em) + (.16em - .02em)*var(--hk,1))/calc(.16em*var(--hk,1)) calc(.16em*var(--hk,1)) no-repeat,linear-gradient(var(--hl-c,rgba(255,235,0,.55)),var(--hl-c,rgba(255,235,0,.55))) left calc(.12em*var(--hk,1)) bottom calc(var(--ub,.02em) + (.02em - .02em)*var(--hk,1))/calc(100% - calc(.24em*var(--hk,1))) calc(.3em*var(--hk,1)) no-repeat!important;padding:0 0 var(--hpb,0);box-decoration-break:clone;-webkit-box-decoration-break:clone}
+span[data-hl="m"]{background:linear-gradient(var(--hl-b,rgb(255,240,120)),var(--hl-b,rgb(255,240,120))) left 0 top calc(var(--hmt,0em) + calc(.2em*var(--hk,1)))/calc(.4em*var(--hk,1)) calc(var(--hmh,1.2em) - calc(.4em*var(--hk,1))) no-repeat,radial-gradient(circle closest-side,var(--hl-b,rgb(255,240,120)) 0 96%,transparent 100%) left 0 top var(--hmt,0em)/calc(.4em*var(--hk,1)) calc(.4em*var(--hk,1)) no-repeat,radial-gradient(circle closest-side,var(--hl-b,rgb(255,240,120)) 0 96%,transparent 100%) left 0 top calc(var(--hmt,0em) + var(--hmh,1.2em) - calc(.4em*var(--hk,1)))/calc(.4em*var(--hk,1)) calc(.4em*var(--hk,1)) no-repeat,linear-gradient(var(--hl-b,rgb(255,240,120)),var(--hl-b,rgb(255,240,120))) right 0 top calc(var(--hmt,0em) + calc(.2em*var(--hk,1)))/calc(.4em*var(--hk,1)) calc(var(--hmh,1.2em) - calc(.4em*var(--hk,1))) no-repeat,radial-gradient(circle closest-side,var(--hl-b,rgb(255,240,120)) 0 96%,transparent 100%) right 0 top var(--hmt,0em)/calc(.4em*var(--hk,1)) calc(.4em*var(--hk,1)) no-repeat,radial-gradient(circle closest-side,var(--hl-b,rgb(255,240,120)) 0 96%,transparent 100%) right 0 top calc(var(--hmt,0em) + var(--hmh,1.2em) - calc(.4em*var(--hk,1)))/calc(.4em*var(--hk,1)) calc(.4em*var(--hk,1)) no-repeat,linear-gradient(var(--hl-a,rgba(255,235,0,.4)),var(--hl-a,rgba(255,235,0,.4))) left calc(.2em*var(--hk,1)) top var(--hmt,0em)/calc(100% - calc(.4em*var(--hk,1))) var(--hmh,1.2em) no-repeat!important;padding:var(--hpt,.1em) 0 var(--hpb,.1em);box-decoration-break:clone;-webkit-box-decoration-break:clone}
+span[data-bx][style*="background"]{background:linear-gradient(var(--bxc,transparent),var(--bxc,transparent)) 0 var(--hmt,0em)/100% var(--hmh,1.2em) no-repeat!important;padding:var(--hpt,0) 0 var(--hpb,0)!important;border-radius:0!important;box-decoration-break:clone;-webkit-box-decoration-break:clone}
+span[data-bx="r"][style*="background"]{background:linear-gradient(var(--bxc,transparent),var(--bxc,transparent)) left 0 top calc(var(--hmt,0em) + calc(.14em*var(--hk,1)) - 1px)/100% calc(var(--hmh,1.2em) - 2*calc(.14em*var(--hk,1)) + 2px) no-repeat,linear-gradient(var(--bxc,transparent),var(--bxc,transparent)) left calc(calc(.14em*var(--hk,1)) - 1px) top var(--hmt,0em)/calc(100% - 2*calc(.14em*var(--hk,1)) + 2px) calc(calc(.14em*var(--hk,1)) + 2px) no-repeat,linear-gradient(var(--bxc,transparent),var(--bxc,transparent)) left calc(calc(.14em*var(--hk,1)) - 1px) top calc(var(--hmt,0em) + var(--hmh,1.2em) - calc(.14em*var(--hk,1)) - 1px)/calc(100% - 2*calc(.14em*var(--hk,1)) + 2px) calc(calc(.14em*var(--hk,1)) + 1px) no-repeat,radial-gradient(circle at right bottom,var(--bxc,transparent) calc(calc(.14em*var(--hk,1)) - .5px),transparent calc(.14em*var(--hk,1))) left 0 top var(--hmt,0em)/calc(.14em*var(--hk,1)) calc(.14em*var(--hk,1)) no-repeat,radial-gradient(circle at left bottom,var(--bxc,transparent) calc(calc(.14em*var(--hk,1)) - .5px),transparent calc(.14em*var(--hk,1))) right 0 top var(--hmt,0em)/calc(.14em*var(--hk,1)) calc(.14em*var(--hk,1)) no-repeat,radial-gradient(circle at right top,var(--bxc,transparent) calc(calc(.14em*var(--hk,1)) - .5px),transparent calc(.14em*var(--hk,1))) left 0 top calc(var(--hmt,0em) + var(--hmh,1.2em) - calc(.14em*var(--hk,1)))/calc(.14em*var(--hk,1)) calc(.14em*var(--hk,1)) no-repeat,radial-gradient(circle at left top,var(--bxc,transparent) calc(calc(.14em*var(--hk,1)) - .5px),transparent calc(.14em*var(--hk,1))) right 0 top calc(var(--hmt,0em) + var(--hmh,1.2em) - calc(.14em*var(--hk,1)))/calc(.14em*var(--hk,1)) calc(.14em*var(--hk,1)) no-repeat!important}
 span[data-mk]{--mkw:max(1px,.07em);box-decoration-break:slice;-webkit-box-decoration-break:slice;border:var(--mkw) solid var(--mkc,currentColor)}
 span[data-mk="ci"]{font-size:.8em;vertical-align:.12em;border-radius:50%;padding:0 .7em;margin:0 -.7em}
 span[data-mk="ci"]>span[data-mi]{font-size:1.25em;vertical-align:-.1em}
@@ -2407,6 +2409,7 @@ const FileIn={
         if(base&&r.sz&&Math.abs(r.sz-base)>0.01)st.push('font-size:'+r.sz+'pt');
         if(r.f&&r.f!==bf)st.push('font-family:uf-'+r.f);
         if(st.length)t='<span style="'+st.join(';')+'">'+t+'</span>';
+        if(r.fx&&!r.f)t='<span data-fn="'+String(r.fx).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))+'">'+t+'</span>';
         h+=t;
       }
       html+='<div'+pat+'>'+h+'</div>';
@@ -2481,6 +2484,7 @@ const FileIn={
         let pw=parseInt(pz.getAttributeNS(W,'w'),10)||0,ph=parseInt(pz.getAttributeNS(W,'h'),10)||0;
         const land=pz.getAttributeNS(W,'orient')==='landscape'||pw>ph;
         this.docPaper={sh:1,shr:'a4',sho:land?'l':'p',shv:'page'};
+        if(pw>0&&ph>0)this.tbK=(land?1122.52:793.7)/((land?Math.max(pw,ph):Math.min(pw,ph))/15);
         const pm=kids(sp,'pgMar')[0];
         if(pm&&pw>0&&ph>0){
           const g=k=>parseInt(pm.getAttributeNS(W,k),10);
@@ -2626,7 +2630,7 @@ const FileIn={
           }
           if(eff.bg)a.bg=eff.bg;
           if(eff.sz)a.sz=eff.sz;
-          if(eff.fn){const fi=fontId(eff.fn);if(fi){a.f=fi;fontSeen.set(fi,0)}}
+          if(eff.fn){const fi=fontId(eff.fn);if(fi){a.f=fi;fontSeen.set(fi,0)}else a.fx=eff.fn}
         }
         for(const ch of Array.from(r.children)){
           const nm=ch.localName;
@@ -2777,6 +2781,7 @@ const FileIn={
   hwPaper(w,h,l,r,t,b){
     if(!(w>0&&h>0))return null;
     const land=w>h,wmm=land?297:210,hmm=land?210:297;
+    this.tbK=(land?1122.52:793.7)/(w/75);
     const o={sh:1,shr:'a4',sho:land?'l':'p',shv:'page'};
     if([l,r,t,b].every(x=>Number.isFinite(x)&&x>=0))o.mg={t:t/h*hmm,b:b/h*hmm,l:l/w*wmm,r:r/w*wmm};
     return o;
@@ -2839,7 +2844,7 @@ const FileIn={
       const a={b:!!cp.b,i:!!cp.i,u:!!cp.u,s:!!cp.s,c:null,sz:cp.sz>=4&&cp.sz<=200?cp.sz:null,t};
       const c=this.hwColor(cp.cv);if(c)a.c=c;
       if(cp.bg)a.bg=cp.bg;
-      if(cp.fn){const f=this.hwFontId(cp.fn);if(f)a.f=f}
+      if(cp.fn){const f=this.hwFontId(cp.fn);if(f)a.f=f;else a.fx=cp.fn}
       return a;
     };
     const doP=async(p,dest)=>{
@@ -3092,7 +3097,7 @@ const FileIn={
         const a={b:!!cp.b,i:!!cp.i,u:!!cp.u,s:!!cp.s,c:null,sz:cp.sz>=4&&cp.sz<=200?cp.sz:null,t};
         const c=hwColor(cp.cv);if(c)a.c=c;
         if(cp.bg)a.bg=cp.bg;
-        const fn=faceOf(cp.fid);if(fn){const f=self.hwFontId(fn);if(f)a.f=f}
+        const fn=faceOf(cp.fid);if(fn){const f=self.hwFontId(fn);if(f)a.f=f;else a.fx=fn}
         const last=cur.runs[cur.runs.length-1];
         if(last&&last.b===a.b&&last.i===a.i&&last.u===a.u&&last.s===a.s&&last.c===a.c&&last.sz===a.sz&&last.bg===a.bg&&last.f===a.f)last.t+=t;else cur.runs.push(a);
       };
@@ -3196,7 +3201,7 @@ const FileIn={
     const isHwp=u.length>8&&u[0]===0xD0&&u[1]===0xCF&&u[2]===0x11&&u[3]===0xE0;
     const zip=isHwp?null:this.zipOpen(u);
     const names=zip?zip.names:[];
-    this._bf=null;this.docPaper=null;
+    this._bf=null;this.docPaper=null;this.tbK=null;
     let title='',paras,source='',kind='',dates=null;
     if(names.includes('note.note')){
       kind='sdocx';
@@ -3234,7 +3239,8 @@ const FileIn={
     }else throw new Error('kind');
     const base=this.domSize(paras);
     const bf=(kind==='docx'||kind==='hwp'||kind==='hwpx')?this.domFont(paras):null;
-    const html=this.build(paras,base,bf);
+    let html=this.build(paras,base,bf);
+    if(this.tbK>0){const K=this.tbK;html=html.replace(/<col data-w="(\d+)"/g,(m,a)=>'<col data-w="'+Math.max(16,Math.round(a*K))+'"').replace(/<tr data-h="(\d+)"/g,(m,a)=>'<tr data-h="'+Math.max(10,Math.round(a*K))+'"').replace(/(<col data-w="\d+") style="[^"]*">/g,'$1>').replace(/<table style="width: \d+px;">/g,'<table>')}
     let fontSize=null;
     if(base){const px=Math.round(base*4/3*1000)/1000;if(px>=8&&px<=96&&Math.abs(px-Prefs.size)>0.01)fontSize=px}
     const paper=(kind==='docx'||kind==='hwp'||kind==='hwpx')&&this.docPaper?this.docPaper:null;
@@ -3350,6 +3356,8 @@ function noteDocx(n,MM){
     const bgc=rgbOf(st.backgroundColor);if(bgc)q.bg=hex(bgc);
     const fs=st.fontSize;
     if(fs){const m=/^(\d+(?:\.\d+)?)(pt|px)$/.exec(fs);if(m){const pt=m[2]==='pt'?+m[1]:+m[1]*0.75;q.sz=Math.max(2,Math.min(400,Math.round(pt*2)))}}
+    const fnm=node.getAttribute&&node.getAttribute('data-fn');
+    if(fnm)q.font=fnm;
     const df=node.getAttribute&&node.getAttribute('data-f');
     if(df!==null&&df!==undefined)q.font=nameOf(df);
     const blk=(t==='DIV'||t==='P');
@@ -5592,6 +5600,7 @@ function keepFmt(n,e){
     const ta=(s.textAlign||n.getAttribute('align')||'').toLowerCase();
     if(ta==='center')e.style.textAlign='center';else if(ta==='right'||ta==='end')e.style.textAlign='right';
   }
+  if(n.tagName==='SPAN'){const fnm=n.getAttribute('data-fn');if(fnm&&fnm.length<=100)e.setAttribute('data-fn',fnm)}
   if(n.tagName==='SPAN'){const bg=s.backgroundColor;if(okColor(bg)&&!/^(transparent|rgba\(0,\s*0,\s*0,\s*0\))$/i.test(bg.trim())){e.style.backgroundColor=bg;const hv=n.getAttribute('data-hl');if(hv==='r'||hv==='m'||hv==='u'){e.setAttribute('data-hl',hv);if(hv==='m'||hv==='u')hlVars(e,bg)}}}
   const w=s.fontWeight;if(w&&(w==='bold'||w==='bolder'||+w>=600))e.style.fontWeight='bold';
   if(s.fontStyle==='italic'||s.fontStyle==='oblique')e.style.fontStyle='italic';
@@ -8248,12 +8257,12 @@ function pagedGeom(p){
   if(PG.vw!==vw){PG.vw=vw;PG.vh=vh}else if(vh>PG.vh)PG.vh=vh;
   vh=PG.vh;
   const page=p.shv==='page',land=vw>vh;
-  const R0=p.shr==='screen'?Math.max(vw,vh)/Math.min(vw,vh):(PG_R[p.shr]||Math.SQRT2);
+  const R0=p.shr==='screen'?(function(){try{const a=Math.min(screen.width,screen.height),b=Math.max(screen.width,screen.height);if(a>=200&&b>=300)return b/a}catch(e){}return Math.max(vw,vh)/Math.min(vw,vh)})():(PG_R[p.shr]||Math.SQRT2);
   const r=p.sho==='l'?1/R0:R0;               /* 종이 세로÷가로. 화면 방향과 상관없이 정한 방향대로 */
   /* 종이는 기기와 상관없이 같은 기준 크기(PG_REF)로 배치하고, 화면에 보이는 크기만 F배로 맞춘다. 기기의 글자 크기 설정(ds)만큼 글자가 커지는 것도 같이 보정 */
   const eP=14,ds=devScale();
   const Wp=page?Math.min(vw-2*eP,(vh-2*eP)/r):Math.min(vw-2*eP,900);   /* 화면에 보이는 종이 폭 */
-  const Wc=PG_REF*ds,Hc=Wc*r;
+  const Wc=(function(){const l=p.sho==='l';if(p.shr==='a4')return l?1122.52:793.7;if(p.shr==='43')return l?1024:768;if(p.shr==='169')return l?1280:720;try{const a=Math.min(screen.width,screen.height),b=Math.max(screen.width,screen.height);if(a>=200&&b>=300)return l?b:a}catch(e){}return PG_REF})()*ds,Hc=Wc*r;
   const F=Math.max(.05,Wp/Wc),zv=userZoom()*F,e=eP/F;
   let m;
   const R=R0;
@@ -8944,9 +8953,11 @@ async function makeShotsPaged(){
   const row=PG.row,per=PG.period;
   const ox0=PG.padL-PG.mx,oy0=PG.padT-PG.my;
   const cw=o.cw,ch=o.ch;
-  const dpr=window.devicePixelRatio||1;
-  let S=Math.min(3,Math.max(2,dpr));
+  const dsv=(typeof devScale==='function'&&devScale())||1;
+  const scrP=!!(PG.p&&PG.p.shr==='screen');
+  let S=(scrP?(window.devicePixelRatio||1):3.125)/dsv;
   while(S>1&&cw*S*ch*S>16e6)S-=.25;
+  const shotDpi=scrP?0:Math.round(96*S*dsv);
   let tile=null;
   try{tile=await loadImg(PG.tileUrl)}catch(e){tile=null}
   const pages=[];for(let k=0;k<PG.n;k++)pages.push(k);
@@ -8999,6 +9010,7 @@ async function makeShotsPaged(){
     const blob=await new Promise(res=>cv.toBlob(res,'image/png'));
     if(blob)out.push({blob,w:cv.width,h:cv.height});
   }
+  out.dpi=shotDpi;
   return out;
 }
 async function makeShots(){
@@ -9150,7 +9162,7 @@ function showShotSheet(){
       if(!shots.length){b.append(mk('p','hint','저장할 글이 없어요.'));return}
       const base=shotBaseName();
       const nameOf=i=>shots.length>1?base+'_'+(i+1)+'.png':base+'.png';
-      const note=PG.on?'종이 한 장씩 '+shots.length+'장으로 만들었어요.':shots.length>1?'글이 길어서 빈 줄이 있는 곳에서 '+shots.length+'장으로 나눴어요.':'화면에 보이는 모양 그대로 한 장으로 만들었어요.';
+      const note=PG.on?'종이 한 장씩 '+shots.length+'장으로 만들었어요.'+(shots[0]&&shots.dpi!==undefined?' (한 장 '+shots[0].w+'×'+shots[0].h+'px'+(shots.dpi?', '+shots.dpi+'dpi 기준':', 폰 화면 크기')+')':''):shots.length>1?'글이 길어서 빈 줄이 있는 곳에서 '+shots.length+'장으로 나눴어요.':'화면에 보이는 모양 그대로 한 장으로 만들었어요.';
       const IOS=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
       b.append(mk('p','hint',note+(IOS?'':(DL?'':' 저장 버튼을 쓸 수 없는 화면이라면 이미지를 길게 눌러 저장하세요.'))));
       if(IOS){const tip=mk('p','hint','📷 사진(갤러리)에 넣으려면 아래 이미지를 길게 눌러 "사진에 추가"를 고르세요. 아래 저장 버튼은 파일 앱에 저장돼요.');tip.style.fontWeight='600';b.append(tip)}
@@ -10055,45 +10067,58 @@ function applyBg(hex){
     persistSoon();
   }else{cmd('hiliteColor',hex);hlRestyle()}
 }
-/* 형광펜·형광펜 밑줄: 글꼴이 위아래로 넓어도 '글자 가운데'를 기준으로 고정 크기로 그린다 */
+/* 글자 배경색: 글꼴이 위아래로 넓어도, 글꼴 크기 설정을 키워도 '글자 가운데'를 기준으로 고정 크기로 그린다 */
 (function(){
   const cv=document.createElement('canvas').getContext('2d');let cache=new Map();
   function met(cs){
-    const key=cs.fontStyle+'|'+cs.fontWeight+'|'+cs.fontFamily;
+    const fam=cs.fontFamily;
+    const key=cs.fontStyle+'|'+cs.fontWeight+'|'+fam;
     if(cache.has(key))return cache.get(key);
     let r=null;
     try{
-      cv.font='10px serif';cv.font=cs.fontStyle+' '+cs.fontWeight+' 100px '+cs.fontFamily;
+      cv.font='10px serif';cv.font=cs.fontStyle+' '+cs.fontWeight+' 100px '+fam;
       if(cv.font.indexOf('100px')>=0){
         const m=cv.measureText('가한H');
         if(m.fontBoundingBoxAscent!=null&&m.actualBoundingBoxAscent!=null){
           const fa=m.fontBoundingBoxAscent/100,fd=m.fontBoundingBoxDescent/100,aa=m.actualBoundingBoxAscent/100,ad=m.actualBoundingBoxDescent/100;
-          r={cy:fa-(aa-ad)/2,ch:fa+fd};
+          const mk=/"?ufs-[^",]*-(\d+)"?/.exec(fam);
+          r={cy:fa-(aa-ad)/2,ch:fa+fd,k:mk?Math.max(.4,Math.min(2.5,(+mk[1])/100)):1};
         }
       }
     }catch(e){}
     cache.set(key,r);return r;
   }
   const f=v=>(Math.round(v*1000)/1000)+'em';
-  const KS=['--hmt','--hmh','--hpt','--hpb','--ub'];
+  const KS=['--hmt','--hmh','--hpt','--hpb','--ub','--hk','--bxc'];
+  const put=(s,k,v)=>{if(s.getPropertyValue(k)!==v)s.setProperty(k,v)};
+  const SKIP='[data-an],[data-mk],[data-mx],[data-mi]';
   function fit(){
-    ed.querySelectorAll('span[data-hl="m"],span[data-hl="u"]').forEach(el=>{
-      const m=met(getComputedStyle(el)),s=el.style;
-      if(!m){KS.forEach(k=>s.removeProperty(k));return}
-      if(el.getAttribute('data-hl')==='m'){
-        const hh=.55;
-        s.setProperty('--hmh',f(hh*2));s.setProperty('--hmt',f(Math.max(m.cy-hh,0)));
-        s.setProperty('--hpt',f(Math.max(hh-m.cy,0)));s.setProperty('--hpb',f(Math.max(m.cy+hh-m.ch,0)));
+    ed.querySelectorAll('span[data-hl="m"],span[data-hl="u"],span[data-bx],span[style*="background"]').forEach(el=>{
+      const s=el.style,hl=el.getAttribute('data-hl');
+      const bg=s.backgroundColor;
+      const has=bg&&!/^(transparent|rgba\(0,\s*0,\s*0,\s*0\))$/i.test(bg.trim());
+      const mu=hl==='m'||hl==='u';
+      if(!mu){
+        if(!has||el.matches(SKIP)){if(el.hasAttribute('data-bx'))el.removeAttribute('data-bx');return}
+      }
+      const m=met(getComputedStyle(el));
+      if(!m){KS.forEach(k=>s.removeProperty(k));if(!mu&&el.hasAttribute('data-bx'))el.removeAttribute('data-bx');return}
+      const k=m.k;put(s,'--hk',String(k));
+      if(hl==='u'){
+        const c=m.cy+.3*k,hh=.15*k;
+        put(s,'--ub',f(Math.max(m.ch-c-hh,0)));put(s,'--hpb',f(Math.max(c+hh-m.ch,0)));
       }else{
-        const c=m.cy+.3,hh=.15;
-        s.setProperty('--ub',f(Math.max(m.ch-c-hh,0)));s.setProperty('--hpb',f(Math.max(c+hh-m.ch,0)));
+        const hh=.55*k;
+        put(s,'--hmh',f(hh*2));put(s,'--hmt',f(Math.max(m.cy-hh,0)));
+        put(s,'--hpt',f(Math.max(hh-m.cy,0)));put(s,'--hpb',f(Math.max(m.cy+hh-m.ch,0)));
+        if(!mu){put(s,'--bxc',bg);const v=hl==='r'?'r':'s';if(el.getAttribute('data-bx')!==v)el.setAttribute('data-bx',v)}
       }
     });
   }
   let raf=0;const soon=()=>{if(raf)return;raf=requestAnimationFrame(()=>{raf=0;try{fit()}catch(e){}})};
   new MutationObserver(soon).observe(ed,{childList:true,subtree:true});
   new MutationObserver(soon).observe(ed,{attributes:true,attributeFilter:['style','class']});
-  new MutationObserver(soon).observe(ed,{attributes:true,subtree:true,attributeFilter:['data-hl']});
+  new MutationObserver(soon).observe(ed,{attributes:true,subtree:true,attributeFilter:['data-hl','style']});
   try{document.fonts.addEventListener('loadingdone',()=>{cache=new Map();soon()})}catch(e){}
   window.hlFit=()=>{cache=new Map();fit()};
   soon();
