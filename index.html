@@ -1281,7 +1281,7 @@ const normPaper=p=>{
     mgap:Math.min(120,Math.max(0,Math.round(((+p.mgap)||(p.mgap===0?0:60))/10)*10))
   };
 };
-const defaultSettings=()=>({id:'settings',defaultFont:'pretendard',srcDefaultFont:'system',srcDefaultBg:'#f2efe9',bgPalette:[],linePalette:[],noteFolders:[],nmedia:[],palGroups:[],theme:null,uiFont:'iropke',themePalette:[],gone:[],paperDefault:null,paperTpls:[],paperImgs:[],palette:['#c0392b','#d9822b','#b8901a','#2f8f5b','#2c6fb7','#7a4fb0','#7a7f87'],fonts:[],folders:[],fontOpts:{},updatedAt:0});
+const defaultSettings=()=>({id:'settings',defaultFont:'iropke',srcDefaultFont:'system',srcDefaultBg:'#f2efe9',bgPalette:[],linePalette:[],noteFolders:[],nmedia:[],palGroups:[],theme:null,uiFont:'iropke',themePalette:[],gone:[],paperDefault:null,paperTpls:[],paperImgs:[],palette:['#c0392b','#d9822b','#b8901a','#2f8f5b','#2c6fb7','#7a4fb0','#7a7f87'],fonts:[],folders:[],fontOpts:{},updatedAt:0});
 const S={notes:new Map(),settings:defaultSettings()};
 const FontReg=new Set();
 const BUILTIN=[
@@ -17653,15 +17653,12 @@ async function boot(data){
     S.settings.updatedAt=Date.now();
     Local.put('meta',clone(S.settings));
   }
-  if(m&&!S.settings.fontMig3){
-    if(S.settings.defaultFont==='iropke'){
-      S.notes.forEach(n=>{if(!n.fontId){n.editedAt=n.editedAt||n.updatedAt;n.fontId='iropke';n.updatedAt=Date.now();writeNote(n)}});
-      S.settings.defaultFont='pretendard';
-    }
-    S.settings.fontMig3=1;S.settings.updatedAt=Date.now();
+  if(m&&!S.settings.fontMig4){
+    if(S.settings.fontMig3&&S.settings.defaultFont==='pretendard')S.settings.defaultFont='iropke';
+    S.settings.fontMig4=1;S.settings.updatedAt=Date.now();
     Local.put('meta',clone(S.settings));
   }
-  if(!m){S.settings.fontMig=1;S.settings.fontMig2=1;S.settings.fontMig3=1}
+  if(!m){S.settings.fontMig=1;S.settings.fontMig2=1;S.settings.fontMig4=1}
   applyTheme();renderList();renderSync();
   ensureAllFonts();
   let rz=0;window.addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(()=>{if(E.note)applyEditorFont()},200)});
