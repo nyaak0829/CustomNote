@@ -2465,8 +2465,41 @@ const FileIn={
     const rels={};
     try{const rx=await zip.get('word/_rels/document.xml.rels');if(rx){const rd=new DOMParser().parseFromString(new TextDecoder().decode(rx),'application/xml');Array.from(rd.getElementsByTagName('Relationship')).forEach(r=>{rels[r.getAttribute('Id')]=r.getAttribute('Target')})}}catch(e){}
     const paras=[];
-    for(const p of Array.from(doc.getElementsByTagNameNS(W,'p'))){
-      const ppr=kids(p,'pPr')[0];let head=false,hr=false,al=null,ind=0;
+    /* 번호 목록 정의: 번호 아이디 → 단계별 (글머리표 / 번호) */
+    const numFmt={};
+    try{
+      const nx=await zip.get('word/numbering.xml');
+      if(nx){
+        const nd=new DOMParser().parseFromString(new TextDecoder().decode(nx),'application/xml');
+        const abs={};
+        Array.from(nd.getElementsByTagNameNS(W,'abstractNum')).forEach(a=>{
+          const id=a.getAttributeNS(W,'abstractNumId'),lv={};
+          kids(a,'lvl').forEach(l=>{const f=kids(l,'numFmt')[0];lv[l.getAttributeNS(W,'ilvl')||'0']=f?f.getAttributeNS(W,'val'):'decimal'});
+          abs[id]=lv;
+        });
+        Array.from(nd.getElementsByTagNameNS(W,'num')).forEach(n=>{
+          const ab=kids(n,'abstractNumId')[0];
+          if(ab)numFmt[n.getAttributeNS(W,'numId')]=abs[ab.getAttributeNS(W,'val')]||{};
+        });
+      }
+    }catch(e){}
+    /* 스타일에 걸린 번호 목록 (List Bullet 같은 스타일) */
+    const styNum={};
+    try{
+      const sx=await zip.get('word/styles.xml');
+      if(sx){
+        const sd=new DOMParser().parseFromString(new TextDecoder().decode(sx),'application/xml');
+        const raw={};
+        Array.from(sd.getElementsByTagNameNS(W,'style')).forEach(st=>{
+          const id=st.getAttributeNS(W,'styleId'),bo=kids(st,'basedOn')[0],pp=kids(st,'pPr')[0],np=pp&&kids(pp,'numPr')[0];
+          const ni=np&&kids(np,'numId')[0],il=np&&kids(np,'ilvl')[0];
+          raw[id]={b:bo?bo.getAttributeNS(W,'val'):'',n:ni?ni.getAttributeNS(W,'val'):'',l:il?(parseInt(il.getAttributeNS(W,'val'),10)||0):0};
+        });
+        Object.keys(raw).forEach(id=>{let c=raw[id],g=0;while(c&&!c.n&&c.b&&g++<6)c=raw[c.b];if(c&&c.n)styNum[id]={n:c.n,l:c.l}});
+      }
+    }catch(e){}
+    const doP=async(p,dest)=>{
+      const ppr=kids(p,'pPr')[0];let head=false,hr=false,al=null,ind=0,lst=null,lvl=0;
       if(ppr){
         const st=kids(ppr,'pStyle')[0];
         if(st&&/^(heading|title|제목)/i.test(st.getAttributeNS(W,'val')||''))head=true;
@@ -2475,6 +2508,19 @@ const FileIn={
         if(jv==='center')al='center';else if(jv==='right'||jv==='end')al='right';
         const ie=kids(ppr,'ind')[0],iv=ie&&parseInt(ie.getAttributeNS(W,'left')||ie.getAttributeNS(W,'start'),10);
         if(iv>=360)ind=Math.min(8,Math.max(1,Math.round(iv/720)));
+        const np=kids(ppr,'numPr')[0];
+        if(np){
+          const ni=kids(np,'numId')[0],nv=ni&&ni.getAttributeNS(W,'val');
+          const il=kids(np,'ilvl')[0];lvl=il?(parseInt(il.getAttributeNS(W,'val'),10)||0):0;
+          if(nv&&nv!=='0'){
+            const f=(numFmt[nv]||{})[String(lvl)]||'decimal';
+            lst=f==='bullet'||f==='none'?'b':'n';
+          }
+        }
+        else{
+          const st2=kids(ppr,'pStyle')[0],sn=st2&&styNum[st2.getAttributeNS(W,'val')];
+          if(sn&&sn.n!=='0'){lvl=sn.l;const f=(numFmt[sn.n]||{})[String(lvl)]||'decimal';lst=f==='bullet'||f==='none'?'b':'n'}
+        }
       }
       let cur={runs:[]};const out=[cur];
       for(const r of Array.from(p.getElementsByTagNameNS(W,'r'))){
@@ -2516,7 +2562,61 @@ const FileIn={
       }
       if(out.length>1&&!out[out.length-1].runs.length&&!out[out.length-1].mx&&out[out.length-2].mx)out.pop();
       if(hr&&out.length===1&&!this.txt(out[0]))out[0].hr=true;
-      out.forEach(q=>{if(al)q.al=al;if(ind&&!hr)q.ind=ind;paras.push(q)});
+      out.forEach((q,qi)=>{
+        if(al)q.al=al;
+        if(lst&&qi===0&&!hr&&!q.mx){q.l=lst;if(lvl>0)q.ind=Math.min(8,lvl)}
+        else if(ind&&!hr)q.ind=ind;
+        dest.push(q);
+      });
+    };
+    /* 표: 칸마다 글을 읽어 <table>로 */
+    const doTbl=async tbl=>{
+      const esc=x=>String(x).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+      const rows=kids(tbl,'tr'),grid=[];
+      let html='<table><tbody>';
+      for(let ri=0;ri<rows.length;ri++){
+        html+='<tr>';
+        for(const tc of kids(rows[ri],'tc')){
+          const pr=kids(tc,'tcPr')[0];
+          const gs=pr&&kids(pr,'gridSpan')[0],cs=gs?(parseInt(gs.getAttributeNS(W,'val'),10)||1):1;
+          const vm=pr&&kids(pr,'vMerge')[0];
+          let cp=[];
+          for(const c of Array.from(tc.children)){
+            if(c.namespaceURI!==W)continue;
+            if(c.localName==='p')await doP(c,cp);
+            else if(c.localName==='tbl')cp.push({runs:[],mx:await doTbl(c)});
+          }
+          cp=FileIn.trimEnd(cp);
+          if(vm&&vm.getAttributeNS(W,'val')!=='restart'){html+='<td data-vm="1"></td>';continue}
+          let inner=FileIn.build(cp,null)||'<div><br></div>';
+          html+='<td'+(cs>1?' colspan="'+cs+'"':'')+'>'+inner+'</td>';
+        }
+        html+='</tr>';
+      }
+      html+='</tbody></table>';
+      /* 세로로 합친 칸(vMerge): 위 칸의 rowspan을 늘리고 빈 칸은 지운다 */
+      const box=document.createElement('div');box.innerHTML=html;
+      const trs=Array.from(box.querySelectorAll('tr'));
+      trs.forEach((tr,ri)=>Array.from(tr.children).forEach((td,ci)=>{
+        if(!td.hasAttribute('data-vm'))return;
+        for(let k=ri-1;k>=0;k--){const up=trs[k].children[ci];if(up&&!up.hasAttribute('data-vm')){up.setAttribute('rowspan',String((parseInt(up.getAttribute('rowspan'),10)||1)+1));break}}
+        td.remove();
+      }));
+      return box.innerHTML;
+    };
+    /* 본문 순서대로: 문단과 표 */
+    const seq=[];
+    (function walk(el){
+      for(const c of Array.from(el.children)){
+        if(c.namespaceURI!==W)continue;
+        if(c.localName==='p'||c.localName==='tbl')seq.push(c);
+        else if(c.localName==='sdt'){const sc=kids(c,'sdtContent')[0];if(sc)walk(sc)}
+      }
+    })(doc.getElementsByTagNameNS(W,'body')[0]||doc.documentElement);
+    if(!seq.some(c=>c.localName==='p'))Array.from(doc.getElementsByTagNameNS(W,'p')).forEach(c=>seq.push(c));
+    for(const c of seq){
+      if(c.localName==='tbl'){try{paras.push({runs:[],mx:await doTbl(c)})}catch(e){}}
+      else await doP(c,paras);
     }
     return paras;
   },
@@ -2820,18 +2920,19 @@ const Backup={
     const typing=this.typedAt2&&Date.now()-this.typedAt2<1500;
     return new Promise(r=>setTimeout(r,typing?10:0));
   },
+  progLabel(){return this.syncNoteTotal>0?'동기화 중 ('+Math.min(this.syncNoteDone||0,this.syncNoteTotal)+'/'+this.syncNoteTotal+')':'동기화 준비 중…'},
   syncProgressStart(total){
     this.syncProgressDone=0;
     this.syncProgressTotal=Math.max(0,Number(total)||0);
-    this.setMsg('동기화 중 ('+this.syncProgressDone+'/'+this.syncProgressTotal+')');
+    this.setMsg(this.progLabel());
   },
   syncProgressResize(total){
     this.syncProgressTotal=Math.max(this.syncProgressDone,Number(total)||0);
-    this.setMsg('동기화 중 ('+this.syncProgressDone+'/'+this.syncProgressTotal+')');
+    this.setMsg(this.progLabel());
   },
   syncProgressAdvance(){
     this.syncProgressDone=Math.min(this.syncProgressTotal,(this.syncProgressDone||0)+1);
-    this.setMsg('동기화 중 ('+this.syncProgressDone+'/'+this.syncProgressTotal+')');
+    this.setMsg(this.progLabel());
   },
   progressText(fallback){return this.msg||fallback;},
   /* 체크박스 값: 미디어는 기본 켜짐, '지금 동기화'의 문서 항목은 처음엔 자동 동기화 설정을 따른다 */
@@ -3836,7 +3937,7 @@ const Backup={
     const lite=o.why==='boot'&&Prefs.driveBootOn===false;
     clearTimeout(this.timer);this.timer=0;
     this.quotaSkip=false;
-    this.busy=true;this.syncingAll=true;this.quiet=false;this.dirty=false;this.dirtyIds.clear();this.progressSince=Date.now();this.syncProgressStart(0);
+    this.busy=true;this.syncingAll=true;this.quiet=false;this.dirty=false;this.dirtyIds.clear();this.progressSince=Date.now();this.syncNoteTotal=0;this.syncNoteDone=0;this.syncProgressStart(0);
     let mediaTask=Promise.resolve(false);
     clearInterval(this.progressTimer);this.progressTimer=setInterval(()=>{this.refresh();this.notify()},1000);
     const st=this.newStats();let ok=false,line='';
@@ -3864,6 +3965,7 @@ const Backup={
       const tombReadCount=Array.from(remoteTombFiles.values()).reduce((n,a)=>n+a.length,0);
       const legacySteps=Prefs.syncV2?0:1;
       this.syncProgressStart(tombReadCount+ids.length+localLifeCount+legacySteps+1);
+      this.syncNoteTotal=ids.length;this.syncNoteDone=0;this.setMsg(this.progLabel());
       this.tombPrefetch(remoteTombFiles);
       this.tombAllPrefetch(tombAllFiles);
       this.prefetchNotes(ids,remote);
@@ -3895,7 +3997,7 @@ const Backup={
           if(e&&e.code==='quota_full'){st.fail++;st.quota=1;st.why=this.why(e);this.quotaSkip=true;return}
           st.fail++;bad++;st.why=this.why(e);
           if(bad>=5)halt=true;
-        }finally{this.syncProgressAdvance()}
+        }finally{this.syncNoteDone++;this.syncProgressAdvance()}
         if(i%20===0&&(st.up+st.down)!==(st._sv||0)){st._sv=st.up+st.down;savePrefs()}
       });
       this.collectLocalLives();
@@ -15135,12 +15237,12 @@ const MX={
   need(id,now){
     this.needQ.add(id);clearTimeout(this.needT);
     this.needT=setTimeout(async()=>{
-      if(this.needBusy){this.need(id);return}
-      const ids=new Set(this.needQ);this.needQ.clear();
-      this.needBusy=true;
+      const fly=this.needFly||(this.needFly=new Set());
+      const ids=new Set([...this.needQ].filter(x=>!fly.has(x)));this.needQ.clear();
+      if(!ids.size)return;
+      ids.forEach(x=>fly.add(x));
       try{if(Backup.mcp&&Prefs.driveOn)await Backup.restoreNoteMedia(ids)}catch(e){}
-      this.needBusy=false;
-      if(this.needQ.size)this.need([...this.needQ][0]);
+      ids.forEach(x=>fly.delete(x));
     },now?0:120);
   },
   /* 노트를 열 때: 이 기기에 없는 사진·PDF·파일을 한꺼번에 찾아 바로 받는다 */
@@ -17413,7 +17515,12 @@ Object.assign(Backup,{
     if(!need.length)return out;
     const dir=await this.noteMediaDir();
     if(!dir){out.miss=need.length;return out}
-    const all=this.files(await this.call('search_files',{query:"trashed = false and parentId = '"+dir+"'",pageSize:100,all:true,excludeContentSnippets:true}));
+    let all=[];
+    if(need.length<=12){
+      const got=await Promise.all(need.map(async m=>{try{return this.files(await this.call('search_files',{query:"trashed = false and parentId = '"+dir+"' and title contains '"+String(m.id).replace(/'/g,'')+"'",pageSize:20,excludeContentSnippets:true}))}catch(e){if(this.fatal(e)||(e&&e.code==='expired'))throw e;return []}}));
+      got.forEach(a=>a.forEach(x=>all.push(x)));
+    }
+    if(need.some(m=>!all.some(x=>String(x.title||'').indexOf('('+m.id+')')>=0)))all=this.files(await this.call('search_files',{query:"trashed = false and parentId = '"+dir+"'",pageSize:1000,fast:true,all:true,excludeContentSnippets:true}));
     let i=0;
     await this.pool(need,3,async m=>{
       i++;this.setMediaMsg('노트 사진·파일 가져오는 중 ('+i+'/'+need.length+') · '+(m.name||''));
@@ -17463,6 +17570,40 @@ $('#writeScroll').addEventListener('click',e=>{
 titleEl.addEventListener('focus',()=>{if(E.read&&E.note)rdSet(false)});
 {const st=document.createElement('style');st.textContent='#editorScreen.rd #fmtBar{display:none}#editorScreen.rd.pdfsel #fmtBar{display:flex}';document.head.append(st)}
 document.addEventListener('selectionchange',()=>{try{const s=getSelection(),on=!!(s&&s.rangeCount&&!s.isCollapsed&&(pdfInTL(s.anchorNode)||pdfInTL(s.focusNode)));$('#editorScreen').classList.toggle('pdfsel',on)}catch(e){}});
+/* ---------- 다른 앱에서 열기·공유로 받은 파일 (앱 전용) ---------- */
+(function(){
+  try{
+    const C=window.Capacitor,O=C&&C.Plugins&&C.Plugins.OpenFile;
+    if(!O||!(C.isNativePlatform&&C.isNativePlatform()))return;
+    let busy=false;const queue=[];
+    const run=async r=>{
+      const list=(r&&r.files)||[];list.forEach(x=>queue.push(x));
+      if(busy||!queue.length)return;
+      busy=true;
+      try{
+        while(queue.length){
+          const batch=queue.splice(0,queue.length),fs=[];let skip=0;
+          for(const x of batch){
+            if(/\.hwpx?$/i.test(x.name||'')){skip++;continue}
+            try{
+              const res=await fetch(C.convertFileSrc('file://'+x.path));
+              const b=await res.blob();
+              fs.push(new File([b],x.name||'파일',{type:x.mime||b.type||''}));
+            }catch(e){console.error(e)}
+          }
+          if(fs.length){
+            toast('가져오는 중… '+fs.length+'개');
+            const rr=await importNoteFiles(fs);
+            toast(rr.ok?(rr.ok+'개를 가져왔어요'+(rr.bad?' · 읽지 못한 파일 '+rr.bad+'개':'')):'읽을 수 있는 노트 파일이 없어요 (.sdocx, .docx, .pdf)');
+          }else if(skip)toast('hwp 파일은 아직 읽지 못해요');
+        }
+      }finally{busy=false;try{O.clean()}catch(e){}}
+    };
+    O.addListener('openFile',r=>{run(r)});
+    /* 앱이 꺼져 있다가 파일로 켜진 경우: 준비가 끝난 뒤 가져간다 */
+    setTimeout(async()=>{try{await run(await O.take())}catch(e){}},1500);
+  }catch(e){console.error(e)}
+})();
 /* ---------- 시작 ---------- */
 /* ---------- 긴 글을 끌어서 빠르게 오르내리는 손잡이 ---------- */
 function setupFastScroll(scrollEl,paneEl){
