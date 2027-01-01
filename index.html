@@ -13987,6 +13987,14 @@ function applyTheme(){
   st.setProperty('--on-accent',lum>0.6?ink:'#ffffff');
   st.setProperty('--accent-soft',dark?mixHex('#1a2027',t0,.24):mixHex(bei?'#fcf8f0':'#ffffff',t0,.2));
   st.setProperty('--accent-ink',dark?mixHex(t0,'#ffffff',.15):(lum>0.42?mixHex(t0,ink,.55):t0));
+  try{
+    const hd=document.querySelector('header.top')||document.body,m=/rgba?\(\s*(\d+)[\s,]+(\d+)[\s,]+(\d+)/.exec(getComputedStyle(hd).backgroundColor||'');
+    if(m){
+      const x=v=>('0'+(+v).toString(16)).slice(-2),base='#'+x(m[1])+x(m[2])+x(m[3]);
+      const mt=document.querySelector('meta[name=theme-color]');
+      if(mt)mt.setAttribute('content',mixHex(base,t0,dark?.24:.2));
+    }
+  }catch(e){}
 }
 function guardClose(api,isDirty,msg,applyFn){
   const raw=api.close;
