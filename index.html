@@ -1514,7 +1514,7 @@ function punRules(id){
   const o=((S.settings.fontOpts||{})[id||'system'])||{};
   const out=[];
   (Array.isArray(o.pun)?o.pun:[]).forEach(r=>{
-    if(!r||typeof r.c!=='string'||!validFontId(r.f)||r.f===(id||'system'))return;
+    if(!r||typeof r.c!=='string'||!validFontId(r.f))return;
     const cps=Array.from(new Set(Array.from(r.c).filter(ch=>!/\s/.test(ch)).map(ch=>ch.codePointAt(0))));
     if(!cps.length)return;
     out.push({f:r.f,range:cps.map(c=>'U+'+c.toString(16).toUpperCase()).join(',')});
@@ -1553,11 +1553,13 @@ function widthSubsOf(id){
   const o=((S.settings.fontOpts||{})[rid])||{};
   const l=(o.langs&&typeof o.langs==='object')?o.langs:{};
   const ok=f=>!!f&&validFontId(f)&&f!==rid;
+  const ex=f=>!!f&&validFontId(f);
   const out=[];
-  const hw=ok(o.hw)?o.hw:(ok(l.ko)?l.ko:null);
-  const fw=ok(o.fw)?o.fw:(ok(l.ja)?l.ja:null);
+  /* 직접 고른 글꼴은 '이 글꼴 그대로'(자기 자신)도 허용: 언어 대체 글꼴을 따라가지 않고 이 글꼴의 글자를 쓴다 */
+  const hw=ex(o.hw)?o.hw:(ok(l.ko)?l.ko:null);
+  const fw=ex(o.fw)?o.fw:(ok(l.ja)?l.ja:null);
   if(hw)out.push({k:'hw',f:hw,range:HW_RANGE,loc:'L_KO',sz:lszOf(rid,'hw')});
-  if(fw)out.push({k:'fw',f:fw,range:FW_RANGE,loc:'L_JA',sz:lszOf(rid,'fw')});
+  if(fw)out.push({k:'fw',f:fw,range:FW_RANGE,loc:(fw===rid?'L_KO':'L_JA'),sz:lszOf(rid,'fw')});
   return out;
 }
 const langUsedAnywhere=k=>Object.keys(S.settings.fontOpts||{}).some(id=>{const m=(S.settings.fontOpts[id]||{}).langs;return !!(m&&m[k]&&validFontId(m[k]))});
@@ -14151,7 +14153,7 @@ function showFontOptSheet(id,name,done){
           a[i].c=Array.from(new Set(Array.from(inp.value).filter(ch=>!/\s/.test(ch)))).join('');
           inp.value=a[i].c;savePun(a);
         });
-        const fb=mk('button','btn sm',r.f&&validFontId(r.f)?fontNameOf(r.f):'글꼴 고르기');
+        const fb=mk('button','btn sm',r.f&&validFontId(r.f)?(r.f===id?'이 글꼴 그대로 ('+fontNameOf(id)+')':fontNameOf(r.f)):'글꼴 고르기');
         fb.addEventListener('click',()=>showFontPickSheet({title:'대신 쓸 글꼴',cur:r.f,sample:'“인용” ‘작은’ … 「낫표」 ! ?',onPick:fid=>{const a=getPun();a[i].f=fid;savePun(a);drawPun()}}));
         const del=mk('button','btn ghost sm','삭제');del.setAttribute('aria-label','이 규칙 삭제');
         del.addEventListener('click',()=>{const a=getPun();a.splice(i,1);savePun(a);drawPun()});
@@ -14251,10 +14253,10 @@ function showFontOptSheet(id,name,done){
       [['hw','반각','. , ? ! “ ” ‘ ’ ( ) …','ko','한국어'],['fw','전각','、。「」『』！？（）〜','ja','일본어']].forEach(([q,label,sample,lk,lname])=>{
         const row=mk('div','pun-row');
         const lab=mk('span','',label);lab.style.flex='0 0 auto';lab.style.minWidth='84px';lab.style.fontWeight='700';
-        const ok=!!cur[q]&&validFontId(cur[q])&&cur[q]!==id;
+        const ok=!!cur[q]&&validFontId(cur[q]);
         const lf=(cur.langs||{})[lk];
         const autoName=(lf&&validFontId(lf)&&lf!==id)?fontNameOf(lf):'이 글꼴';
-        const fb=mk('button','btn sm',ok?fontNameOf(cur[q]):'자동 · '+lname+' 대체: '+autoName);fb.style.flex='1';
+        const fb=mk('button','btn sm',ok?(cur[q]===id?'이 글꼴 그대로 ('+fontNameOf(id)+')':fontNameOf(cur[q])):'자동 · '+lname+' 대체: '+autoName);fb.style.flex='1';
         fb.addEventListener('click',()=>showFontPickSheet({title:label+' 문장부호에 쓸 글꼴',cur:ok?cur[q]:'',sample:sample,onPick:fid=>{setW(q,fid);drawW()}}));
         row.append(lab,fb);
         if(ok){const del=mk('button','btn ghost sm','자동');del.setAttribute('aria-label',label+' 문장부호 대체를 자동으로');del.addEventListener('click',()=>{setW(q,null);drawW()});row.append(del)}
