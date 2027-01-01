@@ -871,8 +871,8 @@ div[data-tb] td{border:1px solid rgba(128,128,128,.6);padding:.4em .55em;vertica
 a[data-lk]{color:var(--accent-ink,#c2642f);text-decoration:underline;text-decoration-style:dotted;text-decoration-thickness:1.5px;text-decoration-skip-ink:none;text-underline-offset:.2em;cursor:pointer}
 a[data-lk="note"]{text-decoration-style:dotted;text-decoration-thickness:.12em}
 span[data-hl="r"]{border-radius:.14em;padding:.04em 0;box-decoration-break:slice;-webkit-box-decoration-break:slice}
-span[data-hl="u"]{background:linear-gradient(var(--hl-d,rgb(235,205,60)),var(--hl-d,rgb(235,205,60))) left .08em bottom .02em/.08em .3em no-repeat,linear-gradient(var(--hl-d,rgb(235,205,60)),var(--hl-d,rgb(235,205,60))) left 0 bottom .1em/.24em .14em no-repeat,radial-gradient(circle closest-side,var(--hl-d,rgb(235,205,60)) 0 96%,transparent 100%) left 0 bottom .02em/.16em .16em no-repeat,radial-gradient(circle closest-side,var(--hl-d,rgb(235,205,60)) 0 96%,transparent 100%) left 0 bottom .16em/.16em .16em no-repeat,linear-gradient(var(--hl-d,rgb(235,205,60)),var(--hl-d,rgb(235,205,60))) right .08em bottom .02em/.08em .3em no-repeat,linear-gradient(var(--hl-d,rgb(235,205,60)),var(--hl-d,rgb(235,205,60))) right 0 bottom .1em/.24em .14em no-repeat,radial-gradient(circle closest-side,var(--hl-d,rgb(235,205,60)) 0 96%,transparent 100%) right 0 bottom .02em/.16em .16em no-repeat,radial-gradient(circle closest-side,var(--hl-d,rgb(235,205,60)) 0 96%,transparent 100%) right 0 bottom .16em/.16em .16em no-repeat,linear-gradient(var(--hl-c,rgba(255,235,0,.55)),var(--hl-c,rgba(255,235,0,.55))) left .12em bottom .02em/calc(100% - .24em) .3em no-repeat!important;padding:0;box-decoration-break:clone;-webkit-box-decoration-break:clone}
-span[data-hl="m"]{background:linear-gradient(var(--hl-b,rgb(255,240,120)),var(--hl-b,rgb(255,240,120))) left top/0.2em 100% no-repeat,linear-gradient(var(--hl-b,rgb(255,240,120)),var(--hl-b,rgb(255,240,120))) left top 0.2em/0.4em calc(100% - 0.4em) no-repeat,radial-gradient(circle closest-side,var(--hl-b,rgb(255,240,120)) 0 96%,transparent 100%) left top/0.4em 0.4em no-repeat,radial-gradient(circle closest-side,var(--hl-b,rgb(255,240,120)) 0 96%,transparent 100%) left bottom/0.4em 0.4em no-repeat,linear-gradient(var(--hl-b,rgb(255,240,120)),var(--hl-b,rgb(255,240,120))) right top/0.2em 100% no-repeat,linear-gradient(var(--hl-b,rgb(255,240,120)),var(--hl-b,rgb(255,240,120))) right top 0.2em/0.4em calc(100% - 0.4em) no-repeat,radial-gradient(circle closest-side,var(--hl-b,rgb(255,240,120)) 0 96%,transparent 100%) right top/0.4em 0.4em no-repeat,radial-gradient(circle closest-side,var(--hl-b,rgb(255,240,120)) 0 96%,transparent 100%) right bottom/0.4em 0.4em no-repeat,linear-gradient(var(--hl-a,rgba(255,235,0,.4)),var(--hl-a,rgba(255,235,0,.4))) 0 0/100% 100% no-repeat!important;border-block:.1em solid transparent;background-clip:padding-box;border-radius:.2em/.3em;padding:0;box-decoration-break:clone;-webkit-box-decoration-break:clone}
+span[data-hl="u"]{background:linear-gradient(var(--hl-d,rgb(235,205,60)),var(--hl-d,rgb(235,205,60))) left .08em bottom calc(var(--ub,.02em) + (.02em - .02em))/.08em .3em no-repeat,linear-gradient(var(--hl-d,rgb(235,205,60)),var(--hl-d,rgb(235,205,60))) left 0 bottom calc(var(--ub,.02em) + (.1em - .02em))/.24em .14em no-repeat,radial-gradient(circle closest-side,var(--hl-d,rgb(235,205,60)) 0 96%,transparent 100%) left 0 bottom calc(var(--ub,.02em) + (.02em - .02em))/.16em .16em no-repeat,radial-gradient(circle closest-side,var(--hl-d,rgb(235,205,60)) 0 96%,transparent 100%) left 0 bottom calc(var(--ub,.02em) + (.16em - .02em))/.16em .16em no-repeat,linear-gradient(var(--hl-d,rgb(235,205,60)),var(--hl-d,rgb(235,205,60))) right .08em bottom calc(var(--ub,.02em) + (.02em - .02em))/.08em .3em no-repeat,linear-gradient(var(--hl-d,rgb(235,205,60)),var(--hl-d,rgb(235,205,60))) right 0 bottom calc(var(--ub,.02em) + (.1em - .02em))/.24em .14em no-repeat,radial-gradient(circle closest-side,var(--hl-d,rgb(235,205,60)) 0 96%,transparent 100%) right 0 bottom calc(var(--ub,.02em) + (.02em - .02em))/.16em .16em no-repeat,radial-gradient(circle closest-side,var(--hl-d,rgb(235,205,60)) 0 96%,transparent 100%) right 0 bottom calc(var(--ub,.02em) + (.16em - .02em))/.16em .16em no-repeat,linear-gradient(var(--hl-c,rgba(255,235,0,.55)),var(--hl-c,rgba(255,235,0,.55))) left .12em bottom calc(var(--ub,.02em) + (.02em - .02em))/calc(100% - .24em) .3em no-repeat!important;padding:0 0 var(--hpb,0);box-decoration-break:clone;-webkit-box-decoration-break:clone}
+span[data-hl="m"]{background:linear-gradient(var(--hl-b,rgb(255,240,120)),var(--hl-b,rgb(255,240,120))) left 0 top calc(var(--hmt,0em) + .2em)/.4em calc(var(--hmh,1.2em) - .4em) no-repeat,radial-gradient(circle closest-side,var(--hl-b,rgb(255,240,120)) 0 96%,transparent 100%) left 0 top var(--hmt,0em)/.4em .4em no-repeat,radial-gradient(circle closest-side,var(--hl-b,rgb(255,240,120)) 0 96%,transparent 100%) left 0 top calc(var(--hmt,0em) + var(--hmh,1.2em) - .4em)/.4em .4em no-repeat,linear-gradient(var(--hl-b,rgb(255,240,120)),var(--hl-b,rgb(255,240,120))) right 0 top calc(var(--hmt,0em) + .2em)/.4em calc(var(--hmh,1.2em) - .4em) no-repeat,radial-gradient(circle closest-side,var(--hl-b,rgb(255,240,120)) 0 96%,transparent 100%) right 0 top var(--hmt,0em)/.4em .4em no-repeat,radial-gradient(circle closest-side,var(--hl-b,rgb(255,240,120)) 0 96%,transparent 100%) right 0 top calc(var(--hmt,0em) + var(--hmh,1.2em) - .4em)/.4em .4em no-repeat,linear-gradient(var(--hl-a,rgba(255,235,0,.4)),var(--hl-a,rgba(255,235,0,.4))) left .2em top var(--hmt,0em)/calc(100% - .4em) var(--hmh,1.2em) no-repeat!important;padding:var(--hpt,.1em) 0 var(--hpb,.1em);box-decoration-break:clone;-webkit-box-decoration-break:clone}
 span[data-mk]{--mkw:max(1px,.07em);box-decoration-break:slice;-webkit-box-decoration-break:slice;border:var(--mkw) solid var(--mkc,currentColor)}
 span[data-mk="ci"]{font-size:.8em;vertical-align:.12em;border-radius:50%;padding:0 .7em;margin:0 -.7em}
 span[data-mk="ci"]>span[data-mi]{font-size:1.25em;vertical-align:-.1em}
@@ -1273,6 +1273,7 @@ const normPaper=p=>{
     img:/^[a-z0-9]{6,24}$/i.test(p.img||'')?String(p.img):null,
     imgA:Math.min(100,Math.max(10,Math.round(+p.imgA||100))),
     imgFit:p.imgFit==='once'?'once':'tile',
+    mg:(p.mg&&typeof p.mg==='object'&&['t','b','l','r'].every(k=>Number.isFinite(+p.mg[k])&&+p.mg[k]>=0))?{t:Math.min(80,Math.round(+p.mg.t*10)/10),b:Math.min(80,Math.round(+p.mg.b*10)/10),l:Math.min(80,Math.round(+p.mg.l*10)/10),r:Math.min(80,Math.round(+p.mg.r*10)/10)}:null,
     mcols:Math.min(40,Math.max(8,Math.round(+p.mcols||20))),
     mind:p.mind===false?false:true,
     mauto:p.mauto===false?false:true,
@@ -2382,7 +2383,7 @@ const FileIn={
     }
     return out;
   },
-  build(paras,base){
+  build(paras,base,bf){
     const esc=x=>String(x).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
     let html='';
     for(const p of paras){
@@ -2404,12 +2405,19 @@ const FileIn={
         if(r.c)st.push('color:'+r.c);
         if(r.bg)st.push('background-color:'+r.bg);
         if(base&&r.sz&&Math.abs(r.sz-base)>0.01)st.push('font-size:'+r.sz+'pt');
+        if(r.f&&r.f!==bf)st.push('font-family:uf-'+r.f);
         if(st.length)t='<span style="'+st.join(';')+'">'+t+'</span>';
         h+=t;
       }
       html+='<div'+pat+'>'+h+'</div>';
     }
     return sanitize(html);
+  },
+  domFont(paras){
+    const m=new Map();
+    paras.forEach(p=>(p.runs||[]).forEach(r=>{if(r.t&&r.t.trim())m.set(r.f||'',(m.get(r.f||'')||0)+r.t.length)}));
+    let best=null,bn=0;m.forEach((v,k)=>{if(v>bn){bn=v;best=k}});
+    return best||null;
   },
   domSize(paras){
     const m=new Map();
@@ -2465,6 +2473,27 @@ const FileIn={
     const rels={};
     try{const rx=await zip.get('word/_rels/document.xml.rels');if(rx){const rd=new DOMParser().parseFromString(new TextDecoder().decode(rx),'application/xml');Array.from(rd.getElementsByTagName('Relationship')).forEach(r=>{rels[r.getAttribute('Id')]=r.getAttribute('Target')})}}catch(e){}
     const paras=[];
+    this.docPaper=null;
+    try{
+      const bd=doc.getElementsByTagNameNS(W,'body')[0],sps=bd?kids(bd,'sectPr'):[],sp=sps[sps.length-1]||doc.getElementsByTagNameNS(W,'sectPr')[0];
+      const pz=sp&&kids(sp,'pgSz')[0];
+      if(pz){
+        let pw=parseInt(pz.getAttributeNS(W,'w'),10)||0,ph=parseInt(pz.getAttributeNS(W,'h'),10)||0;
+        const land=pz.getAttributeNS(W,'orient')==='landscape'||pw>ph;
+        this.docPaper={sh:1,shr:'a4',sho:land?'l':'p',shv:'page'};
+        const pm=kids(sp,'pgMar')[0];
+        if(pm&&pw>0&&ph>0){
+          const g=k=>parseInt(pm.getAttributeNS(W,k),10);
+          const T=g('top'),B=g('bottom'),Lf=g('left')||g('start'),Rt=g('right')||g('end');
+          if([T,B,Lf,Rt].every(x=>Number.isFinite(x))){
+            const wmm=land?297:210,hmm=land?210:297,w2=Math.max(pw,ph),h2=Math.min(pw,ph);
+            const PW=land?w2:h2,PH=land?h2:w2;
+            /* 종이 크기가 A4가 아니어도 종이 대비 비율로 맞춘다 */
+            this.docPaper.mg={t:Math.abs(T)/PH*hmm,b:Math.abs(B)/PH*hmm,l:Math.abs(Lf)/PW*wmm,r:Math.abs(Rt)/PW*wmm};
+          }
+        }
+      }
+    }catch(e){}
     /* 번호 목록 정의: 번호 아이디 → 단계별 (글머리표 / 번호) */
     const numFmt={};
     try{
@@ -2498,8 +2527,65 @@ const FileIn={
         Object.keys(raw).forEach(id=>{let c=raw[id],g=0;while(c&&!c.n&&c.b&&g++<6)c=raw[c.b];if(c&&c.n)styNum[id]={n:c.n,l:c.l}});
       }
     }catch(e){}
+    /* 글꼴 이름 → 이 앱에 있는 글꼴 아이디 */
+    const nz=x=>String(x||'').toLowerCase().replace(/[^a-z0-9ㄱ-힝]/g,'');
+    const fontList=[];
+    try{BUILTIN.forEach(b=>{fontList.push([b.id,nz(b.name)]);fontList.push([b.id,nz(b.id)])});(S.settings.fonts||[]).forEach(f=>{if(f&&f.id&&f.name)fontList.push([f.id,nz(f.name)])})}catch(e){}
+    const fontId=nm=>{
+      const k=nz(nm);if(!k||k.length<2)return null;
+      for(const f of fontList)if(f[1]===k)return f[0];
+      for(const f of fontList)if(f[1].length>=3&&(f[1].indexOf(k)>=0||k.indexOf(f[1])>=0))return f[0];
+      return null;
+    };
+    const HL={yellow:'#ffff00',green:'#00ff00',cyan:'#00ffff',magenta:'#ff00ff',blue:'#0000ff',red:'#ff0000',darkBlue:'#000080',darkCyan:'#008080',darkGreen:'#008000',darkMagenta:'#800080',darkRed:'#800000',darkYellow:'#808000',darkGray:'#808080',lightGray:'#c0c0c0',black:'#000000'};
+    /* 글자 모양 한 묶음(rPr)을 읽는다. 적혀 있지 않은 건 비워 둔다(스타일·기본값에서 물려받게) */
+    const rpOf=rpr=>{
+      const o={};if(!rpr)return o;
+      const tri=nm=>{const e=kids(rpr,nm)[0];return e?on(e):undefined};
+      const b=tri('b'),i=tri('i'),s=tri('strike');
+      if(b!==undefined)o.b=b;if(i!==undefined)o.i=i;if(s!==undefined)o.s=s;
+      const ue=kids(rpr,'u')[0];if(ue)o.u=on(ue);
+      const c=kids(rpr,'color')[0],cv=c&&c.getAttributeNS(W,'val');
+      if(cv)o.cv=cv;
+      const z=kids(rpr,'sz')[0],zv=z&&parseInt(z.getAttributeNS(W,'val'),10);
+      if(zv>=8&&zv<=400)o.sz=zv/2;
+      const sh=kids(rpr,'shd')[0],sf=sh&&sh.getAttributeNS(W,'fill');
+      if(sf&&/^[0-9a-f]{6}$/i.test(sf))o.bg='#'+sf.toLowerCase();
+      const hl=kids(rpr,'highlight')[0],hv=hl&&hl.getAttributeNS(W,'val');
+      if(hv&&HL[hv])o.bg=HL[hv];
+      const rf=kids(rpr,'rFonts')[0];
+      if(rf){const fn=rf.getAttributeNS(W,'eastAsia')||rf.getAttributeNS(W,'ascii')||rf.getAttributeNS(W,'hAnsi');if(fn)o.fn=fn}
+      return o;
+    };
+    /* 스타일(문단·글자)마다 글자 모양·정렬을 읽고, 바탕 스타일(basedOn)을 따라 올라가며 합친다 */
+    const styRaw={},styEl={};let dflt={},defSty='';
+    try{
+      const sx=await zip.get('word/styles.xml');
+      if(sx){
+        const sd=new DOMParser().parseFromString(new TextDecoder().decode(sx),'application/xml');
+        const dd=sd.getElementsByTagNameNS(W,'docDefaults')[0];
+        if(dd){const rd=kids(dd,'rPrDefault')[0];dflt=rpOf(rd&&kids(rd,'rPr')[0])}
+        Array.from(sd.getElementsByTagNameNS(W,'style')).forEach(st=>{
+          const id=st.getAttributeNS(W,'styleId'),bo=kids(st,'basedOn')[0],pp=kids(st,'pPr')[0];
+          const jc=pp&&kids(pp,'jc')[0],jv=jc&&jc.getAttributeNS(W,'val');
+          styEl[id]=st;
+          if(st.getAttributeNS(W,'type')==='paragraph'&&st.getAttributeNS(W,'default')==='1')defSty=id;
+          styRaw[id]={b:bo?bo.getAttributeNS(W,'val'):'',r:rpOf(kids(st,'rPr')[0]),al:jv==='center'?'center':(jv==='right'||jv==='end')?'right':null};
+        });
+      }
+    }catch(e){}
+    const styMemo={};
+    const styOf=id=>{
+      if(!id||!styRaw[id])return{r:{},al:null};
+      if(styMemo[id])return styMemo[id];
+      const me=styRaw[id],up=me.b&&me.b!==id?styOf(me.b):{r:{},al:null};
+      return styMemo[id]=(styMemo[id]={},{r:Object.assign({},up.r,me.r),al:me.al||up.al});
+    };
+    const fontSeen=new Map();
     const doP=async(p,dest)=>{
       const ppr=kids(p,'pPr')[0];let head=false,hr=false,al=null,ind=0,lst=null,lvl=0;
+      const psid=(()=>{const st=ppr&&kids(ppr,'pStyle')[0];return st?st.getAttributeNS(W,'val'):''})();
+      const pst=styOf(psid||defSty);
       if(ppr){
         const st=kids(ppr,'pStyle')[0];
         if(st&&/^(heading|title|제목)/i.test(st.getAttributeNS(W,'val')||''))head=true;
@@ -2526,19 +2612,21 @@ const FileIn={
       for(const r of Array.from(p.getElementsByTagNameNS(W,'r'))){
         const rpr=kids(r,'rPr')[0];
         const a={b:head,i:false,u:false,s:false,c:null,sz:null,t:''};
-        if(rpr){
-          if(on(kids(rpr,'b')[0]))a.b=true;
-          a.i=on(kids(rpr,'i')[0]);a.u=on(kids(rpr,'u')[0]);a.s=on(kids(rpr,'strike')[0]);
-          const c=kids(rpr,'color')[0],cv=c&&c.getAttributeNS(W,'val');
+        {
+          const rse=rpr&&kids(rpr,'rStyle')[0],rs=rse?styOf(rse.getAttributeNS(W,'val')).r:{};
+          const eff=Object.assign({},dflt,pst.r,rs,rpOf(rpr));
+          if(eff.b!==undefined)a.b=eff.b;else if(head)a.b=true;
+          if(eff.i)a.i=true;if(eff.u)a.u=true;if(eff.s)a.s=true;
+          const dcv=rpOf(rpr).cv;
+          if(dcv)a.cv=String(dcv).toUpperCase();
+          const cv=eff.cv;
           if(cv&&/^[0-9a-f]{6}$/i.test(cv)){
             const rr=parseInt(cv.slice(0,2),16),gg=parseInt(cv.slice(2,4),16),bb=parseInt(cv.slice(4,6),16);
-            a.cv=cv.toUpperCase();
             if(!(rr<0x30&&gg<0x30&&bb<0x30)&&cv.toLowerCase()!=='252525')a.c='#'+cv.toLowerCase();
           }
-          const sh=kids(rpr,'shd')[0],sf=sh&&sh.getAttributeNS(W,'fill');
-          if(sf&&/^[0-9a-f]{6}$/i.test(sf))a.bg='#'+sf.toLowerCase();
-          const z=kids(rpr,'sz')[0],zv=z&&parseInt(z.getAttributeNS(W,'val'),10);
-          if(zv>=8&&zv<=400)a.sz=zv/2;
+          if(eff.bg)a.bg=eff.bg;
+          if(eff.sz)a.sz=eff.sz;
+          if(eff.fn){const fi=fontId(eff.fn);if(fi){a.f=fi;fontSeen.set(fi,0)}}
         }
         for(const ch of Array.from(r.children)){
           const nm=ch.localName;
@@ -2562,6 +2650,7 @@ const FileIn={
       }
       if(out.length>1&&!out[out.length-1].runs.length&&!out[out.length-1].mx&&out[out.length-2].mx)out.pop();
       if(hr&&out.length===1&&!this.txt(out[0]))out[0].hr=true;
+      if(!al&&pst.al)al=pst.al;
       out.forEach((q,qi)=>{
         if(al)q.al=al;
         if(lst&&qi===0&&!hr&&!q.mx){q.l=lst;if(lvl>0)q.ind=Math.min(8,lvl)}
@@ -2573,9 +2662,32 @@ const FileIn={
     const doTbl=async tbl=>{
       const esc=x=>String(x).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
       const rows=kids(tbl,'tr'),grid=[];
-      let html='<table><tbody>';
+      /* 열 너비 (1칸 = 20분의 1점, 15칸 = 1픽셀) */
+      const tg=kids(tbl,'tblGrid')[0];
+      const gw=tg?kids(tg,'gridCol').map(g=>Math.round((parseInt(g.getAttributeNS(W,'w'),10)||0)/15)):[];
+      /* 테두리: 표 자체 → 표 스타일 → 칸 순서로 찾는다. 바깥 테두리가 모두 없으면 '테두리 없음', 좌우만 없으면 '양옆 없음' */
+      const tpr=kids(tbl,'tblPr')[0];
+      let tbd=tpr&&kids(tpr,'tblBorders')[0];
+      if(!tbd){
+        const ts=tpr&&kids(tpr,'tblStyle')[0];let sid=ts?ts.getAttributeNS(W,'val'):'',g=0;
+        while(!tbd&&sid&&styEl[sid]&&g++<6){
+          const sp=kids(styEl[sid],'tblPr')[0];tbd=sp&&kids(sp,'tblBorders')[0];
+          const bo=kids(styEl[sid],'basedOn')[0];sid=bo?bo.getAttributeNS(W,'val'):'';
+        }
+      }
+      const side=nm=>{const e=tbd&&kids(tbd,nm)[0],v=e&&e.getAttributeNS(W,'val');return !!(v&&v!=='nil'&&v!=='none')};
+      let tv='';
+      if(tbd){
+        const L=side('left')||side('start'),R=side('right')||side('end'),T=side('top'),B=side('bottom');
+        if(!L&&!R&&!T&&!B)tv='n';else if(!L&&!R)tv='s';
+      }else{
+        const anyCell=Array.from(tbl.getElementsByTagNameNS(W,'tcBorders')).some(x=>Array.from(x.children).some(c=>{const v=c.getAttributeNS(W,'val');return v&&v!=='nil'&&v!=='none'}));
+        if(!anyCell)tv='n';
+      }
+      let html='<div data-tb="1"'+(tv?' data-tv="'+tv+'"':'')+'><table>'+(gw.length&&gw.every(x=>x>=20)?'<colgroup>'+gw.map(x=>'<col data-w="'+Math.min(3000,x)+'">').join('')+'</colgroup>':'')+'<tbody>';
       for(let ri=0;ri<rows.length;ri++){
-        html+='<tr>';
+        const trp=kids(rows[ri],'trPr')[0],th=trp&&kids(trp,'trHeight')[0],thv=th?Math.round((parseInt(th.getAttributeNS(W,'val'),10)||0)/15):0;
+        html+='<tr'+(thv>=16&&thv<=3000?' data-h="'+thv+'"':'')+'>';
         for(const tc of kids(rows[ri],'tc')){
           const pr=kids(tc,'tcPr')[0];
           const gs=pr&&kids(pr,'gridSpan')[0],cs=gs?(parseInt(gs.getAttributeNS(W,'val'),10)||1):1;
@@ -2588,12 +2700,17 @@ const FileIn={
           }
           cp=FileIn.trimEnd(cp);
           if(vm&&vm.getAttributeNS(W,'val')!=='restart'){html+='<td data-vm="1"></td>';continue}
-          let inner=FileIn.build(cp,null)||'<div><br></div>';
-          html+='<td'+(cs>1?' colspan="'+cs+'"':'')+'>'+inner+'</td>';
+          let inner=FileIn.build(cp,null,FileIn._bf)||'<div><br></div>';
+          const sh=pr&&kids(pr,'shd')[0],sf=sh&&sh.getAttributeNS(W,'fill');
+          const va=pr&&kids(pr,'vAlign')[0],vv=va&&va.getAttributeNS(W,'val');
+          const sty=[];
+          if(sf&&/^[0-9a-f]{6}$/i.test(sf)&&sf.toLowerCase()!=='ffffff')sty.push('background-color:#'+sf.toLowerCase());
+          if(vv==='center')sty.push('vertical-align:middle');else if(vv==='bottom')sty.push('vertical-align:bottom');
+          html+='<td'+(cs>1?' colspan="'+cs+'"':'')+(sty.length?' style="'+sty.join(';')+'"':'')+'>'+inner+'</td>';
         }
         html+='</tr>';
       }
-      html+='</tbody></table>';
+      html+='</tbody></table></div>';
       /* 세로로 합친 칸(vMerge): 위 칸의 rowspan을 늘리고 빈 칸은 지운다 */
       const box=document.createElement('div');box.innerHTML=html;
       const trs=Array.from(box.querySelectorAll('tr'));
@@ -2614,15 +2731,472 @@ const FileIn={
       }
     })(doc.getElementsByTagNameNS(W,'body')[0]||doc.documentElement);
     if(!seq.some(c=>c.localName==='p'))Array.from(doc.getElementsByTagNameNS(W,'p')).forEach(c=>seq.push(c));
+    /* 먼저 글을 읽어 본문 글꼴을 정하고, 그다음 표를 읽는다(표 칸 글자에 기본 글꼴을 또 붙이지 않게) */
+    const parts=[];
     for(const c of seq){
-      if(c.localName==='tbl'){try{paras.push({runs:[],mx:await doTbl(c)})}catch(e){}}
-      else await doP(c,paras);
+      if(c.localName==='tbl')parts.push(c);
+      else{const a=[];await doP(c,a);parts.push(a)}
     }
+    const flat=[];parts.forEach(x=>{if(Array.isArray(x))x.forEach(q=>flat.push(q))});
+    FileIn._bf=FileIn.domFont(flat);
+    for(let i=0;i<parts.length;i++){
+      if(!Array.isArray(parts[i])){let t=[];try{t=[{runs:[],mx:await doTbl(parts[i])}]}catch(e){}parts[i]=t}
+    }
+    parts.forEach(a=>a.forEach(q=>paras.push(q)));
     return paras;
   },
+  /* ===================== 한글 문서 (.hwpx / .hwp) ===================== */
+  /* 글꼴 이름 → 이 앱에 있는 글꼴 아이디 */
+  hwFontId(nm){
+    const nz=x=>String(x||'').toLowerCase().replace(/[^a-z0-9\u3131-\uD79D]/g,'');
+    const k=nz(nm);if(!k||k.length<2)return null;
+    const list=[];
+    try{BUILTIN.forEach(b=>{list.push([b.id,nz(b.name)]);list.push([b.id,nz(b.id)])});(S.settings.fonts||[]).forEach(f=>{if(f&&f.id&&f.name)list.push([f.id,nz(f.name)])})}catch(e){}
+    for(const f of list)if(f[1]===k)return f[0];
+    for(const f of list)if(f[1].length>=3&&(f[1].indexOf(k)>=0||k.indexOf(f[1])>=0))return f[0];
+    return null;
+  },
+  /* 한글 단위(1/7200 인치) → mm, 픽셀(96dpi) */
+  /* 한글이 압축한 덩어리는 끝에 8바이트가 더 붙어 있어 브라우저 압축 풀기가 실패할 수 있다 → 끝을 줄여 가며 시도 */
+  async hwInflate(b){
+    let err=null;
+    for(const cut of [0,8,4,2,1]){
+      if(b.length-cut<2)break;
+      try{return await FileIn.inflate(cut?b.subarray(0,b.length-cut):b)}catch(e){err=e}
+    }
+    throw err||new Error('inflate');
+  },
+  hwMm(v){return v/7200*25.4},
+  hwPx(v){return v/75},
+  hwColor(hex){
+    const m=/^#?([0-9a-f]{6})$/i.exec(String(hex||''));if(!m)return null;
+    const c=m[1].toLowerCase(),rr=parseInt(c.slice(0,2),16),gg=parseInt(c.slice(2,4),16),bb=parseInt(c.slice(4,6),16);
+    if(rr<0x30&&gg<0x30&&bb<0x30)return null;
+    return '#'+c;
+  },
+  hwPaper(w,h,l,r,t,b){
+    if(!(w>0&&h>0))return null;
+    const land=w>h,wmm=land?297:210,hmm=land?210:297;
+    const o={sh:1,shr:'a4',sho:land?'l':'p',shv:'page'};
+    if([l,r,t,b].every(x=>Number.isFinite(x)&&x>=0))o.mg={t:t/h*hmm,b:b/h*hmm,l:l/w*wmm,r:r/w*wmm};
+    return o;
+  },
+  /* 그림 파일 → 노트 속 사진 */
+  async hwImage(data,ext,wpx,nm){
+    try{
+      ext=String(ext||'').toLowerCase().replace(/^\./,'');if(ext==='jpeg')ext='jpg';
+      const type=({png:'image/png',jpg:'image/jpeg',gif:'image/gif',webp:'image/webp',bmp:'image/bmp'})[ext];
+      if(!type||!data||!data.length)return null;
+      const m=await mxStore(new File([data],(nm||'사진')+'.'+ext,{type}),'i');
+      return m?mxSpanHtml(m,wpx>0?wpx:0):null;
+    }catch(e){return null}
+  },
+  /* ---------- hwpx (zip + xml) ---------- */
+  async parseHwpx(zip){
+    const dec=new TextDecoder();
+    const xml=async nm=>{const b=await zip.get(nm);if(!b)return null;const d=new DOMParser().parseFromString(dec.decode(b),'application/xml');return d.getElementsByTagName('parsererror').length?null:d};
+    const kids=(el,nm)=>Array.from(el.children).filter(c=>c.localName===nm);
+    const first=(el,nm)=>{for(const c of el.getElementsByTagName('*'))if(c.localName===nm)return c;return null};
+    const all=(el,nm)=>Array.from(el.getElementsByTagName('*')).filter(c=>c.localName===nm);
+    const hd=await xml('Contents/header.xml');
+    const fonts={},charPr={},paraPr={},bfill={};
+    if(hd){
+      all(hd,'fontface').forEach(ff=>{if(String(ff.getAttribute('lang')).toUpperCase()==='HANGUL'){kids(ff,'font').forEach(f=>{fonts[f.getAttribute('id')]=f.getAttribute('face')})}});
+      all(hd,'charPr').forEach(c=>{
+        const o={sz:(parseInt(c.getAttribute('height'),10)||0)/100};
+        o.b=!!kids(c,'bold')[0];o.i=!!kids(c,'italic')[0];
+        const u=kids(c,'underline')[0];o.u=!!(u&&u.getAttribute('type')&&u.getAttribute('type')!=='NONE');
+        const so=kids(c,'strikeout')[0];o.s=!!(so&&so.getAttribute('shape')&&so.getAttribute('shape')!=='NONE');
+        o.cv=c.getAttribute('textColor');
+        const sc=c.getAttribute('shadeColor');if(sc&&sc!=='none'&&/^#[0-9a-f]{6}$/i.test(sc)&&sc.toLowerCase()!=='#ffffff')o.bg=sc.toLowerCase();
+        const fr=kids(c,'fontRef')[0];if(fr){const fn=fonts[fr.getAttribute('hangul')];if(fn)o.fn=fn}
+        charPr[c.getAttribute('id')]=o;
+      });
+      all(hd,'paraPr').forEach(pp=>{
+        const o={};
+        const al=kids(pp,'align')[0],av=al&&al.getAttribute('horizontal');
+        o.al=av==='CENTER'?'center':av==='RIGHT'?'right':null;
+        const hg=kids(pp,'heading')[0],ht=hg&&hg.getAttribute('type');
+        o.l=ht==='BULLET'?'b':ht==='NUMBER'?'n':null;
+        const lf=first(pp,'left'),lv=lf?parseInt(lf.getAttribute('value'),10):0;
+        if(lv>0)o.ind=Math.min(8,Math.max(0,Math.round(lv/2000)));
+        paraPr[pp.getAttribute('id')]=o;
+      });
+      all(hd,'borderFill').forEach(bf=>{
+        const o={};
+        const has=nm=>{const e=kids(bf,nm)[0],t=e&&e.getAttribute('type');return !!(t&&t!=='NONE')};
+        o.line=has('leftBorder')||has('rightBorder')||has('topBorder')||has('bottomBorder');
+        o.side=has('leftBorder')||has('rightBorder');
+        const wb=first(bf,'winBrush'),fc=wb&&wb.getAttribute('faceColor');
+        if(fc&&fc!=='none'&&/^#[0-9a-f]{6}$/i.test(fc)&&fc.toLowerCase()!=='#ffffff')o.bg=fc.toLowerCase();
+        bfill[bf.getAttribute('id')]=o;
+      });
+    }
+    /* 그림 파일 이름 찾기 */
+    const binName=id=>{const f=zip.names.find(n=>{const b=n.replace(/^.*\//,'');return b===id||b.replace(/\.[^.]+$/,'')===id});return f||null};
+    const out=[];let paper=null;
+    const runsOf=(t,cp)=>{
+      const a={b:!!cp.b,i:!!cp.i,u:!!cp.u,s:!!cp.s,c:null,sz:cp.sz>=4&&cp.sz<=200?cp.sz:null,t};
+      const c=this.hwColor(cp.cv);if(c)a.c=c;
+      if(cp.bg)a.bg=cp.bg;
+      if(cp.fn){const f=this.hwFontId(cp.fn);if(f)a.f=f}
+      return a;
+    };
+    const doP=async(p,dest)=>{
+      const pp=paraPr[p.getAttribute('paraPrIDRef')]||{};
+      let cur={runs:[]};const lines=[cur];
+      const flushAttr=q=>{if(pp.al)q.al=pp.al;if(pp.ind)q.ind=pp.ind};
+      for(const run of kids(p,'run')){
+        const cp=charPr[run.getAttribute('charPrIDRef')]||{};
+        for(const ch of Array.from(run.children)){
+          const nm=ch.localName;
+          if(nm==='t'){
+            let txt='';
+            const flush=()=>{if(txt){cur.runs.push(runsOf(txt,cp));txt=''}};
+            for(const n of Array.from(ch.childNodes)){
+              if(n.nodeType===3)txt+=n.nodeValue;
+              else if(n.nodeType===1){
+                const ln=n.localName;
+                if(ln==='tab')txt+='\t';
+                else if(ln==='lineBreak'){flush();cur={runs:[]};lines.push(cur)}
+                else if(ln==='nbSpace'||ln==='fwSpace')txt+=' ';
+                else if(ln==='hyphen')txt+='-';
+              }
+            }
+            flush();
+          }else if(nm==='secPr'){
+            try{
+              const pg=first(ch,'pagePr'),mg=pg&&first(pg,'margin');
+              if(pg&&!paper){
+                const g=(el,k)=>parseInt(el.getAttribute(k),10);
+                paper=this.hwPaper(g(pg,'width'),g(pg,'height'),mg?g(mg,'left'):NaN,mg?g(mg,'right'):NaN,mg?g(mg,'top'):NaN,mg?g(mg,'bottom'):NaN);
+              }
+            }catch(e){}
+          }else if(nm==='tbl'){
+            const th=await this.hwxTable(ch,doP,bfill);
+            if(th){if(!cur.runs.length&&lines[lines.length-1]===cur&&lines.length===1)lines.pop();lines.push({runs:[],mx:th});cur={runs:[]};lines.push(cur)}
+          }else if(nm==='pic'){
+            const im=first(ch,'img'),rid=im&&(im.getAttribute('binaryItemIDRef')||'');
+            const fn=rid&&binName(rid);
+            if(fn){
+              const data=await zip.get(fn);
+              const cs=first(ch,'curSz')||first(ch,'sz'),w=cs?parseInt(cs.getAttribute('width'),10):0;
+              const mx=await this.hwImage(data,(/\.([A-Za-z0-9]+)$/.exec(fn)||[])[1],w>0?this.hwPx(w):0,'사진');
+              if(mx){if(!cur.runs.length&&lines[lines.length-1]===cur&&lines.length===1)lines.pop();lines.push({runs:[],mx});cur={runs:[]};lines.push(cur)}
+            }
+          }
+        }
+      }
+      lines.forEach((q,qi)=>{
+        if(q.mx){dest.push(q);return}
+        flushAttr(q);if(pp.l&&qi===0&&q.runs.length){q.l=pp.l;if(pp.ind)q.ind=pp.ind}
+        dest.push(q);
+      });
+    };
+    const secs=zip.names.filter(n=>/^Contents\/section\d+\.xml$/.test(n)).sort((a,b)=>parseInt(a.replace(/\D/g,''),10)-parseInt(b.replace(/\D/g,''),10));
+    if(!secs.length)throw new Error('hwpx');
+    for(const sn of secs){
+      const sd=await xml(sn);if(!sd)continue;
+      for(const p of kids(sd.documentElement,'p'))await doP(p,out);
+    }
+    return{paras:out,paper};
+  },
+  async hwxTable(tbl,doP,bfill){
+    const kids=(el,nm)=>Array.from(el.children).filter(c=>c.localName===nm);
+    const first=(el,nm)=>{for(const c of el.getElementsByTagName('*'))if(c.localName===nm)return c;return null};
+    const rows=kids(tbl,'tr');if(!rows.length)return '';
+    const bf=bfill[tbl.getAttribute('borderFillIDRef')]||null;
+    const tv=bf?(!bf.line?'n':!bf.side?'s':''):'';
+    /* 열 너비: 한 칸짜리 칸들에서 */
+    const widths={};let ncol=0;
+    rows.forEach(tr=>kids(tr,'tc').forEach(tc=>{
+      const ad=kids(tc,'cellAddr')[0],sp=kids(tc,'cellSpan')[0],sz=kids(tc,'cellSz')[0];
+      const c=ad?parseInt(ad.getAttribute('colAddr'),10):0,cs=sp?(parseInt(sp.getAttribute('colSpan'),10)||1):1;
+      ncol=Math.max(ncol,c+cs);
+      if(cs===1&&sz&&!widths[c])widths[c]=Math.round(this.hwPx(parseInt(sz.getAttribute('width'),10)||0));
+    }));
+    let cols='';
+    if(ncol>0&&Array.from({length:ncol},(_,i)=>widths[i]).every(x=>x>=20))cols='<colgroup>'+Array.from({length:ncol},(_,i)=>'<col data-w="'+Math.min(3000,widths[i])+'">').join('')+'</colgroup>';
+    let html='<div data-tb="1"'+(tv?' data-tv="'+tv+'"':'')+'><table>'+cols+'<tbody>';
+    for(const tr of rows){
+      html+='<tr>';
+      for(const tc of kids(tr,'tc')){
+        const sp=kids(tc,'cellSpan')[0],cs=sp?(parseInt(sp.getAttribute('colSpan'),10)||1):1,rs=sp?(parseInt(sp.getAttribute('rowSpan'),10)||1):1;
+        const sl=kids(tc,'subList')[0];let cp=[];
+        if(sl)for(const p of kids(sl,'p'))await doP(p,cp);
+        cp=FileIn.trimEnd(cp);
+        const inner=FileIn.build(cp,null,FileIn._bf)||'<div><br></div>';
+        const cb=bfill[tc.getAttribute('borderFillIDRef')];
+        const sty=[];if(cb&&cb.bg)sty.push('background-color:'+cb.bg);
+        const vl=sl&&sl.getAttribute('vertAlign');if(vl==='CENTER')sty.push('vertical-align:middle');else if(vl==='BOTTOM')sty.push('vertical-align:bottom');
+        html+='<td'+(cs>1?' colspan="'+Math.min(50,cs)+'"':'')+(rs>1?' rowspan="'+Math.min(200,rs)+'"':'')+(sty.length?' style="'+sty.join(';')+'"':'')+'>'+inner+'</td>';
+      }
+      html+='</tr>';
+    }
+    return html+'</tbody></table></div>';
+  },
+  /* ---------- hwp (복합 파일 + 기록) ---------- */
+  cfbOpen(u){
+    const dv=new DataView(u.buffer,u.byteOffset,u.byteLength);
+    if(u.length<512||dv.getUint32(0,true)!==0xE011CFD0)throw new Error('cfb');
+    const ss=1<<dv.getUint16(30,true),ms=1<<dv.getUint16(32,true);
+    const cutoff=dv.getUint32(56,true);
+    const secOff=s=>(s+1)*ss;
+    const rdSec=s=>{const o=secOff(s);if(o<0||o+ss>u.length+0&&o>=u.length)return null;return u.subarray(o,Math.min(u.length,o+ss))};
+    /* FAT */
+    const fatIds=[];
+    for(let i=0;i<109;i++){const v=dv.getUint32(76+i*4,true);if(v<0xFFFFFFFC)fatIds.push(v)}
+    let dif=dv.getUint32(68,true),dn=dv.getUint32(72,true);
+    while(dif<0xFFFFFFFC&&dn-->0){
+      const o=secOff(dif);if(o+ss>u.length)break;
+      for(let i=0;i<ss/4-1;i++){const v=dv.getUint32(o+i*4,true);if(v<0xFFFFFFFC)fatIds.push(v)}
+      dif=dv.getUint32(o+ss-4,true);
+    }
+    const fat=[];
+    fatIds.forEach(s=>{const o=secOff(s);if(o+ss>u.length)return;for(let i=0;i<ss/4;i++)fat.push(dv.getUint32(o+i*4,true))});
+    const chain=(start,tab)=>{const a=[];let s=start,g=0;while(s<0xFFFFFFFA&&g++<1e6&&s<tab.length){a.push(s);s=tab[s]}return a};
+    const readBig=(start,size)=>{
+      const ch=chain(start,fat),buf=new Uint8Array(ch.length*ss);
+      ch.forEach((s,i)=>{const o=secOff(s);buf.set(u.subarray(o,Math.min(u.length,o+ss)),i*ss)});
+      return size!=null?buf.subarray(0,size):buf;
+    };
+    /* 디렉터리 */
+    const dir=readBig(dv.getUint32(48,true),null),ddv=new DataView(dir.buffer,dir.byteOffset,dir.byteLength);
+    const ents=[];
+    for(let i=0;i*128+128<=dir.length;i++){
+      const o=i*128,nl=ddv.getUint16(o+64,true),type=dir[o+66];
+      let nm='';for(let k=0;k<Math.max(0,nl/2-1);k++)nm+=String.fromCharCode(ddv.getUint16(o+k*2,true));
+      ents.push({nm,type,l:ddv.getUint32(o+68,true),r:ddv.getUint32(o+72,true),c:ddv.getUint32(o+76,true),start:ddv.getUint32(o+116,true),size:ddv.getUint32(o+120,true)});
+    }
+    const root=ents[0];
+    const paths={};
+    const walk=(id,prefix,seen)=>{
+      if(id>=0xFFFFFFFA||id>=ents.length||seen.has(id))return;
+      seen.add(id);
+      const e=ents[id];
+      walk(e.l,prefix,seen);walk(e.r,prefix,seen);
+      const p=prefix+e.nm;
+      if(e.type===2)paths[p]=e;
+      if(e.type===1)walk(e.c,p+'/',seen);
+    };
+    walk(root.c,'',new Set());
+    /* 작은 파일 모음 */
+    let mini=null,miniFat=null;
+    const getMini=()=>{
+      if(mini)return;
+      mini=readBig(root.start,root.size);
+      const mf=readBig(dv.getUint32(60,true),null),mdv=new DataView(mf.buffer,mf.byteOffset,mf.byteLength);
+      miniFat=[];for(let i=0;i+4<=mf.length;i+=4)miniFat.push(mdv.getUint32(i,true));
+    };
+    return{
+      names:Object.keys(paths),
+      get(name){
+        const e=paths[name];if(!e)return null;
+        if(e.size<cutoff){
+          getMini();
+          const ch=chain(e.start,miniFat),buf=new Uint8Array(ch.length*ms);
+          ch.forEach((s,i)=>{buf.set(mini.subarray(s*ms,s*ms+ms),i*ms)});
+          return buf.subarray(0,e.size);
+        }
+        return readBig(e.start,e.size);
+      }
+    };
+  },
+  hwRecs(u){
+    const dv=new DataView(u.buffer,u.byteOffset,u.byteLength),list=[];
+    let p=0;
+    while(p+4<=u.length){
+      const h=dv.getUint32(p,true);p+=4;
+      const tag=h&0x3FF,level=(h>>>10)&0x3FF;let size=h>>>20;
+      if(size===0xFFF){if(p+4>u.length)break;size=dv.getUint32(p,true);p+=4}
+      if(p+size>u.length)size=Math.max(0,u.length-p);
+      list.push({tag,level,d:u.subarray(p,p+size)});
+      p+=size;
+    }
+    return list;
+  },
+  hwTree(list){
+    const root={kids:[],level:-1},st=[root];
+    for(const r of list){
+      r.kids=[];
+      while(st.length>1&&st[st.length-1].level>=r.level)st.pop();
+      st[st.length-1].kids.push(r);
+      st.push(r);
+    }
+    return root;
+  },
+  async parseHwp(u){
+    const cf=this.cfbOpen(u);
+    const fh=cf.get('FileHeader');
+    if(!fh||fh.length<40)throw new Error('hwp');
+    const flags=new DataView(fh.buffer,fh.byteOffset,fh.byteLength).getUint32(36,true);
+    if(flags&2||flags&4)throw new Error('hwpenc');
+    const packed=!!(flags&1);
+    const rd=async nm=>{const b=cf.get(nm);if(!b)return null;return packed?await this.hwInflate(b):b};
+    const di=await rd('DocInfo');
+    if(!di)throw new Error('hwp');
+    /* 문서 정보: 글자 모양·문단 모양·그림 목록 */
+    const faces=[],chars=[],paras=[],bins=[];
+    let cnt=null;
+    for(const r of this.hwRecs(di)){
+      const d=r.d,dv=new DataView(d.buffer,d.byteOffset,d.byteLength);
+      if(r.tag===0x11&&d.length>=4*9){cnt=[];for(let i=0;i<Math.min(15,Math.floor(d.length/4));i++)cnt.push(dv.getInt32(i*4,true))}
+      else if(r.tag===0x12&&d.length>=2){
+        const at=dv.getUint16(0,true),ty=at&15;let id=0,ext='';
+        if(ty===1||ty===2){id=d.length>=4?dv.getUint16(2,true):0;if(ty===1&&d.length>=6){const el=dv.getUint16(4,true);for(let k=0;k<el&&6+k*2+2<=d.length;k++)ext+=String.fromCharCode(dv.getUint16(6+k*2,true))}}
+        bins.push({ty,id,ext,at});
+      }
+      else if(r.tag===0x13&&d.length>=3){
+        const nl=dv.getUint16(1,true);let nm='';for(let k=0;k<nl&&3+k*2+2<=d.length;k++)nm+=String.fromCharCode(dv.getUint16(3+k*2,true));
+        faces.push(nm);
+      }
+      else if(r.tag===0x15&&d.length>=56){
+        const o={fid:dv.getUint16(0,true),sz:dv.getInt32(42,true)/100};
+        const pr=dv.getUint32(46,true);
+        o.i=!!(pr&1);o.b=!!(pr&2);o.u=((pr>>>2)&3)!==0&&((pr>>>2)&3)!==2;o.s=((pr>>>18)&7)!==0;
+        const col=dv.getUint32(52,true);
+        o.cv=col===0?'#000000':'#'+[col&255,(col>>>8)&255,(col>>>16)&255].map(x=>x.toString(16).padStart(2,'0')).join('');
+        if(d.length>=64){const sh=dv.getUint32(60,true);if(sh!==0xFFFFFFFF&&sh!==0x00FFFFFF&&(sh&0xFF000000)===0){o.bg='#'+[sh&255,(sh>>>8)&255,(sh>>>16)&255].map(x=>x.toString(16).padStart(2,'0')).join('')}}
+        chars.push(o);
+      }
+      else if(r.tag===0x19&&d.length>=8){
+        const a=dv.getUint32(0,true),al=(a>>>2)&7,hd=(a>>>23)&3;
+        const lm=dv.getInt32(4,true);
+        paras.push({al:al===3?'center':al===2?'right':null,l:hd===3?'b':hd===2?'n':null,ind:lm>0?Math.min(8,Math.round(lm/2/2000)):0});
+      }
+    }
+    const faceOf=id=>{
+      /* 글자 모양의 한글 글꼴 번호 → 글꼴 이름 (한글 글꼴이 목록 맨 앞) */
+      return faces[id]||null;
+    };
+    const hwColor=h=>this.hwColor(h);
+    const secs=cf.names.filter(n=>/^BodyText\/Section\d+$/.test(n)).sort((a,b)=>parseInt(a.replace(/\D/g,''),10)-parseInt(b.replace(/\D/g,''),10));
+    if(!secs.length)throw new Error('hwp');
+    const out=[];let paper=null;
+    const ctrlName=d=>d.length>=4?String.fromCharCode(d[3],d[2],d[1],d[0]):'';
+    const u16=(d,o)=>o+2<=d.length?(d[o]|(d[o+1]<<8)):0;
+    const u32=(d,o)=>o+4<=d.length?((d[o]|(d[o+1]<<8)|(d[o+2]<<16)|(d[o+3]<<24))>>>0):0;
+    const findTag=(node,tag)=>{for(const k of node.kids){if(k.tag===tag)return k;const r=findTag(k,tag);if(r)return r}return null};
+    const self=this;
+    const doPara=async(node,dest)=>{
+      const hd=node.d,ps=paras[u16(hd,8)]||{};
+      const txt=node.kids.find(k=>k.tag===0x43),cs=node.kids.find(k=>k.tag===0x44);
+      const ctrls=node.kids.filter(k=>k.tag===0x47);
+      const shp=[];
+      if(cs)for(let i=0;i+8<=cs.d.length;i+=8)shp.push([u32(cs.d,i),u32(cs.d,i+4)]);
+      let cur={runs:[]};const lines=[cur];
+      const shapeAt=pos=>{let id=shp.length?shp[0][1]:0;for(const s of shp){if(s[0]<=pos)id=s[1];else break}return chars[id]||{}};
+      const addText=(t,pos)=>{
+        if(!t)return;
+        const cp=shapeAt(pos);
+        const a={b:!!cp.b,i:!!cp.i,u:!!cp.u,s:!!cp.s,c:null,sz:cp.sz>=4&&cp.sz<=200?cp.sz:null,t};
+        const c=hwColor(cp.cv);if(c)a.c=c;
+        if(cp.bg)a.bg=cp.bg;
+        const fn=faceOf(cp.fid);if(fn){const f=self.hwFontId(fn);if(f)a.f=f}
+        const last=cur.runs[cur.runs.length-1];
+        if(last&&last.b===a.b&&last.i===a.i&&last.u===a.u&&last.s===a.s&&last.c===a.c&&last.sz===a.sz&&last.bg===a.bg&&last.f===a.f)last.t+=t;else cur.runs.push(a);
+      };
+      const push=q=>{lines.push(q)};
+      if(txt){
+        const d=txt.d;let i=0,pos=0,ci=0,buf='',bpos=0;
+        const flush=()=>{if(buf){addText(buf,bpos);buf=''}};
+        while(i+2<=d.length){
+          const c=u16(d,i);
+          if(c>=32){if(!buf)bpos=pos;buf+=String.fromCharCode(c);i+=2;pos+=1;continue}
+          const ext=[1,2,3,11,12,14,15,16,17,18,21,22,23].includes(c),inl=[4,5,6,7,8,9,19,20].includes(c);
+          if(c===10){flush();cur={runs:[]};push(cur);i+=2;pos+=1;continue}
+          if(c===13||c===0){i+=2;pos+=1;continue}
+          if(c===24){if(!buf)bpos=pos;buf+='-';i+=2;pos+=1;continue}
+          if(c===30||c===31){if(!buf)bpos=pos;buf+=' ';i+=2;pos+=1;continue}
+          if(ext||inl){
+            if(c===9){if(!buf)bpos=pos;buf+='\t'}
+            if(ext){
+              flush();
+              const cn=ctrls[ci++];
+              if(cn){
+                const nm=ctrlName(cn.d);
+                if(nm==='tbl '){
+                  const th=await self.hwpTable(cn,doPara);
+                  if(th){if(!cur.runs.length&&lines.length===1)lines.pop();push({runs:[],mx:th});cur={runs:[]};push(cur)}
+                }else if(nm==='gso '){
+                  const pic=findTag(cn,0x55);
+                  if(pic&&pic.d.length>=73){
+                    const bid=u16(pic.d,71),bn=bins[bid-1];
+                    if(bn&&bn.ty===1){
+                      let data=cf.get('BinData/BIN'+bn.id.toString(16).toUpperCase().padStart(4,'0')+'.'+bn.ext)||cf.get('BinData/BIN'+bn.id.toString(16).toUpperCase().padStart(4,'0')+'.'+bn.ext.toLowerCase());
+                      if(data){
+                        const cm=((bn.at>>>4)&3);
+                        try{if(cm===1||(cm===0&&packed))data=await self.hwInflate(data)}catch(e){}
+                        const w=u32(cn.d,16);
+                        const mx=await self.hwImage(data,bn.ext,w>0?self.hwPx(w):0,'사진');
+                        if(mx){if(!cur.runs.length&&lines.length===1)lines.pop();push({runs:[],mx});cur={runs:[]};push(cur)}
+                      }
+                    }
+                  }
+                }else if(nm==='secd'&&!paper){
+                  const pd=findTag(cn,0x49);
+                  if(pd&&pd.d.length>=24)paper=self.hwPaper(u32(pd.d,0),u32(pd.d,4),u32(pd.d,8),u32(pd.d,12),u32(pd.d,16),u32(pd.d,20));
+                }
+              }
+            }
+            i+=16;pos+=8;continue;
+          }
+          i+=2;pos+=1;
+        }
+        flush();
+      }
+      lines.forEach((q,qi)=>{
+        if(q.mx){dest.push(q);return}
+        if(ps.al)q.al=ps.al;if(ps.ind)q.ind=ps.ind;
+        if(ps.l&&qi===0&&q.runs.length)q.l=ps.l;
+        dest.push(q);
+      });
+    };
+    for(const sn of secs){
+      const d=await rd(sn);if(!d)continue;
+      const tr=this.hwTree(this.hwRecs(d));
+      for(const n of tr.kids)if(n.tag===0x42)await doPara(n,out);
+    }
+    this._hwDoPara=null;
+    return{paras:out,paper};
+  },
+  async hwpTable(ctrl,doPara){
+    const tb=ctrl.kids.find(k=>k.tag===0x4D);
+    const rc=tb?(tb.d[4]|(tb.d[5]<<8)):0,cc=tb?(tb.d[6]|(tb.d[7]<<8)):0;
+    const cells=[];let curCell=null;
+    for(const k of ctrl.kids){
+      if(k.tag===0x48){
+        const d=k.d,g=o=>o+2<=d.length?(d[o]|(d[o+1]<<8)):0;
+        curCell={col:g(8),row:g(10),cs:g(12)||1,rs:g(14)||1,w:(d.length>=24?((d[16]|(d[17]<<8)|(d[18]<<16)|(d[19]<<24))>>>0):0),ps:[]};
+        cells.push(curCell);
+      }else if(k.tag===0x42&&curCell){
+        await doPara(k,curCell.ps);
+      }
+    }
+    if(!cells.length)return '';
+    const rows=Math.max(rc,...cells.map(c=>c.row+c.rs)),cols=Math.max(cc,...cells.map(c=>c.col+c.cs));
+    if(rows>300||cols>60)return '';
+    const grid=Array.from({length:rows},()=>[]);
+    cells.forEach(c=>{if(c.row<rows)grid[c.row].push(c)});
+    const wd={};cells.forEach(c=>{if(c.cs===1&&c.w&&!wd[c.col])wd[c.col]=Math.round(this.hwPx(c.w))});
+    let colg='';
+    if(Array.from({length:cols},(_,i)=>wd[i]).every(x=>x>=20))colg='<colgroup>'+Array.from({length:cols},(_,i)=>'<col data-w="'+Math.min(3000,wd[i])+'">').join('')+'</colgroup>';
+    let html='<div data-tb="1"><table>'+colg+'<tbody>';
+    for(const r of grid){
+      html+='<tr>';
+      r.sort((a,b)=>a.col-b.col).forEach(c=>{
+        const inner=FileIn.build(FileIn.trimEnd(c.ps),null,FileIn._bf)||'<div><br></div>';
+        html+='<td'+(c.cs>1?' colspan="'+c.cs+'"':'')+(c.rs>1?' rowspan="'+c.rs+'"':'')+'>'+inner+'</td>';
+      });
+      html+='</tr>';
+    }
+    return html+'</tbody></table></div>';
+  },
   async parse(u,fname){
-    const zip=this.zipOpen(u);
-    const names=zip.names;
+    const isHwp=u.length>8&&u[0]===0xD0&&u[1]===0xCF&&u[2]===0x11&&u[3]===0xE0;
+    const zip=isHwp?null:this.zipOpen(u);
+    const names=zip?zip.names:[];
+    this._bf=null;this.docPaper=null;
     let title='',paras,source='',kind='',dates=null;
     if(names.includes('note.note')){
       kind='sdocx';
@@ -2649,12 +3223,22 @@ const FileIn={
         title=this.txt(f).trim();all=all.slice(1);
       }else title=fname;
       paras=this.trimEnd(all);
+    }else if(isHwp){
+      kind='hwp';
+      const r=await this.parseHwp(u);
+      paras=this.trimEnd(r.paras);title=fname;this.docPaper=r.paper||null;
+    }else if(names.includes('Contents/section0.xml')){
+      kind='hwpx';
+      const r=await this.parseHwpx(zip);
+      paras=this.trimEnd(r.paras);title=fname;this.docPaper=r.paper||null;
     }else throw new Error('kind');
     const base=this.domSize(paras);
-    const html=this.build(paras,base);
+    const bf=(kind==='docx'||kind==='hwp'||kind==='hwpx')?this.domFont(paras):null;
+    const html=this.build(paras,base,bf);
     let fontSize=null;
     if(base){const px=Math.round(base*4/3*1000)/1000;if(px>=8&&px<=96&&Math.abs(px-Prefs.size)>0.01)fontSize=px}
-    return{kind,dates,title:title.slice(0,100),html,source,fontSize,chars:paras.reduce((a,p)=>a+this.txt(p).length,0)};
+    const paper=(kind==='docx'||kind==='hwp'||kind==='hwpx')&&this.docPaper?this.docPaper:null;
+    return{kind,dates,title:title.slice(0,100),html,source,fontSize,fontId:bf||null,paper,chars:paras.reduce((a,p)=>a+this.txt(p).length,0)};
   }
 };
 async function importNoteFiles(files){
@@ -2671,6 +3255,8 @@ async function importNoteFiles(files){
       const n=newNote();
       n.title=r.title;n.html=r.html;n.source=r.source;
       if(r.fontSize)n.fontSize=r.fontSize;
+      if(r.fontId&&knownFont(r.fontId))n.fontId=r.fontId;
+      if(r.paper)n.paper=normPaper(r.paper);
       n.createdAt=n.updatedAt=base+ok;
       if(r.dates&&r.dates.created){n.createdAt=r.dates.created;n.updatedAt=r.dates.modified||r.dates.created}
       writeNote(n);ok++;
@@ -2685,7 +3271,7 @@ function pickNoteFiles(done){
     const files=Array.from(inp.files||[]);if(!files.length)return;
     toast('가져오는 중… '+files.length+'개');
     const r=await importNoteFiles(files);
-    toast(r.ok?(r.ok+'개를 가져왔어요'+(r.bad?' · 읽지 못한 파일 '+r.bad+'개':'')):'읽을 수 있는 노트 파일이 없어요 (.sdocx, .docx, .pdf)');
+    toast(r.ok?(r.ok+'개를 가져왔어요'+(r.bad?' · 읽지 못한 파일 '+r.bad+'개':'')):'읽을 수 있는 노트 파일이 없어요 (.sdocx, .docx, .hwpx, .hwp, .pdf)');
     if(done)done(r);
   });
   inp.click();
@@ -7673,10 +8259,16 @@ function pagedGeom(p){
   const R=R0;
   /* 종이 가장자리에서 글자까지 상하좌우 여백: 종이 크기에 비례 */
   m=Math.max(24,Math.round(Math.min(Wc,Hc)*.07));
+  /* 문서에서 가져온 여백(mm): A4 기준 종이 크기에 비례 */
+  let mxm=m,mym=m;
+  if(p.mg&&p.shr==='a4'){
+    const lnd=p.sho==='l',pwm=lnd?297:210,phm=lnd?210:297;
+    mxm=Math.min(Wc*.3,Math.max(6,(p.mg.l+p.mg.r)/2*Wc/pwm));mym=Math.min(Hc*.3,Math.max(6,(p.mg.t+p.mg.b)/2*Hc/phm));
+  }
   const row=page;                     /* 페이지는 좌우로 한 장씩, 스크롤은 위아래로 이어 붙임 */
   /* 원고지는 종이 테두리에 여백을 두고, 그 안쪽에 칸을 앉힌다 */
   const mm=Math.max(m,Math.round(Math.min(Wc,Hc)*.085));
-  return{F,z,zv,vw,vh,land,page,R,e,m,mm,Wc,Hc,row,colW:Math.max(60,Math.floor((Wc-2*m)/z)),colWm:Math.max(60,Math.floor((Wc-2*mm)/z)),rowLm:Math.max(60,Math.floor((Hc-2*mm)/z))};
+  return{F,z,zv,vw,vh,land,page,R,e,m,mxm,mym,mm,Wc,Hc,row,colW:Math.max(60,Math.floor((Wc-2*m)/z)),colWm:Math.max(60,Math.floor((Wc-2*mm)/z)),rowLm:Math.max(60,Math.floor((Hc-2*mm)/z))};
 }
 function pagedApply(p,id,sz,gap){
   if(!pagedWanted(p)){pagedOff();return}
@@ -7691,7 +8283,7 @@ function pagedLayout(){
   const modern=pagedModern(),V=VDIR!=='h',rl=VDIR==='rl';
   if(!modern&&(!g.row||V)){pagedOff();return}   /* 옛 브라우저는 가로쓰기에서 옆으로 나란히 놓는 방식만 된다 */
   zoomEff(g.F);
-  const {z,zv,vw,vh,e,m,page,row}=g;
+  const {z,zv,vw,vh,e,m,mxm,mym,page,row}=g;
   let{Wc,Hc}=g;
   const man=p.tpl==='manu'&&MANU.on;
   const csd=getComputedStyle(ed);
@@ -7711,7 +8303,7 @@ function pagedLayout(){
     }
     mx=Math.floor((Wc/z-pw)/2);my=Math.floor((Hc/z-ph)/2);   /* 선이 흐려지지 않게 정수 위치에 */
   }else{
-    pw=Math.max(60,Math.floor((Wc-2*m)/z));ph=(Hc-2*m)/z;
+    pw=Math.max(60,Math.floor((Wc-2*mxm)/z));ph=(Hc-2*mym)/z;
     if(V){pw=Math.max(P,Math.floor(pw/P)*P);ph=Math.max(60,Math.floor(ph))}
     else ph=Math.max(P,Math.floor(ph/P)*P);
     mx=(Wc/z-pw)/2;my=(Hc/z-ph)/2;     /* 종이 비율은 그대로, 글 영역은 가운데에 */
@@ -9463,6 +10055,49 @@ function applyBg(hex){
     persistSoon();
   }else{cmd('hiliteColor',hex);hlRestyle()}
 }
+/* 형광펜·형광펜 밑줄: 글꼴이 위아래로 넓어도 '글자 가운데'를 기준으로 고정 크기로 그린다 */
+(function(){
+  const cv=document.createElement('canvas').getContext('2d');let cache=new Map();
+  function met(cs){
+    const key=cs.fontStyle+'|'+cs.fontWeight+'|'+cs.fontFamily;
+    if(cache.has(key))return cache.get(key);
+    let r=null;
+    try{
+      cv.font='10px serif';cv.font=cs.fontStyle+' '+cs.fontWeight+' 100px '+cs.fontFamily;
+      if(cv.font.indexOf('100px')>=0){
+        const m=cv.measureText('가한H');
+        if(m.fontBoundingBoxAscent!=null&&m.actualBoundingBoxAscent!=null){
+          const fa=m.fontBoundingBoxAscent/100,fd=m.fontBoundingBoxDescent/100,aa=m.actualBoundingBoxAscent/100,ad=m.actualBoundingBoxDescent/100;
+          r={cy:fa-(aa-ad)/2,ch:fa+fd};
+        }
+      }
+    }catch(e){}
+    cache.set(key,r);return r;
+  }
+  const f=v=>(Math.round(v*1000)/1000)+'em';
+  const KS=['--hmt','--hmh','--hpt','--hpb','--ub'];
+  function fit(){
+    ed.querySelectorAll('span[data-hl="m"],span[data-hl="u"]').forEach(el=>{
+      const m=met(getComputedStyle(el)),s=el.style;
+      if(!m){KS.forEach(k=>s.removeProperty(k));return}
+      if(el.getAttribute('data-hl')==='m'){
+        const hh=.55;
+        s.setProperty('--hmh',f(hh*2));s.setProperty('--hmt',f(Math.max(m.cy-hh,0)));
+        s.setProperty('--hpt',f(Math.max(hh-m.cy,0)));s.setProperty('--hpb',f(Math.max(m.cy+hh-m.ch,0)));
+      }else{
+        const c=m.cy+.3,hh=.15;
+        s.setProperty('--ub',f(Math.max(m.ch-c-hh,0)));s.setProperty('--hpb',f(Math.max(c+hh-m.ch,0)));
+      }
+    });
+  }
+  let raf=0;const soon=()=>{if(raf)return;raf=requestAnimationFrame(()=>{raf=0;try{fit()}catch(e){}})};
+  new MutationObserver(soon).observe(ed,{childList:true,subtree:true});
+  new MutationObserver(soon).observe(ed,{attributes:true,attributeFilter:['style','class']});
+  new MutationObserver(soon).observe(ed,{attributes:true,subtree:true,attributeFilter:['data-hl']});
+  try{document.fonts.addEventListener('loadingdone',()=>{cache=new Map();soon()})}catch(e){}
+  window.hlFit=()=>{cache=new Map();fit()};
+  soon();
+})();
 /* 선택한 글자의 배경색 칠을 현재 스타일(기본·끝이 둥근 모양·형광펜)로 맞춘다 */
 function hlRestyle(){
   const st=/^[rmu]$/.test(Prefs.hlStyle||'')?Prefs.hlStyle:'';
@@ -12796,7 +13431,7 @@ function showFileSheet(){
     b.append(eg);
     b.append(mk('h3','sec-t fh','불러오기'));
     const ig=mk('div','fgrp fbox');
-    ig.append(frow('노트 불러오기','.sdocx, .docx, .pdf',()=>{pickNoteFiles(r=>{if(r.ok)st.textContent=r.ok+'개를 새 글로 만들었어요. 목록에서 볼 수 있어요.'})}));
+    ig.append(frow('노트 불러오기','.sdocx, .docx, .hwpx, .hwp, .pdf',()=>{pickNoteFiles(r=>{if(r.ok)st.textContent=r.ok+'개를 새 글로 만들었어요. 목록에서 볼 수 있어요.'})}));
     b.append(ig);
     b.append(st);
     b.append(mk('p','hint','삼성 노트 파일은 글자와 굵게·기울임·밑줄·취소선·색·크기만 담겨요. 글꼴과 용지, 배경은 담기지 않아요. 한 글이 3만 자까지는 삼성 노트에서 열리는 걸 확인했어요.'));
@@ -15102,7 +15737,7 @@ function showSettingsSheet(){
         pn.append(ph);
         try{FS.getUri({path:LocalBak.DIR,directory:'DOCUMENTS'}).then(r=>{const u=r&&r.uri;if(u){try{dp=decodeURIComponent(String(u).replace(/^file:\/\//,''))}catch(e){dp=String(u).replace(/^file:\/\//,'')}ph.textContent='노트 데이터 위치는 '+dp+'예요'}}).catch(()=>{})}catch(e){}
       }
-      pn.append(mkImp('노트 파일 가져오기','.sdocx, .docx, .pdf',()=>{pickNoteFiles()}));
+      pn.append(mkImp('노트 파일 가져오기','.sdocx, .docx, .hwpx, .hwp, .pdf',()=>{pickNoteFiles()}));
       pn.append(mk('p','hint','그림·손글씨는 가져올 수 없어요'));
       colB.append(pn);
     }
@@ -17584,7 +18219,6 @@ document.addEventListener('selectionchange',()=>{try{const s=getSelection(),on=!
         while(queue.length){
           const batch=queue.splice(0,queue.length),fs=[];let skip=0;
           for(const x of batch){
-            if(/\.hwpx?$/i.test(x.name||'')){skip++;continue}
             try{
               const res=await fetch(C.convertFileSrc('file://'+x.path));
               const b=await res.blob();
@@ -17594,7 +18228,7 @@ document.addEventListener('selectionchange',()=>{try{const s=getSelection(),on=!
           if(fs.length){
             toast('가져오는 중… '+fs.length+'개');
             const rr=await importNoteFiles(fs);
-            toast(rr.ok?(rr.ok+'개를 가져왔어요'+(rr.bad?' · 읽지 못한 파일 '+rr.bad+'개':'')):'읽을 수 있는 노트 파일이 없어요 (.sdocx, .docx, .pdf)');
+            toast(rr.ok?(rr.ok+'개를 가져왔어요'+(rr.bad?' · 읽지 못한 파일 '+rr.bad+'개':'')):'읽을 수 있는 노트 파일이 없어요 (.sdocx, .docx, .hwpx, .hwp, .pdf)');
           }else if(skip)toast('hwp 파일은 아직 읽지 못해요');
         }
       }finally{busy=false;try{O.clean()}catch(e){}}
