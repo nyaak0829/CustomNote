@@ -16055,7 +16055,7 @@ function pdfTxBuild(pg,t){
   const bt=document.createElement('div');bt.className='pdfbt';bt.contentEditable='true';bt.spellcheck=false;
   bt.innerHTML=pdfTxClean(t.html||'');
   b.append(bt);
-  [['pdfbg','✥ 이동'],['pdfbx','×'],['pdfbr','']].forEach(x=>{const s=document.createElement('span');s.className=x[0];s.contentEditable='false';s.textContent=x[1];b.append(s)});
+  [['pdfbg','✥'],['pdfbx','×'],['pdfbr','']].forEach(x=>{const s=document.createElement('span');s.className=x[0];s.contentEditable='false';s.textContent=x[1];b.append(s)});
   L.append(b);pdfTxPos(b);return b;
 }
 function pdfTxPos(b){
@@ -16156,9 +16156,13 @@ function pdfTxPtr(e){
   }
   if(e.type==='pointerdown'||e.type==='mousedown'||e.type==='touchstart'){
     if(e.cancelable)e.preventDefault();
-    if(e.type==='pointerdown'&&!h.classList.contains('pdfbx')&&b&&b._t&&!PDFTX.drag)pdfTxDrag(e,b,h.classList.contains('pdfbg')?'m':'r');
-  }else if(e.type==='click'&&h.classList.contains('pdfbx')&&b){
-    e.preventDefault();pdfTxRemove(b);
+    if(e.type==='pointerdown'){
+      if(h.classList.contains('pdfbx'))PDFTX.del=b;
+      else if(b&&b._t&&!PDFTX.drag)pdfTxDrag(e,b,h.classList.contains('pdfbg')?'m':'r');
+    }
+  }else if((e.type==='pointerup'||e.type==='click')&&h.classList.contains('pdfbx')&&b){
+    if(e.cancelable)e.preventDefault();
+    if(PDFTX.del===b||e.type==='click'){PDFTX.del=null;if(b.isConnected)pdfTxRemove(b)}
   }
 }
 /* ----- 내보내기: 폰트 ----- */
@@ -16467,19 +16471,20 @@ async function pdfImportNote(f){
 .pdfmb{position:absolute;right:8px;top:6px;z-index:3;width:32px;height:32px;border:0;border-radius:50%;background:rgba(0,0,0,.55);color:#fff;font-size:20px;line-height:32px;padding:0;text-align:center;cursor:pointer}
 .pdfms{position:absolute;left:0;right:0;top:40%;z-index:2;text-align:center;font:13px/1.5 system-ui,sans-serif;color:#666;padding:0 16px}
 .pdftb{position:absolute;right:46px;top:6px;z-index:3;width:32px;height:32px;border:0;border-radius:50%;background:rgba(0,0,0,.55);color:#fff;font:700 16px/32px system-ui,sans-serif;padding:0;text-align:center;cursor:pointer}
-.pdfp.pdfadd{box-shadow:0 0 0 2px #2f6fed}
-.pdfp.pdfadd .pdftb{background:#2f6fed}
-.pdfad{position:absolute;inset:0;z-index:5;cursor:crosshair;background:rgba(47,111,237,.06)}
+.pdfp.pdfadd{box-shadow:0 0 0 2px var(--accent,#2f6fed)}
+.pdfp.pdfadd .pdftb{background:var(--accent,#2f6fed);color:var(--on-accent,#fff)}
+.pdfad{position:absolute;inset:0;z-index:5;cursor:crosshair;background:color-mix(in srgb,var(--accent,#2f6fed) 8%,transparent)}
 .pdftx{position:absolute;left:50%;top:50%;transform-origin:50% 50%;transform:translate(-50%,-50%) rotate(var(--tr,0deg)) scale(var(--ts,1));pointer-events:none;z-index:2;line-height:normal}
 .pdftx:not(.rdy){visibility:hidden}
 .pdfb{position:absolute;pointer-events:auto}
 .pdfbt{display:block;min-height:1.45em;padding:2px 3px;box-sizing:border-box;font-size:16px;line-height:1.45;color:#222;text-align:left;white-space:pre-wrap;overflow-wrap:anywhere;outline:none;cursor:text;-webkit-user-select:text;user-select:text;-webkit-user-modify:read-write;-webkit-touch-callout:default}
-.pdfb.on{outline:calc(1.5px/var(--ts,1)) dashed #2f6fed;outline-offset:calc(1px/var(--ts,1))}
-.pdfbg,.pdfbx,.pdfbr{display:none;position:absolute;z-index:4;touch-action:none;-webkit-user-select:none;user-select:none;font:600 13px/1 system-ui,sans-serif;color:#fff;transform:scale(calc(1/var(--ts,1))) rotate(calc(-1*var(--tr,0deg)))}
+.pdfb.on{outline:calc(1.5px/var(--ts,1)) dashed var(--accent,#2f6fed);outline-offset:calc(1px/var(--ts,1))}
+.pdfbg,.pdfbx,.pdfbr{display:none;position:absolute;z-index:4;touch-action:none;-webkit-user-select:none;user-select:none;font:600 13px/1 system-ui,sans-serif;color:var(--on-accent,#fff);background:var(--accent,#2f6fed);transform:scale(calc(1/var(--ts,1))) rotate(calc(-1*var(--tr,0deg)))}
 .pdfb.on .pdfbg,.pdfb.on .pdfbx,.pdfb.on .pdfbr{display:block}
-.pdfbg{left:0;bottom:100%;transform-origin:0 100%;margin-bottom:calc(6px/var(--ts,1));background:#2f6fed;padding:7px 10px;border-radius:999px;white-space:nowrap}
-.pdfbx{right:0;bottom:100%;transform-origin:100% 100%;margin-bottom:calc(6px/var(--ts,1));width:28px;height:28px;border-radius:50%;background:#e5484d;text-align:center;line-height:28px;font-size:18px}
-.pdfbr{right:0;top:100%;transform-origin:100% 0;margin-top:calc(4px/var(--ts,1));width:26px;height:26px;border-radius:50%;background:#2f6fed;border:3px solid #fff;box-sizing:border-box;margin-right:calc(-6px/var(--ts,1))}
+.pdfbg,.pdfbx{width:30px;height:30px;border-radius:8px;text-align:center;line-height:30px;font-size:18px;box-shadow:0 1px 4px rgba(0,0,0,.25)}
+.pdfbg{left:0;bottom:100%;transform-origin:0 100%;margin-bottom:calc(6px/var(--ts,1))}
+.pdfbx{right:0;bottom:100%;transform-origin:100% 100%;margin-bottom:calc(6px/var(--ts,1));font-size:22px}
+.pdfbr{right:0;top:100%;transform-origin:100% 0;margin-top:calc(4px/var(--ts,1));width:26px;height:26px;border-radius:50%;border:3px solid #fff;box-sizing:border-box;margin-right:calc(-6px/var(--ts,1));box-shadow:0 1px 4px rgba(0,0,0,.25)}
 .pdfb.lo .pdfbg,.pdfb.lo .pdfbx{bottom:auto;top:100%;transform-origin:0 0;margin-bottom:0;margin-top:calc(34px/var(--ts,1))}
 .pdfb.lo .pdfbx{transform-origin:100% 0}
 .pdfb.lo .pdfbr{top:auto;bottom:100%;transform-origin:100% 100%;margin-top:0;margin-bottom:calc(4px/var(--ts,1))}
