@@ -931,6 +931,7 @@ span.tcy.up{text-combine-upright:none;text-orientation:upright}
 .mcov.v .mc.t{text-combine-upright:all}
 .mcov.v .mc[data-e]{text-orientation:upright}
 .mcov.v .mc[data-h],.mcov.v .mc[data-c]{writing-mode:horizontal-tb;text-orientation:mixed}
+.mcov.v .mc[data-pr]{text-combine-upright:none;text-orientation:mixed;font-size:.9em}
 #editor.vrl{padding:12px 0 12px 40vw}
 #editor.vlr{padding:12px 40vw 12px 0}
 #editor.manu.manu.vrl{padding:0 0 0 40vw!important}
@@ -7865,7 +7866,7 @@ function tcyNorm(){
       while(n=w.nextNode()){const re=MO?/[A-Za-z\d]+|[!?]+|[…⋯]/g:/\d+|[!?]+|[…⋯]/g;let m;while(m=re.exec(n.nodeValue)){
         if(/^[…⋯]/.test(m[0])){plan.push({n,s:m.index,e:m.index+1,up:1});continue}
         if(/^[A-Za-z\d]/.test(m[0])){
-          if(MO){const L=m[0].length;for(let q=0;q<L;q+=2){const e2=Math.min(L,q+2);if(e2-q===2||/\d/.test(m[0][q]))plan.push({n,s:m.index+q,e:m.index+e2})}}   /* 영문·숫자는 두 글자씩 한 칸 (남는 한 글자: 숫자는 세워서, 영문은 눕혀서) */
+          if(MO){const L=m[0].length;for(let q=0;q<L;q+=2){const e2=Math.min(L,q+2);if(e2-q===2)plan.push({n,s:m.index+q,e:m.index+e2})}}   /* 영문·숫자는 두 글자씩 한 칸 (남는 한 글자는 그대로 눕혀서) */
           else if(/^\d/.test(m[0])&&m[0].length<=2)plan.push({n,s:m.index,e:m.index+m[0].length})
         }
         else for(let q=0;q<m[0].length;q+=2)plan.push({n,s:m.index+q,e:m.index+Math.min(m[0].length,q+2)}); /* ! ? 는 세로쓰기에서 똑바로 서게 두 글자씩 묶는다 */
@@ -8023,14 +8024,19 @@ function cornerBox(font,ch,cell){
 }
 function manuCorner(sp,f){
   const ch=sp.textContent,kd=sp.dataset.c,cell=parseFloat(sp.style.width)||MANU.cell;
-  const b=cornerBox(f,ch,cell);
+  /* 세로 전용 글꼴(PilsaPun)의 모양 대신, 고른 글꼴의 글자를 그대로 쓴다 */
+  const NP=/"?PilsaPun"?\s*,\s*/;
+  f=f.replace(NP,'');
+  const fam=getComputedStyle(sp).fontFamily;
+  if(NP.test(fam))sp.style.fontFamily=fam.replace(NP,'');
   sp.style.transform='';delete sp.dataset.cx;delete sp.dataset.cy;delete sp.dataset.cr;
+  const b=cornerBox(f,ch,cell);
   if(!b)return;
-  const pad=cell*(kd==='p'?(/[\u3002\u3001]/.test(ch)?.14:.09):.08);
+  const pad=cell*(kd==='p'?(/[\u3002\u3001]/.test(ch)?.14:.09):.1);
   let dx,dy,rot=0;
-  /* 낫표(。、도)는 세로쓰기용 글꼴(PilsaPun)이 이미 세로 꼴로 그려 주므로 돌리지 않고 칸 모서리로만 옮긴다 */
-  dy=pad-b.t;dx=kd==='c'?(pad-b.l):((cell-pad)-b.r);
-  sp.style.transform='translate('+dx.toFixed(2)+'px,'+dy.toFixed(2)+'px)';
+  if(kd==='p'){dx=(cell-pad)-b.r;dy=pad-b.t}
+  else{rot=1;dy=pad-b.l;dx=kd==='o'?(b.t-pad):(b.b+pad-cell)}     /* 낫표: 가로 글자를 시계 방향 90도 돌려 세로 꼴로 */
+  sp.style.transform='translate('+dx.toFixed(2)+'px,'+dy.toFixed(2)+'px)'+(rot?' rotate(90deg)':'');
   sp.dataset.cx=dx.toFixed(2);sp.dataset.cy=dy.toFixed(2);sp.dataset.cr=String(rot);
 }
 function manuCenter(ov,vv,cornOnly){
@@ -8157,7 +8163,7 @@ function manuOverlay(src,ov,cell,vv,ZZ,pvPitch,only){
         let k=0;
         if(pe0&&pe0.tcy){
           const sp=document.createElement('span');
-          sp.className='mc t'+(u?' u':'')+(st?' s':'');sp.dataset.k='t';
+          if(/^[A-Za-z\d]{2}$/.test(n.nodeValue)){sp.className='mc'+(u?' u':'')+(st?' s':'');sp.dataset.k='s';sp.dataset.pr='1'}else{sp.className='mc t'+(u?' u':'')+(st?' s':'');sp.dataset.k='t'}
           sp.style.cssText='left:'+pe0.x+'px;top:'+pe0.y+'px;width:'+pe0.w+'px';
           sp.textContent=n.nodeValue;f.append(sp);
         }
