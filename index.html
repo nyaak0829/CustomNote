@@ -776,8 +776,8 @@ mark.vadd{background:rgba(60,170,90,.28);color:inherit;border-radius:3px}
 .field{width:100%;min-height:150px;border:1px solid var(--line);border-radius:3px;padding:12px;background:var(--surface);resize:vertical;line-height:1.55}
 .hint{margin:0;font-size:13px;color:var(--muted);line-height:1.55}
 @font-face{font-family:'PilsaPun';src:url(data:font/woff2;base64,d09GMgABAAAAAAPsAAsAAAAADGAAAAOgAAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAHGYGYACBAAqQRIw5ATYCJAMsCywABCAFYweBXRtkCSAeiekWnNwLNpbqkv+fXd99VT3qHn7L8yGsQirbsyGESFKm/kf8Nl5ek9fv1+q+0z0qQxINyUthaP2LPUHFm2mGED2JNZPmLXD5htYZSuJlzqOsntTAJ/aye4IAiAhCAoS0jLwy2HQa+zsI6IIeMHaDAABPFMYPFq2EEhBkQahESeRRCSpwyKD4USRooIMBpuD8Ha2EDAK2sgUAmZIkm54mAqC333988H8AsQkmAdlOeAJDDmoGnEh/Ab2v0YNDgB8CnDxcvgaxIF2QXdCf//4DFAEUpJYwyh03//mxG+Jf/XrVgB0ghKihRYkBugtLAX7mQB8MrQVYL8CdwCmUENjsFIgVIScD/k/MzISG2EWaCWaCmU92uLmZWVlZW5u7u3t6Wtra2thYeIgvLKcKDGhIrWESJ+P1qKFRc5EZqkM2SSRKkEhkmB6yRYQkkghoMFYmlJUfwmLKKiszjqhIKy+tiCoPrYhbRwN1nWmgmsaa0UhzmunG0l2nEuJXpyjvU4jyQ+qMzYY+HuCGXlZgjd7u4Bnpa2sbYeawcFg6zGfIVZZKRbaQioxSkXFLZVKlqOIDYdSQalHKbNSKZ8z90p/nSqP/Dw9fI7qUWRJPFd9+eazmYWwcCpbWxdS5hMWEQQIbu30wbfNgzGBEVkzWwNVXMa+27o3ZuyR6S8ULf+jTk90zkjMUCWklCWlZ3C/nqH9OtsJQ5KMvSrVfwEae4QLfZZOqSvWA8FyWmuEYmJ7MklI3+Z+kMTVfP0kjaCwbwnoshAvcaGC9sobwVU9VpPrTzmGTQaWOUxPeh22Z18R5Q97EokUTeYbzE14Cbz/Ez2w6dPP69ZuHNs3E29sLZsz78pCSB07zjr1l7O2xeU7MDmw4nZG+L05/qXufw9zWu8+f39065wCrQnbymQ2hboLGe726/O9Aoy7ut5LzdwDwtmysh7y6fOdnhP7PD/A2ABzMUX9FtN4ZIEI3AWGjpGwN2k4bWeGMiEeWjgj10AK442HdsBjprBog0hxNsFqCAYsERKQR9PqvG1OFAPgQQQWCHrrufAYtHIu6ekeMRWP9n4Z4DIrQhV6MwNhFHUM/StCGDtor3MYwGDZh/qL7pcSIk0AykpOClKQikSRSk4a0pCM9GciETOU9xo6uxgGJYgHvWTSpo8Xe0lHW39U9NiASo4q9xd7ChLeITDWpRcj+Q2FGv4gqthP6jMNjKlSxjo+29SsnrZS19fYqQQU=) format('woff2');unicode-range:U+002C,U+002E,U+2026,U+22EF,U+3001-3002,U+300C-300F,U+301C,U+30FC,U+FF5E}
-@font-face{font-family:'PilsaCellV';src:url(data:font/woff2;base64,d09GMgABAAAAAAO8AAsAAAAAeoAAAANuAAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAHIIABmAAgewYCoFYgRQBNgIkAyILFAAEIAVpB1QbZHkArgdsYzlyf+BQO5fdleCh3KYy4hB/aBCNBjgGH/wc+u5+kgLQiFlhgTMG4VY5IEsaHJCwgLJuneUQAJe7/81DbDQ8zF+g17Zw4m3KMw3jfc+9u/tz2WrYGr4AxxriPQ+kTSGFRb1A4isb+MKBzH9luHx7/G0gxGNxRMR+v/p2/lzoVIs/IinS+hckBdHp1kg0QoFSxJpZIouXSKIVhpDEEoRIB4i5xsWIT24k6lqv8mcdEYF8C9gjnq7ZtIthPfPD3V70Fv1Fa0M6P3n4xESAjERALMxa05NUpvvuViqPL/NHFzCIxArNYp09OiRAcgVSjkwBBERiFkvkyCUguSQhIqF99i4uxh0iAZZvHAEEtcSHA5PAApFkBJdcxPcg+gUlIrDxACipX5+hFGBpWBUMyygqE9Q6cBYAfcMQ7mEsNBKoXGY+jt/Em+vQTClBscthV0ZR0edIij2tMvoXmkmvhwt9CQzjvg3DGHOE4cdRszxMW17Ij59nf/SRBQDwvQfhrKSZTxwBkFOonWtFutpXbdzD0TcCCMxkdfvCxSQmuKTOMf0dE13jd6OEmOLb4fuWn8GSZyU/G3lG88FTeVr1fYUCAMyBvryZAJjebf+oiVcxfOkcqwgQegBgLRjGWTDcCDbSGMpYzjjKeDbBRMokzmTKFLGp5pMFFrJFllCWsmX2Uvax/S5SLnEuk/ueUJ6eQgKeAXeAUAaUZQBhGDCsVq5OHavXSJo0sWajyRhj2FhjJcY5QrUHHANh+ABGvAFhxFvpJcE7P8iQIW78ycistTDqIDD2edmUq5j6vXca1IGYBYWkSBErVkxKlLBSS8nyIkPv9GnUr9Hyk833si3gHpU9Brx/+FX/3VfPtiaMrC5BjkyJSotGj86IwYzLiy9IWCQR0RSVUlLOyDhjk1x8noJfgBj4FQESQCirAAKQB6AcyAOjgMkAQARAR1cc5oSogs4TCtDuFkBAuPWOacnkn0fsDxhsnS7A4AR3ACIQGICwCm7HBxkJaDgA5PaO05mQ3w2AQJ6IABgAAAAAROYgAJIP2dly5AsUyyCVlMk6Vmz0tn16ovXr8+p7/slgA7bplTqh1Uqde2Nqjx33otspqVbHWThUHhQiixzyKKCIEsrcAteDvDrs7VFf43zoj5wM896OqN57PrLKeQA=) format('woff2')}
-@font-face{font-family:'PilsaCell';src:url(data:font/woff2;base64,d09GMgABAAAAAAQIAAsAAAAAe9AAAAO7AAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAHIJyBmAAgexICoJQgVABNgIkAzgLHgAEIAVmB2wbbXoAngV2w3XjEEPQIpT1DomcqQckBP9Pa6/nzrxd/hDiLSFoAJRl4fqFS2xBN3VAwgKrJqqNLa7Pc81/xVHbLJ+XzooifRfRNMGpDukIqLG2L56s/3RFbDpdPPl0C5mMR5dE/xIJjSGqHEzkwDXmhL6TBIWspb3JZ4V8iH8uUfwLU1clkJ9sy/FE9lXLqkKDMFWAChWQB1TqUicoHkiBcIXQuXolhMmkD+ATB+OG7hGB1HL2YXpP5zemZ7TYaYZnnDc0xwWtjE+NAcpSDIjjZ7WwhHTBczRI14z8gQUMOJFYopXZrBf6WrblwqMkkJgnBVIAAiIgMQmJiNuDZs0123McYyBSOYI1oLlyDNmTfTHiEuHGTmoqHnid1jxwJOAERNIZmMXGjq5Y3U0h3ZV7I5LzsdHIqgRjNm9Qq9z9HuoAa2RVUJRlLB0gyoIWAPoXCHjf3oun7TJTXLsVX/xBP3W8qtvRGx+Kuen5opzSXK1pCfNWtuXbw3bDfQgKhvIUzNnDrLE8sjJ33bql9fFK0DBZAABfx5mzkn4+xHuSXYgKucfCjTizdCafmiylLiYBAZNT9c2JUe5iEhGHWZQzRkHTKXYMx/n/N0qJUXkcy88tewaTvij53cjeaD55KnEg/YUCANg70Lc3EwDjW18w9gH0IlYxfG+s4XOQCsBvAsAOoFACjcM0npwJTEaaQq6pSNMwpjMDaSaxZiHNJtIcxFyW4VjOCoyVrEZag7GWA0gHMQ5xBHGU6zhucBPpFqbbiCEeIw1vnoInuD4AoQlJWQKhINiZ00UXOd30omgfysfo16S6ycTDUEyJksJULqO6+2yCMK4B41+B4rrX+JBi/Jvgj1L3kyiGc4wJpc/EI8CUp+mF2Xdhztd+c4G55AhHjA/mUKGCUVWVmmrUtYZ1dSXx583FvHtwjrGrGW83MBjiPYK3h/wK/iZY+iimuGCsJEpIlZGTE1NRhaqq1NRFNz0YvepnQAMUWskqrWK1DnBQBzmkQb49B34HccB9l4F44It9AAJQBdALVMFSYDMAYABkR8fNjEsZfrZRRPVuAQSE4Zad3YfdvaVjfhQYGd6+BkYm/AFEwHMAhBV3sz5QliLUEwCqoxVl+pDHxuYgUGUEwDG7mcUIgCTQ3Z1IwlM8QZqpyzpO1fi9XlhoX9xX/hsKm+LOEypo9iyh+D5ZHNU8aHIkTlmFouyIUDIFChUpVqJUmXJVbG3voaTbk2lMFmlbo6fMpKSMSKPjoo62yDNpXzSlKhuoz8oe) format('woff2')}
+@font-face{font-family:'PilsaCellV';src:url(data:font/woff2;base64,d09GMgABAAAAAAOsAAsAAAAAerQAAANfAAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAHIIABmAAgewkCoFwgSABNgIkAygLFgAEIAVpB1kbh3kAnge2rXitsYQYTmJmbwpIKH0IKt6/76vn3Hfx1vqyIwAhke2G3w6RQUFKR+QxZG33Gsp703Wh0qimie1FtFV4+Ha+6gdSgonmCQTSjXk+0wFPlg+TygQf96b+nZuH8WjDwxQ/kZgEr4LGSx2PWNVEpDSrnUsXPIpJA6kFMB4It7ZbztFDGDMleoU/a4MIpPVgCmYOOT6hLnSr2JM0WZK4lUvdodo3AcB7HBDj9qxiAL80jV3wq/3+tQsYCKRk6sQwbwEWSMyRfKQNICCSYlJCkZiAxCQkIu56/0nIptk6QmDSmuGAU0q8OjDiGEcknMFSlqTKoLxTnSoAc9chZ9z9+wJyAfqWaYF63ruVfheyRiwA0FoP4Rl6QyWO2kmmsfomrt2gmlycbBvyJc/XW6GeMXzTq1bfdr597c7fPeYP+TfeA/U4nEc95mxAqzNnWrTrb7dr//G8X/6ZjAGAp1/CYUk1D+huYReIWsbH/Itcq8LTwnxlW3MXApyEkeXMm33oFClLqWkS+j9GdI+/jUIiZ2S2n1v2DhbeK/ndyFY0Lzx1GMbG3kIBANZAb95MAGRKCpZ9mraL4cNnK1kAdwAAw4B6lYv6kmjANNSEoimLZhTNmRZaUrRi0ZqijZS2upMeejK99KHoK9HPVIppzHTrKNaz2EAOu0Rx+QBCcAW2AEIekOcBoR5Qr5S+MmVMuUpSpYqp1pg00YRpqqlQMysoe4ZNINSvgwa3gNDgtpQIccd78sEHVvURDX1dodFMoOnVtDaboO3TUjvIATHGySRZsphs2SRHDpOrL+mfeJTatyNXS+1HjH7SxgCHfNp5cPfvV+73WM5riUSZmCQSJi2DZOYyVVZkyY5sOVGmPCpURrUaNRL1opfeejN9YqppMc30OOTZXeANEAP21QDigOtjAQQgDaAQSINmQAcAIACgWIgyYimDczRRkl0ugIBQcz5ohv232Ll3gLfPAxeAt7/cPQCIgGMAhN1xG7/wHlFXAEiP9jkGAv0KoKXSAgJgAIKlAl0QAEmDpU0kzVEkSCF5MovJ1nhcWvTut+nl3n9sMAeuUoWe6yCsVYW3e1nERgVXhxTWmYaynAKlFCpSrETpYAPsDmSznOxX+gxrqGDFQJWLAjovbbS1bGSzCg==) format('woff2')}
+@font-face{font-family:'PilsaCell';src:url(data:font/woff2;base64,d09GMgABAAAAAAQ8AAsAAAAAe/QAAAPsAAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAHIJyBmAAgexICoJogVwBNgIkAzwLIAAEIAVmB3EbgnoRFaILgvwhgU7ZuLEFrhVDy5htl1Com0v8kAgaCiKmyzD8k82cb3gIrwn+obX0/Zm53N5mbzcIG0C0RQ2AksA3tiqxBQ0OSFhg1bg2tjg+//fz/tRFU6QW4LCatvN+RNFIRlOY4XhA9lsP8WSl4Z3IqD9kxrqloLLOabpOKSehXlRDmA5p2PnK6JUNfOFANqIyuLgG+B+NWJ/m8E+/9qt7ZufODwmZrrv/R6QTEglCITTVt+FNx5pqJmojMR1CIYk1TWJdNKU/tGDTxZKExgD/bu0/h3gpWOZQITpEN2uXCISm2YFrtjYX9I4RRy2O7px0SPwpEjknxgG8l0AM22lbEeqndJWgfkGM7lnAASMrkFNGP8ssb0N7px7wQAKWpEgKCIiABKSAiJjxlGgw2pZhOA5k5efHZGiuHEDHWccRZ7YuAEaoEwusqiN6YEiGkSES9uNcN3b2elVTX0D35M6IRGzkh4pxfOMVkuLdz1AEsKBVQer/kd4/nDPIAGBwioCtO+uwtF9kiAtXooM1NFCEFbsaDrK+1+3dG/rpcbZQ+5+Plv73tAQpayNlxC76K6N9MwaX5oP1h3P/+k8LAODrA35a0sAHVhyyuczqZa23cGgc6dz2DHiQEYsoeyPiKG8ByRKDc5UzMQUuTbUBZaejv41C0lhRK6TvW+4JTPis9LORe5/54JlmDgT8hgIAuDegL28mADKLXZeLgATPYg3Dt8YKPvvJA+wcADYBaU1GTcRqJqKFdqQOInUideHopgepl0B9SP1kNXB6AoPAFGDANDADODALzAMCCyJmkV1Iu0/PgT3APkBgP3ARMOAScBkQuCKcriLWeIT0eOMQPMEEgFCMjI8iUyCtYqqxRFBDHbL1qOihQW2mnQgc0g5LCJ2cReYeGyA0rUDzK1DLvMZDiOY3wQ8zP7E4EjagxXta9wEdT1ML/ddh4OugQWCQCGEIsEEEefI4YsUkSijSAkvGEzk0iKE7SNiALceIrcBqEQ/h7ZdfwW8CX3uI4U0QQI4cjlCFJsJLAJ9XAbFiElVTQy2OOjWYRiwxpJq1c6iYwbx22d2oMPZolW9Pwd9BDDBfXSAW2HwAIAAJgAYgAbPAJgDAAdA2RtRnhR32L1BIvl0AAeHaw69fpcZrMvMD65fPBbD+LN8FQAQsA0BYezfjPd5DfQEg6au0aUA0eisqAglHAAzfyRlHACSHtLORlWMpOkNKKNI6Rqx5u26F5Pv7Kn5KYUMc6CwhYkVmyXsiU8XzQARonDiBwsHWGEXVdMO0bMf1ylrfI2mtoD2HDr2yRsFIbsSINmFbxWGzrUts3VLQfsRYybhaHwAAAA==) format('woff2')}
 #writeScroll{position:relative}
 .pv.pvmanu{-webkit-text-size-adjust:100%;text-size-adjust:100%;font-family:'PilsaCell',system-ui,sans-serif!important;letter-spacing:0!important;white-space:pre-wrap!important;word-break:break-all!important;line-break:strict!important;overflow-wrap:normal!important;color:transparent!important;-webkit-text-fill-color:transparent;font-feature-settings:'calt' 1;text-indent:var(--m-ind,0);line-height:calc(var(--m-pitch)/var(--m-klp,1))!important;font-size:var(--m-fs,var(--m-cell))!important}
 .pv.pvmanu *:not(.mcov):not(.mcov *){font-family:inherit!important;font-size:inherit!important;font-weight:400!important;font-style:normal!important;letter-spacing:0!important;line-height:inherit!important;color:transparent!important;-webkit-text-fill-color:transparent;vertical-align:baseline!important}
@@ -7876,7 +7876,7 @@ function tcyNorm(){
   const sig=(want?(MO?'2':'1'):'0')+ed.textContent;
   if(sig===TCY.sig)return;
   if(!want&&!has){TCY.sig=sig;return}
-  if(want&&!has&&!(MO?/[A-Za-z\d!?…⋯]/:/[\d!?…⋯]/).test(ed.textContent)){TCY.sig=sig;return}
+  if(want&&!has&&!(MO?/[A-Za-z\d!?！？…⋯]/:/[\d!?！？…⋯]/).test(ed.textContent)){TCY.sig=sig;return}
   TCY.busy=true;
   try{
     const sel=getSelection();let a=null,b=null;
@@ -7884,7 +7884,7 @@ function tcyNorm(){
     if(has){ed.querySelectorAll('span.tcy').forEach(sp=>{const pa=sp.parentNode;while(sp.firstChild)pa.insertBefore(sp.firstChild,sp);pa.removeChild(sp)});ed.normalize()}
     if(want){
       const plan=[];const w=document.createTreeWalker(ed,NodeFilter.SHOW_TEXT);let n;
-      while(n=w.nextNode()){const re=MO?/[A-Za-z\d]+|[!?]+|[…⋯]/g:/\d+|[!?]+|[…⋯]/g;let m;while(m=re.exec(n.nodeValue)){
+      while(n=w.nextNode()){const re=MO?/[A-Za-z\d]+|[!?！？]+|[…⋯]/g:/\d+|[!?！？]+|[…⋯]/g;let m;while(m=re.exec(n.nodeValue)){
         if(/^[…⋯]/.test(m[0])){plan.push({n,s:m.index,e:m.index+1,up:1});continue}
         if(/^[A-Za-z\d]/.test(m[0])){
           if(MO){const L=m[0].length;for(let q=0;q<L;q+=2){const e2=Math.min(L,q+2);if(e2-q===2)plan.push({n,s:m.index+q,e:m.index+e2})}}   /* 영문·숫자는 두 글자씩 한 칸 (남는 한 글자는 그대로 눕혀서) */
@@ -8186,7 +8186,7 @@ function manuOverlay(src,ov,cell,vv,ZZ,pvPitch,only){
   const pvH=isPv?(ed.clientHeight||160):0;
   let pvLeft=isPv?Math.ceil((vv?((colW/colP)+2)*((pvH/cell)+2):((pvH/colP)+2)*((colW/cell)+2))*1.25)+60:1e9;
   const tw=document.createTreeWalker(only||ed,NodeFilter.SHOW_TEXT);
-  const fullTxt=vv?(only||ed).textContent:'';let tOff=0;
+  const fullTxt=vv?(only||ed).textContent:'';let tOff=0;const zt=Math.abs(MLS.v)*1.6*ZZ+.001;   /* 자간 보정 때문에 겹친 글자에 생기는 폭은 0으로 본다 */
   while(tw.nextNode()){
     const tn=tw.currentNode,txt=tn.nodeValue,arr=[];const tBase=tOff;tOff+=txt.length;
     if(pvLeft<=0){pos.set(tn,arr);continue}
@@ -8201,22 +8201,22 @@ function manuOverlay(src,ov,cell,vv,ZZ,pvPitch,only){
       const len=ch.length;
       rg.setStart(tn,i);rg.setEnd(tn,i+len);
       const r=rg.getClientRects()[0];
-      if(!vv&&!(r&&r.width>0)&&QT_RE.test(ch)&&arr.length&&arr[arr.length-1]&&arr[arr.length-1].pd&&!arr[arr.length-1].q){
+      if(!vv&&!(r&&r.width>zt)&&QT_RE.test(ch)&&arr.length&&arr[arr.length-1]&&arr[arr.length-1].pd&&!arr[arr.length-1].q){
         arr[arr.length-1].q=ch;arr.push({qm:1});gHead=-1;i+=len;continue;
       }
       if(vv&&(ch==='.'||ch===',')&&r&&r.height>0){   /* 숫자·영문 사이(3.14 등)가 아니면 。、로 보여 준다 */
         const pv=fullTxt[tBase+i-1]||'',nx=fullTxt[tBase+i+len]||'';
         arr.cvNext=!(/[A-Za-z0-9]/.test(pv)&&/[A-Za-z0-9]/.test(nx));
       }else arr.cvNext=false;
-      if(!(r&&(vv?r.height:r.width)>0)&&DOTG_RE.test(ch)&&gHead>=0&&arr[gHead]){
+      if(!(r&&(vv?r.height:r.width)>cell*.3*ZZ)&&DOTG_RE.test(ch)&&gHead>=0&&arr[gHead]){
         arr[gHead].s+=ch;arr.push({gm:1});i+=len;continue;
       }
-      if(!vv&&!(r&&r.width>0)&&/[0-9a-z]/.test(ch)&&arr.length&&arr[arr.length-1]&&arr[arr.length-1].pairOpen){
+      if(!vv&&!(r&&r.width>zt)&&/[0-9a-z]/.test(ch)&&arr.length&&arr[arr.length-1]&&arr[arr.length-1].pairOpen){
         const pv=arr[arr.length-1];pv.w=pv.w/2;pv.pairOpen=false;
         arr.push({x:pv.x+pv.w,y:pv.y,w:pv.w});i+=len;continue;
       }
       arr.push(r&&r.width>0?(vv?{x:snapX(((r.left+r.right)/2-er.left)/ZZ),y:((r.top+r.bottom)/2-er.top)/ZZ-cell/2,w:cell}:{x:(r.left-er.left)/ZZ,y:((r.top+r.bottom)/2-er.top)/ZZ-cell/2,w:r.width/ZZ,pairOpen:/[0-9a-z]/.test(ch)}):null);
-      if(r&&(vv?r.height:r.width)>0&&DOTG_RE.test(ch)&&arr[arr.length-1]){gHead=arr.length-1;arr[gHead].s=ch}else gHead=-1;
+      if(r&&(vv?r.height:r.width)>cell*.3*ZZ&&DOTG_RE.test(ch)&&arr[arr.length-1]){gHead=arr.length-1;arr[gHead].s=ch}else gHead=-1;
       if(arr.cvNext&&arr[arr.length-1])arr[arr.length-1].cv=1;
       if(!vv&&r&&r.width>0&&PER_RE.test(ch)&&arr[arr.length-1])arr[arr.length-1].pd=1;
       i+=len;
