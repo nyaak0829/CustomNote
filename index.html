@@ -10445,10 +10445,13 @@ function fixPxSizes(){
   });
   return ch;
 }
-ed.addEventListener('input',()=>{
+ed.addEventListener('input',ev=>{
   try{fixPxSizes()}catch(e){}
   if(E.sizeVal!==undefined&&ed.querySelector('[style*="xxx-large"],font[size="7"]'))convertSizeEls();
-  updateEmpty();persistSoon();tcySched();tgSync();tbEnsure();
+  updateEmpty();persistSoon();
+  {let q=false;try{q=MANU.on&&VDIR!=='h'&&!ev.isComposing&&!TCY.comp&&(/^[A-Za-z\d]$/.test(ev.data||'')||/^delete(Content|Word)/.test(ev.inputType||''))}catch(e){}
+   if(q){clearTimeout(TCY.t);tcyNorm()}else tcySched()}
+  tgSync();tbEnsure();
 });
 /* 키보드 단축키(Ctrl/⌘ + B·I·U)도 버튼과 같은 경로로 처리해서, 원고지에서도 켜고 끄기가 제대로 되게 한다 */
 ed.addEventListener('keydown',e=>{
@@ -10458,7 +10461,7 @@ ed.addEventListener('keydown',e=>{
   e.preventDefault();cmd(c);
 });
 ed.addEventListener('compositionstart',()=>{TCY.comp=true});
-ed.addEventListener('compositionend',()=>{TCY.comp=false;tcySched(250)});
+ed.addEventListener('compositionend',ev=>{TCY.comp=false;let q=false;try{q=MANU.on&&VDIR!=='h'&&/^[A-Za-z\d]+$/.test(ev.data||'')}catch(e){}tcySched(q?0:250)});
 ed.addEventListener('blur',()=>tcySched(60));
 titleEl.addEventListener('input',persistSoon);
 titleEl.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();ed.focus()}});
